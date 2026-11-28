@@ -87,3 +87,7 @@ temp/
 
 # Yarn local state
 .yarn/install-state.gz
+
+# Rigorkit skill metadata contains local source paths
+/.agents/skills/*/.rigorkit
+/.claude/skills/*/.rigorkit
