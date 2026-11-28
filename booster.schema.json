@@ -1,0 +1,152 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"type": "object",
+	"properties": {
+		"projectName": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "^[a-zA-Z0-9-_]+$",
+			"description": "Nombre del proyecto (solo letras, números, guiones y guiones bajos)"
+		},
+		"template": {
+			"type": "string",
+			"enum": [
+				"basic-web",
+				"nestjs-api",
+				"react-app"
+			],
+			"description": "Plantilla base a utilizar"
+		},
+		"sections": {
+			"type": "object",
+			"properties": {
+				"cicd": {
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"type": "boolean",
+							"description": "Habilitar CI/CD"
+						},
+						"provider": {
+							"type": "string",
+							"enum": [
+								"github-actions",
+								"gitlab-ci",
+								"jenkins"
+							],
+							"description": "Proveedor de CI/CD"
+						},
+						"deployOnPush": {
+							"type": "boolean",
+							"description": "Desplegar automáticamente en push"
+						}
+					},
+					"required": [
+						"enabled"
+					],
+					"additionalProperties": false
+				},
+				"linting": {
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"type": "boolean",
+							"description": "Habilitar linting"
+						},
+						"tools": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": [
+									"eslint",
+									"prettier",
+									"stylelint"
+								]
+							},
+							"description": "Herramientas de linting a configurar"
+						}
+					},
+					"required": [
+						"enabled"
+					],
+					"additionalProperties": false
+				},
+				"testing": {
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"type": "boolean",
+							"description": "Habilitar testing"
+						},
+						"framework": {
+							"type": "string",
+							"enum": [
+								"jest",
+								"vitest",
+								"cypress"
+							],
+							"description": "Framework de testing"
+						}
+					},
+					"required": [
+						"enabled"
+					],
+					"additionalProperties": false
+				},
+				"git": {
+					"type": "object",
+					"properties": {
+						"init": {
+							"type": "boolean",
+							"description": "Inicializar repositorio Git"
+						},
+						"firstCommitMessage": {
+							"type": "string",
+							"description": "Mensaje del primer commit"
+						}
+					},
+					"required": [
+						"init"
+					],
+					"additionalProperties": false
+				},
+				"deploy": {
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"type": "boolean",
+							"description": "Habilitar configuración de despliegue"
+						},
+						"platform": {
+							"type": "string",
+							"enum": [
+								"vercel",
+								"netlify",
+								"heroku"
+							],
+							"description": "Plataforma de despliegue"
+						}
+					},
+					"required": [
+						"enabled"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"cicd",
+				"linting",
+				"testing",
+				"git",
+				"deploy"
+			],
+			"additionalProperties": false
+		}
+	},
+	"required": [
+		"projectName",
+		"template",
+		"sections"
+	],
+	"additionalProperties": false
+}

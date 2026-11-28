@@ -1,0 +1,32 @@
+{
+	"name": "basic-web",
+	"description": "Next.js + Tailwind + TypeScript",
+	"tech": [
+		"nextjs",
+		"typescript",
+		"tailwind"
+	],
+	"defaultSections": {
+		"cicd": {
+			"enabled": true,
+			"provider": "github-actions"
+		},
+		"linting": {
+			"enabled": true,
+			"tools": [
+				"eslint",
+				"prettier"
+			]
+		},
+		"testing": {
+			"enabled": false
+		},
+		"git": {
+			"init": true,
+			"firstCommitMessage": "Initial commit from DevBooster"
+		},
+		"deploy": {
+			"enabled": false
+		}
+	}
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.vercel/
+templates/**/*
+**/*.test.ts
+**/*.spec.ts
+*.config.js
+*.config.cjs
+*.config.mjs
