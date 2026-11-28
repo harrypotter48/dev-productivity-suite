@@ -1,0 +1,13 @@
+{
+	"name": "{{projectName}}",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "serve ."
+	},
+	"dependencies": {},
+	"devDependencies": {
+		"serve": "^14.2.0"
+	}
+}

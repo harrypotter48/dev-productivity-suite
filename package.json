@@ -7,7 +7,13 @@
 	"bin": {
 		"devbooster": "./dist/main.js"
 	},
-	"files": ["dist", "templates", "booster.schema.json"],
+	"files": [
+		"dist",
+		"lib/commands",
+		"templates",
+		"addons",
+		"booster.schema.json"
+	],
 	"scripts": {
 		"build": "tsc",
 		"dev": "tsc --watch",

@@ -1,0 +1,27 @@
+{
+	"templates": [
+		"react",
+		"react-vite",
+		"react-next"
+	],
+	"files": [
+		"eslint.config.mjs"
+	],
+	"scripts": {
+		"lint": "eslint ."
+	},
+	"devDependencies": {
+		"eslint": "^9.0.0",
+		"eslint-plugin-react": "^7.37.0"
+	},
+	"variants": {
+		"react-next": {
+			"files": [
+				"eslint.config.mjs"
+			],
+			"devDependencies": {
+				"eslint-config-next": "^16.2.0"
+			}
+		}
+	}
+}

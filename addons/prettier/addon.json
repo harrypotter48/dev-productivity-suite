@@ -1,0 +1,16 @@
+{
+	"templates": [
+		"react",
+		"react-vite",
+		"react-next"
+	],
+	"files": [
+		".prettierrc.json"
+	],
+	"scripts": {
+		"format": "prettier --write ."
+	},
+	"devDependencies": {
+		"prettier": "^3.5.3"
+	}
+}

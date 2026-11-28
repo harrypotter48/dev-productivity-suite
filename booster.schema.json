@@ -13,7 +13,10 @@
 			"enum": [
 				"basic-web",
 				"nestjs-api",
-				"react-app"
+				"react-app",
+				"react",
+				"react-vite",
+				"react-next"
 			],
 			"description": "Plantilla base a utilizar"
 		},

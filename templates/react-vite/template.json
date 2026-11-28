@@ -1,0 +1,25 @@
+{
+	"name": "react-vite",
+	"description": "React con JSX y Vite",
+	"tech": [
+		"react",
+		"vite"
+	],
+	"defaultSections": {
+		"cicd": {
+			"enabled": false
+		},
+		"linting": {
+			"enabled": false
+		},
+		"testing": {
+			"enabled": false
+		},
+		"deploy": {
+			"enabled": false
+		},
+		"git": {
+			"init": false
+		}
+	}
+}

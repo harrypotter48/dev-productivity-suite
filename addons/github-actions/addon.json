@@ -1,0 +1,10 @@
+{
+	"templates": [
+		"react",
+		"react-vite",
+		"react-next"
+	],
+	"files": [
+		".github/workflows/ci.yml"
+	]
+}

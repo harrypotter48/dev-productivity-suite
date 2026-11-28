@@ -18,22 +18,16 @@ DevBooster te permite crear nuevos proyectos de forma rápida y consistente, con
 ## 🏗️ Arquitectura
 
 ```
-devbooster/
+dev-productivity-suite/
 ├── src/
-│   ├── domain/                    # Entidades y reglas de negocio
-│   │   ├── entities/             # Project, Template
-│   │   └── repositories/         # Interfaces de repositorios
-│   ├── application/              # Casos de uso y servicios
-│   │   └── services/             # Lógica de aplicación
-│   ├── infrastructure/           # Implementaciones concretas
-│   │   ├── cli/                  # Interfaz CLI (Commander)
-│   │   ├── fs/                   # Generador de proyectos
-│   │   └── templates/            # Repositorio de plantillas
-│   └── main.ts                   # Punto de entrada
-├── templates/                    # Plantillas disponibles
-│   └── basic-web/               # Plantilla Next.js + Tailwind
-├── booster.schema.json          # Esquema de validación
-└── package.json
+│   ├── domain/                  # Modelos y puertos
+│   ├── application/             # Crear proyectos y listar plantillas
+│   ├── infrastructure/          # CLI, catálogo y sistema de archivos
+│   └── main.ts                   # Conecta los adaptadores
+├── templates/                    # react, react-vite, react-next
+├── addons/                       # eslint, prettier, github-actions
+├── lib/commands/                 # code-context y git-compact
+└── booster.schema.json
 ```
 
 ## 🚀 Instalación
@@ -61,36 +55,51 @@ Elige un directorio nuevo para el proyecto.
 
 ```bash
 # Crear proyecto con preguntas interactivas
-npx devbooster init my-project
+npx devbooster create project my-project
 
 # O simplemente
-npx devbooster init
+npx devbooster create project
 ```
 
 ### Modo Configuración
 
 ```bash
 # Crear proyecto desde archivo de configuración
-npx devbooster init --config booster.config.yaml
+npx devbooster create project --config booster.config.yaml
 
+# O especificar plantilla
+npx devbooster create project my-project --template react-next
 ```
 
-### Otros Comandos
+### Uso sin preguntas
+
+```sh
+devbooster create project mi-app --config booster.config.yaml --yes
+devbooster git compact diff HEAD
+devbooster code context find createOrder src
+```
+
+`-y` y `--yes` aceptan la confirmación y requieren un archivo de configuración. `create project` rechaza destinos que ya tengan archivos y enlaces simbólicos. Los comandos de consulta usan Bash y Git o ripgrep, según el comando.
+
+### Ayuda y compatibilidad
 
 ```bash
-# Listar plantillas disponibles
-npx devbooster list
+# Ayuda general y listado de plantillas
+devbooster --help
+devbooster create project --list-templates
 
 # Validar archivo de configuración
 npx devbooster validate booster.config.yaml
 ```
+
+`init` y `list` siguen disponibles como alias. Rigorkit usa `supports` para detectar los comandos de consulta.
 
 ## 📄 Ejemplo de Configuración
 
 ```yaml
 # booster.config.yaml
 projectName: my-awesome-app
-template: basic-web
+template: react-next
 
 sections:
   cicd:
@@ -117,11 +126,21 @@ sections:
 
 ## 📦 Plantillas Disponibles
 
-### `basic-web`
+| Plantilla | Base |
+|---|---|
+| `react` | React con módulos del navegador y sin bundler. Carga React desde esm.sh. |
+| `react-vite` | React con JSX y Vite. |
+| `react-next` | React, Next.js App Router, TypeScript y Tailwind. |
 
-- **Tecnologías**: Next.js + TypeScript + Tailwind CSS
-- **Características**: App Router, configuración completa de desarrollo
-- **Configuración por defecto**: CI/CD con GitHub Actions, ESLint + Prettier
+`basic-web` sigue funcionando como alias de `react-next`. Las bases y los
+complementos se resuelven desde el paquete, incluso si se ejecuta desde otro
+directorio.
+
+Los complementos se seleccionan por las opciones de linting y CI del archivo
+de configuración o del modo interactivo. Cada `addons/<id>/addon.json` indica
+las plantillas compatibles, los archivos que aporta y las entradas que añade a
+`package.json`. ESLint usa una variante para Next.js. Los conflictos con los
+archivos de la plantilla o entre complementos se detectan antes de escribir.
 
 ## 🛠️ Tecnologías
 

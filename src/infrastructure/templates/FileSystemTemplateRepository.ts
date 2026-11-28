@@ -3,17 +3,14 @@ import { fileURLToPath } from "node:url";
 
 import fs from "fs-extra";
 
-import { Template, TemplateMetadata } from "../../domain/entities/Template.js";
-import { TemplateRepository } from "../../domain/repositories/TemplateRepository.js";
+import { Template, type TemplateMetadata } from "../../domain/entities/Template.js";
+import type { TemplateRepository } from "../../domain/ports/TemplateRepository.js";
 
 export class FileSystemTemplateRepository implements TemplateRepository {
   private readonly templatesPath: string;
 
   constructor(templatesPath?: string) {
-    const local = path.join(process.cwd(), "templates");
-    this.templatesPath = templatesPath ?? (fs.existsSync(local)
-      ? local
-      : fileURLToPath(new URL("../../../templates", import.meta.url)));
+    this.templatesPath = templatesPath ?? fileURLToPath(new URL("../../../templates/", import.meta.url));
   }
 
   async findAll(): Promise<Template[]> {
@@ -41,7 +38,9 @@ export class FileSystemTemplateRepository implements TemplateRepository {
   }
 
   async findByName(name: string): Promise<Template | null> {
-    const templatePath = path.join(this.templatesPath, name);
+    const id = name === "basic-web" ? "react-next" : name;
+    if (!/^[a-z0-9-]+$/.test(id)) return null;
+    const templatePath = path.join(this.templatesPath, id);
 
     try {
       const exists = await fs.pathExists(templatePath);
@@ -49,16 +48,11 @@ export class FileSystemTemplateRepository implements TemplateRepository {
         return null;
       }
 
-      return await this.loadTemplate(name, templatePath);
+      return await this.loadTemplate(id, templatePath);
     } catch (error) {
       console.error(`Error loading template ${name}:`, error);
       return null;
     }
-  }
-
-  async exists(name: string): Promise<boolean> {
-    const templatePath = path.join(this.templatesPath, name);
-    return await fs.pathExists(templatePath);
   }
 
   private async loadTemplate(
