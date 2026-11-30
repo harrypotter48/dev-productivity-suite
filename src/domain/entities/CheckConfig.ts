@@ -55,12 +55,62 @@ export interface RequiredCodeRule extends RuleBase {
   require: RequireSpec;
 }
 
+export interface WorkspaceDepsRule extends RuleBase {
+  type: "workspace-deps";
+  packageGroups: string[];
+  internalPrefixes: string[];
+  sourceDirs: string[];
+  excludeDirs: string[];
+}
+
+export interface EnvironmentConfig {
+  name: string;
+  compose: string;
+  example?: string;
+  aliasesColumn?: string;
+  services: Record<string, string>;
+  allowEnvFile: boolean;
+}
+
+/** Shared by the four env-* rules; each rule uses the keys it needs. */
+export interface EnvConfig {
+  manifest: string;
+  columns: string[];
+  delimiter: string;
+  applicationValues?: string[];
+  sourceDirs: string[];
+  readers: string[];
+  excludeDirs: string[];
+  environments: EnvironmentConfig[];
+  placeholderPrefixes: string[];
+  detectSecretLikeValues: boolean;
+  mirror?: { file: string; exportName: string };
+}
+
+export interface EnvDeclaredRule extends RuleBase, EnvConfig {
+  type: "env-declared";
+}
+export interface EnvMirrorRule extends RuleBase, EnvConfig {
+  type: "env-mirror";
+}
+export interface EnvDeliveryRule extends RuleBase, EnvConfig {
+  type: "env-delivery";
+}
+export interface EnvSecretsRule extends RuleBase, EnvConfig {
+  type: "env-secrets";
+}
+
 export type Rule =
   | FileNamingRule
   | FolderStructureRule
   | ImportBoundariesRule
   | ForbiddenCodeRule
-  | RequiredCodeRule;
+  | RequiredCodeRule
+  | WorkspaceDepsRule
+  | EnvDeclaredRule
+  | EnvMirrorRule
+  | EnvDeliveryRule
+  | EnvSecretsRule;
 
 export interface CheckConfig {
   schema: 1;

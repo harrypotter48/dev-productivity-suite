@@ -9,6 +9,7 @@ import yaml from "yaml";
 
 import type {
   CheckConfig,
+  EnvConfig,
   ForbidSpec,
   RequireSpec,
   Rule,
@@ -69,6 +70,93 @@ function invalidPattern(pattern: string): boolean {
     pattern.split("/").includes("..") ||
     CONTROL.test(pattern)
   );
+}
+
+// 004: RF-17.F1, RF-17.S1 — integrated rules: safe paths, coherent columns and environments.
+const REQUIRED_COLUMNS = [
+  "name",
+  "required",
+  "phase",
+  "secret",
+  "placeholders",
+  "service",
+];
+const unsafePath = (value: string): boolean =>
+  value === "" ||
+  value.startsWith("/") ||
+  /^[A-Za-z]:/.test(value) ||
+  value.includes("\\") ||
+  value.split("/").includes("..") ||
+  CONTROL.test(value);
+
+function integratedRuleErrors(
+  record: Record<string, unknown>,
+  index: number
+): string[] {
+  const errors: string[] = [];
+  const unsafe =
+    "ruta insegura (vacía, absoluta, con .., con \\ o con caracteres de control)";
+  const check = (field: string, value: unknown) => {
+    if (typeof value === "string" && unsafePath(value))
+      errors.push(`rules[${index}].${field}: ${unsafe}`);
+  };
+  const checkAll = (field: string, list: unknown) => {
+    if (Array.isArray(list))
+      list.forEach((value: unknown, at) => check(`${field}[${at}]`, value));
+  };
+  check("manifest", record.manifest);
+  checkAll("packageGroups", record.packageGroups);
+  checkAll("sourceDirs", record.sourceDirs);
+  if (isObject(record.mirror)) check("mirror.file", record.mirror.file);
+
+  const columns = Array.isArray(record.columns)
+    ? record.columns.filter((c): c is string => typeof c === "string")
+    : undefined;
+  if (columns) {
+    if (new Set(columns).size !== columns.length)
+      errors.push(`rules[${index}].columns: columnas repetidas`);
+    for (const column of REQUIRED_COLUMNS) {
+      if (!columns.includes(column))
+        errors.push(`rules[${index}].columns: falta la columna ${column}`);
+    }
+    if (
+      record.applicationValues !== undefined &&
+      !columns.includes("application")
+    ) {
+      errors.push(
+        `rules[${index}].applicationValues: requiere la columna application`
+      );
+    }
+  }
+  if (Array.isArray(record.environments)) {
+    const names = new Set<string>();
+    record.environments.forEach((env: unknown, at) => {
+      if (!isObject(env)) return;
+      check(`environments[${at}].compose`, env.compose);
+      check(`environments[${at}].example`, env.example);
+      if (typeof env.name === "string") {
+        if (env.name === "all" || env.name === "-")
+          errors.push(
+            `rules[${index}].environments[${at}].name: nombre reservado`
+          );
+        if (names.has(env.name))
+          errors.push(
+            `rules[${index}].environments: nombres de entorno repetidos`
+          );
+        names.add(env.name);
+      }
+      if (
+        typeof env.aliasesColumn === "string" &&
+        columns &&
+        !columns.includes(env.aliasesColumn)
+      ) {
+        errors.push(
+          `rules[${index}].environments[${at}].aliasesColumn: columna desconocida`
+        );
+      }
+    });
+  }
+  return errors;
 }
 
 const PATTERN_FIELDS = [
@@ -161,6 +249,7 @@ function semanticErrors(raw: unknown): string[] {
     if (typeof rule !== "object" || rule === null) return;
     const record = rule as Record<string, unknown>;
     errors.push(...codeRuleErrors(record, index));
+    errors.push(...integratedRuleErrors(record, index));
     const { id } = record;
     if (typeof id === "string") seen.set(id, [...(seen.get(id) ?? []), index]);
     // RF-14.F1: a require entry is a name or name/ (no interior slash, no . or ..).
@@ -209,6 +298,61 @@ function semanticErrors(raw: unknown): string[] {
   return errors;
 }
 
+const DEFAULT_EXCLUDES = [
+  "node_modules",
+  ".git",
+  ".next",
+  ".turbo",
+  "dist",
+  "build",
+  "coverage",
+];
+const ENV_EXCLUDES = [
+  ...DEFAULT_EXCLUDES,
+  "__tests__",
+  "test",
+  "tests",
+  "fixtures",
+  "e2e",
+];
+
+// RF-17.H1: defaults of the keys shared by the four env-* rules.
+function envFields(rule: Record<string, unknown>): EnvConfig {
+  const environments = (
+    rule.environments as Array<Record<string, unknown>>
+  ).map(env => ({
+    name: env.name as string,
+    compose: env.compose as string,
+    ...(env.example === undefined ? {} : { example: env.example as string }),
+    ...(env.aliasesColumn === undefined
+      ? {}
+      : { aliasesColumn: env.aliasesColumn as string }),
+    services: env.services as Record<string, string>,
+    allowEnvFile: (env.allowEnvFile as boolean | undefined) ?? false,
+  }));
+  return {
+    manifest: rule.manifest as string,
+    columns: rule.columns as string[],
+    delimiter: (rule.delimiter as string | undefined) ?? "|",
+    ...(rule.applicationValues === undefined
+      ? {}
+      : { applicationValues: rule.applicationValues as string[] }),
+    sourceDirs: rule.sourceDirs as string[],
+    readers: (rule.readers as string[] | undefined) ?? [],
+    excludeDirs: (rule.excludeDirs as string[] | undefined) ?? ENV_EXCLUDES,
+    environments,
+    placeholderPrefixes: (rule.placeholderPrefixes as string[] | undefined) ?? [
+      "CHANGE_THIS",
+      "your-",
+    ],
+    detectSecretLikeValues:
+      (rule.detectSecretLikeValues as boolean | undefined) ?? true,
+    ...(rule.mirror === undefined
+      ? {}
+      : { mirror: rule.mirror as { file: string; exportName: string } }),
+  };
+}
+
 export async function loadCheckConfig(
   root: string,
   cwd: string,
@@ -244,7 +388,10 @@ export async function loadCheckConfig(
   // The ambient declaration of "yaml" only exposes parse/stringify, so parse() errors carry the position.
   let raw: unknown;
   try {
-    raw = yaml.parse(text);
+    // 004: merge keys (`<<`) are enabled so env-* rules can share a YAML anchor; the ambient declaration lacks the options.
+    raw = (
+      yaml as unknown as { parse(text: string, options?: object): unknown }
+    ).parse(text, { merge: true });
   } catch (error) {
     const { linePos, message } = error as {
       linePos?: Array<{ line: number; col: number }>;
@@ -300,6 +447,25 @@ export async function loadCheckConfig(
           to: rule.to as string[],
           except: (rule.except as string[] | undefined) ?? [],
         };
+      case "workspace-deps":
+        return {
+          ...base,
+          type: "workspace-deps" as const,
+          packageGroups: rule.packageGroups as string[],
+          internalPrefixes:
+            (rule.internalPrefixes as string[] | undefined) ?? [],
+          sourceDirs: (rule.sourceDirs as string[] | undefined) ?? [
+            "src",
+            "app",
+          ],
+          excludeDirs:
+            (rule.excludeDirs as string[] | undefined) ?? DEFAULT_EXCLUDES,
+        };
+      case "env-declared":
+      case "env-mirror":
+      case "env-delivery":
+      case "env-secrets":
+        return { ...base, type: rule.type, ...envFields(rule) } as Rule;
       // RF-16.H1, RF-17.E1: the code rule types normalize with the same defaults.
       case "forbidden-code":
         return {
