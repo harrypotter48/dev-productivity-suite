@@ -72,7 +72,19 @@ export function mergeLayers(docs: readonly ConfigDocument[]): {
       : new Map<string, Entry>();
     const mine = new Map<string, Entry>();
     for (const layer of doc.layers) {
+      const seen = new Set<string>();
       for (const raw of layer.rules) {
+        // RF-19: an id repeated inside one config or preset is an error, never a silent merge.
+        if (typeof raw.id === "string") {
+          // RF-19.F1
+          if (seen.has(raw.id)) {
+            errors.push(
+              `${layer.file ?? doc.file}: el id ${JSON.stringify(raw.id)} está duplicado`
+            );
+            continue;
+          }
+          seen.add(raw.id);
+        }
         const previous = mine.get(raw.id) ?? inherited.get(raw.id);
         const file = layer.file ?? doc.file;
         if (

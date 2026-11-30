@@ -46,8 +46,9 @@ export async function evaluateEnvDeclared(
         buildFinding(rule, {
           file,
           line: read.line,
-          message: `La variable ${read.name} se lee pero no está declarada en ${rule.manifest}`,
-          hint: `Declara ${read.name} en ${rule.manifest}.`,
+          // RF-2.F1: the manifest is named with its path from the root.
+          message: `La variable ${read.name} se lee pero no está declarada en ${ctx.show?.(rule.manifest) ?? rule.manifest}`,
+          hint: `Declara ${read.name} en ${ctx.show?.(rule.manifest) ?? rule.manifest}.`,
         })
       );
     }

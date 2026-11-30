@@ -7,7 +7,8 @@ import { buildFinding } from "./finding.js";
 export function evaluateFolderStructure(
   rule: FolderStructureRule,
   files: readonly string[],
-  matcher: PathMatcher
+  matcher: PathMatcher,
+  show: (file: string) => string = file => file
 ): Finding[] {
   const fileSet = new Set(files);
   // A folder is evaluable only when it holds at least one listed file at any depth.
@@ -35,7 +36,7 @@ export function evaluateFolderStructure(
             {
               file: folder,
               line: 1,
-              message: `A la carpeta ${folder} le falta ${entry}.`,
+              message: `A la carpeta ${show(folder)} le falta ${entry}.`,
               hint,
             },
             { fileLevel: true }

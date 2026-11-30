@@ -58,8 +58,9 @@ export async function evaluateWorkspaceDeps(
       typeof manifest.name !== "string" ||
       manifest.name === ""
     ) {
+      // RF-2.F1: paths in messages start at the root.
       throw new Error(
-        `El package.json ${file} no es JSON válido o no tiene "name" de texto`
+        `El package.json ${ctx.show?.(file) ?? file} no es JSON válido o no tiene "name" de texto`
       );
     }
     const declared = new Set<string>();
@@ -120,8 +121,9 @@ export async function evaluateWorkspaceDeps(
           buildFinding(rule, {
             file,
             line: imported.line,
-            message: `La dependencia del workspace ${name} se importa pero no está declarada en ${pkg.dir}/package.json`,
-            hint: `Añade ${name} a las dependencias de ${pkg.dir}/package.json.`,
+            // RF-2.F1: the package.json is named from the root.
+            message: `La dependencia del workspace ${name} se importa pero no está declarada en ${ctx.show?.(`${pkg.dir}/package.json`) ?? `${pkg.dir}/package.json`}`,
+            hint: `Añade ${name} a las dependencias de ${ctx.show?.(`${pkg.dir}/package.json`) ?? `${pkg.dir}/package.json`}.`,
           })
         );
       }

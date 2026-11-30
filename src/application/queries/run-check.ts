@@ -125,6 +125,8 @@ export async function runChecks(
   const today = options.today ?? localToday();
   const findings: Finding[] = [];
   const notices: Notice[] = [];
+  const noticeKeys = new Set<string>();
+  const failureKeys = new Set<string>();
 
   for (const scope of scopes) {
     if (packageDir !== undefined && !related(scope.dir, packageDir)) continue;
@@ -168,23 +170,39 @@ export async function runChecks(
       const own = effective.rule.off
         ? []
         : await evaluateRule(effective.rule, view);
-      for (const finding of own) finding.file = prefix(finding.file);
       const adoption = applyAdoption(
         [effective.rule],
         own,
         ports.matcher,
         today
       );
-      findings.push(...adoption.visible);
+      // RF-2: `ignore.files` is relative to the scope, so paths are prefixed after the adoption.
+      for (const finding of adoption.visible) {
+        finding.file = prefix(finding.file);
+        findings.push(finding);
+      }
       // RF-10.H1: a notice of an inherited rule says which layer it comes from.
-      notices.push(
-        ...adoption.notices.map(n =>
-          effective.layer === "raíz" ? n : { ...n, layer: effective.layer }
-        )
-      );
+      for (const n of adoption.notices) {
+        const labeled =
+          effective.layer === "raíz" ? n : { ...n, layer: effective.layer };
+        // A rule inherited and overridden is evaluated per scope: one notice per origin.
+        const key = JSON.stringify(
+          n.kind === "ignore" || n.kind === "ignore-unused"
+            ? n
+            : { ...n, count: undefined }
+        );
+        if (!noticeKeys.has(key)) {
+          noticeKeys.add(key);
+          notices.push(labeled);
+        }
+      }
     }
     for (const failure of ctx.parseErrorFindings()) {
       failure.file = prefix(failure.file);
+      // One parse-error per file even when several scopes analyze it (RF-15.E1).
+      const key = `${failure.file}|${failure.message}`;
+      if (failureKeys.has(key)) continue;
+      failureKeys.add(key);
       findings.push(failure);
     }
   }

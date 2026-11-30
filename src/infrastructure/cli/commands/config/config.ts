@@ -27,7 +27,7 @@ export async function executeConfig(
   io: CheckIO
 ): Promise<number> {
   const fail = (lines: string[]): number => {
-    for (const text of lines) io.stderr(text + "\n");
+    for (const text of lines) io.stderr(escapeControl(text) + "\n");
     return 2;
   };
   const format = options.format ?? "text";

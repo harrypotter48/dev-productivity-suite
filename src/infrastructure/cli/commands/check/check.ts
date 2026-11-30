@@ -134,7 +134,7 @@ export async function executeCheck(
   io: CheckIO
 ): Promise<number> {
   const fail = (lines: string[]): number => {
-    for (const line of lines) io.stderr(line + "\n");
+    for (const line of lines) io.stderr(escapeControl(line) + "\n");
     return 2;
   };
   const format = options.format ?? "text";

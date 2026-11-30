@@ -21,7 +21,7 @@ export async function evaluateRule(
     case "file-naming":
       return evaluateFileNaming(rule, ctx.files, ctx.matcher);
     case "folder-structure":
-      return evaluateFolderStructure(rule, ctx.files, ctx.matcher);
+      return evaluateFolderStructure(rule, ctx.files, ctx.matcher, ctx.show);
     case "import-boundaries":
       return evaluateImportBoundaries(rule, ctx);
     // RF-17.H1: the new types report through the same builder and severity.

@@ -7,11 +7,19 @@ const USAGE = "Uso: devbooster list rules [--format text|json]";
 /** `args` are the arguments after `list`. Returns the exit code. */
 export function executeList(args: string[], io: CheckIO): number {
   const [what, ...rest] = args;
+  // RF-15.F1: help is not an error.
+  if (what === "--help" || what === "-h") {
+    io.stdout(`${USAGE}\n`);
+    return 0;
+  }
   if (what !== "rules") {
     io.stderr(`${USAGE}\n`);
     return 2;
   }
   let format = "text";
+  // RF-15.E1: `--format=json` is accepted like in the other commands.
+  if (rest.length === 1 && rest[0].startsWith("--format="))
+    rest.splice(0, 1, "--format", rest[0].slice("--format=".length));
   if (rest.length > 0) {
     if (
       rest.length !== 2 ||

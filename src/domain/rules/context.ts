@@ -37,6 +37,8 @@ export interface RuleContext {
   compose(file: string): Promise<Record<string, ComposeService>>;
   /** 004: true when Git lists at least one file under `dir`. */
   hasDirectory(dir: string): boolean;
+  /** 006: RF-2.F1 — names a file with its path from the root, for messages. */
+  show?(file: string): string;
   parseErrorFindings(): Finding[];
 }
 
@@ -141,6 +143,7 @@ export function createRuleContext(
     readFile,
     compose,
     hasDirectory: dir => files.some(file => file.startsWith(`${dir}/`)),
+    show,
     parseErrorFindings: () =>
       [...failures].map(([file, reason]) =>
         markFileLevel({
@@ -148,7 +151,7 @@ export function createRuleContext(
           severity: "blocker" as const,
           file,
           line: 1,
-          message: `No se pudo analizar ${file}: ${reason}`,
+          message: `No se pudo analizar ${show(file)}: ${reason}`,
           hint: "Corrige el archivo o exclúyelo de la regla que lo analiza.",
         })
       ),

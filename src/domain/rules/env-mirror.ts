@@ -26,7 +26,8 @@ export async function evaluateEnvMirror(
       {
         file: rule.mirror.file,
         line: 1,
-        message: `El export ${rule.mirror.exportName} difiere de ${rule.manifest}`,
+        // RF-2.F1: the manifest is named with its path from the root.
+        message: `El export ${rule.mirror.exportName} difiere de ${ctx.show?.(rule.manifest) ?? rule.manifest}`,
         hint: `Regenera ${rule.mirror.file} desde ${rule.manifest}.`,
       },
       { fileLevel: true }
