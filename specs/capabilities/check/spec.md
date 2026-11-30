@@ -1,5 +1,5 @@
 # Capability — check (comprobación mecánica de reglas)
-Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Pendiente en el roadmap: HU-3 a HU-6.
+Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Pendiente en el roadmap: HU-3, HU-4 y HU-5.
 
 ## Invariants
 - INV-1: `check` nunca modifica archivos del repo.
@@ -71,3 +71,41 @@ Archivo: `specs/archive/002-check-structure-rules/`.
 ## Non-functional requirements
 - NFR-1: `check` con una regla `import-boundaries` sobre 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
 - NFR-2: Los errores de config de los tipos nuevos indican la ruta del campo (por ejemplo `rules[1].to[0]`).
+
+---
+
+# Reglas de código (cambio 003-check-code-rules)
+Archivo: `specs/archive/003-check-code-rules/`. Límites conocidos: los nombres se comparan por su texto escrito (sin seguir alias de variables ni `window.console`); `export =` y los exports dentro de `export namespace` no se miran; los exports de tipo cuentan como nombres en `require.exports`; una cadena de unos 2 000 accesos o más termina como `parse-error`.
+
+## Invariants
+- INV-1: `check` nunca modifica archivos del repo.
+- INV-2: El mismo repo, config y versión producen la misma salida y el mismo código de salida.
+- INV-3: `check` no usa la red ni ejecuta código del proyecto evaluado; analizar un archivo no lo ejecuta.
+- INV-4: Los únicos códigos de salida de `check` son 0, 1 y 2.
+- INV-5: Un archivo que debía analizarse y no pudo leerse nunca cuenta como evaluado sin hallazgos.
+
+## Functional requirements (EARS)
+### forbidden-code (H1)
+- RF-1: CUANDO una regla `forbidden-code` declara `include` y `forbid.call`, EL SISTEMA DEBERÁ reportar, por cada llamada en un archivo de `include` cuyo nombre coincide con alguna entrada, un hallazgo con el archivo y la línea de la llamada.
+- RF-2: CUANDO una regla declara `forbid.new`, EL SISTEMA DEBERÁ reportar cada `new` cuyo nombre de clase coincide con alguna entrada, con archivo y línea.
+- RF-3: CUANDO una regla declara `forbid.member`, EL SISTEMA DEBERÁ reportar cada acceso a propiedad (lectura o asignación) cuyo texto coincide con alguna entrada, con archivo y línea.
+- RF-4: EL SISTEMA DEBERÁ comparar los nombres de `call`, `new` y `member` con el texto del acceso tal como está escrito, tratando `a["b"]` y `a?.b` como `a.b`, entendiendo `*` como exactamente un segmento y sin seguir alias de variables.
+- RF-5: CUANDO una regla declara `forbid.directive`, EL SISTEMA DEBERÁ reportar el archivo cuyo prólogo (las primeras sentencias de cadena) contiene esa directiva, con la línea de la directiva.
+- RF-6: CUANDO una regla declara `forbid.export` con `star`, EL SISTEMA DEBERÁ reportar cada `export * from` y `export * as … from`, y con `default`, cada `export default` y cada `export { … as default }`, con archivo y línea.
+- RF-7: DONDE una regla declara varios tipos en `forbid`, EL SISTEMA DEBERÁ reportar cada ocurrencia de cada tipo como un hallazgo distinto.
+- RF-8: EL SISTEMA DEBERÁ ignorar el texto que solo aparece dentro de comentarios o de cadenas.
+### required-code (H2)
+- RF-9: CUANDO una regla `required-code` declara `require.directive`, EL SISTEMA DEBERÁ reportar con línea 1 cada archivo de `include` cuyo prólogo no contiene esa directiva.
+- RF-10: CUANDO una regla declara `require.exports` con una convención (`UPPER_SNAKE`, `camelCase`, `PascalCase`) o un glob de nombre, EL SISTEMA DEBERÁ reportar, en su línea, cada nombre exportado que no cumple, y no reportar nada si el archivo no exporta nada.
+- RF-11: CUANDO una regla declara `require.import`, EL SISTEMA DEBERÁ reportar con línea 1, por cada módulo de la lista que el archivo no importa por ninguna forma de import, un hallazgo; el módulo se compara con el texto del import y comodines.
+- RF-12: CUANDO una regla declara `require.call`, EL SISTEMA DEBERÁ reportar con línea 1, por cada nombre de la lista que el archivo no llama, un hallazgo.
+- RF-13: DONDE una regla declara varias exigencias en `require`, EL SISTEMA DEBERÁ exigir todas y reportar un hallazgo por cada exigencia incumplida.
+### Común (H1, H2)
+- RF-14: EL SISTEMA DEBERÁ analizar solo archivos `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` y `.cjs` que coinciden con `include` y no con `exclude`, e ignorar los demás.
+- RF-15: SI un archivo que debe analizarse no puede leerse o tiene sintaxis ilegible, ENTONCES EL SISTEMA DEBERÁ reportar un hallazgo `blocker` de la regla `parse-error` una sola vez por archivo y seguir evaluando el resto.
+- RF-16: SI una regla `forbidden-code` o `required-code` tiene un campo obligatorio ausente o vacío, una clave desconocida, un valor no permitido (por ejemplo `export: ["named"]`), un nombre o patrón inválido o una convención desconocida, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 y listar los errores con su ruta, sin evaluar reglas.
+- RF-17: EL SISTEMA DEBERÁ aplicar a las reglas nuevas `message`, `hint`, `adr` y `severity` como a las demás (`blocker` por defecto) y terminar con código 1 solo si hay un `blocker`.
+
+## Non-functional requirements
+- NFR-1: `check` con una regla `forbidden-code` sobre 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
+- NFR-2: Los errores de config indican la ruta del campo (por ejemplo `rules[0].forbid.export[0]`).

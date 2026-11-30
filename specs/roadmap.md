@@ -14,8 +14,8 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 | HU-2 | Reglas de estructura: `folder-structure` e `import-boundaries`, con `message`/`hint`/`adr` opcionales en todas las reglas | Cubre estructura de carpetas y capas del agente de arquitectura | check | L | HU-1 | done | 002-check-structure-rules |
 | HU-3 | Adopción en proyectos existentes: rebaja con `reason`, `ignore` con motivo, aviso de `warn` listas, `--changed` y `--base` | Adoptar sin bloquear por deuda vieja y sin silencios | check | L | HU-1 | proposed | |
 | HU-4 | Monorepo y presets: config por paquete, `extends`, `devbooster config`, `list rules`, `explain`, `test-rules` | Un preset por tipo de proyecto; reglas descubribles y verificables | check | L | HU-1, HU-3 | proposed | |
-| HU-5 | Reglas integradas `workspace-deps` y la división de `env-manifest` (portadas de qagate, con paridad de tests) | Permite migrar esos plugins de Scan de qagate | check | L | HU-2 | proposed | |
-| HU-6 | Reglas de código: `forbidden-code` y `required-code` | Cubre directivas, `export *`, `default`, llamadas y miembros prohibidos o exigidos | check | L | HU-2 | wip | 003-check-code-rules |
+| HU-5 | Reglas integradas `workspace-deps` y la división de `env-manifest` (portadas de qagate, con paridad de tests) | Permite migrar esos plugins de Scan de qagate | check | L | HU-2 | wip | 004-check-integrated-rules |
+| HU-6 | Reglas de código: `forbidden-code` y `required-code` | Cubre directivas, `export *`, `default`, llamadas y miembros prohibidos o exigidos | check | L | HU-2 | done | 003-check-code-rules |
 
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).
