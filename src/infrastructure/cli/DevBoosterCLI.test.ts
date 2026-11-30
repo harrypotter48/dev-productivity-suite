@@ -6,13 +6,16 @@ const checkPorts = {} as CheckCommandPorts;
 
 describe("001-devbooster-check-core", () => {
   describe("exit codes of commander errors", () => {
-    let stderr: jest.SpyInstance;
+    const realStderr = process.stderr.write;
+    const realStdout = process.stdout.write;
     beforeEach(() => {
-      stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+      process.stderr.write = (() => true) as typeof process.stderr.write;
+      process.stdout.write = (() => true) as typeof process.stdout.write;
       process.exitCode = undefined;
     });
     afterEach(() => {
-      stderr.mockRestore();
+      process.stderr.write = realStderr;
+      process.stdout.write = realStdout;
       process.exitCode = undefined;
     });
 
@@ -27,9 +30,7 @@ describe("001-devbooster-check-core", () => {
     });
 
     it("D4: --version keeps exit 0", async () => {
-      const out = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
       await runCLI(["--version"], stubs, stubs, stubs, checkPorts);
-      out.mockRestore();
       expect(process.exitCode ?? 0).toBe(0);
     });
   });

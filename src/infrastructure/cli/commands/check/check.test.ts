@@ -11,7 +11,11 @@ const CONFIG: CheckConfig = {
 function setup(opts: { list?: string[] | Error; config?: CheckConfig; errors?: string[]; root?: Error } = {}) {
   const out: string[] = [];
   const err: string[] = [];
-  const loadConfig = jest.fn(async () => (opts.errors ? { errors: opts.errors } : { config: opts.config ?? CONFIG }));
+  let loadCalls = 0;
+  const loadConfig: CheckCommandPorts["loadConfig"] = async () => {
+    loadCalls += 1;
+    return opts.errors ? { errors: opts.errors } : { config: opts.config ?? CONFIG };
+  };
   const files: RepositoryFiles = {
     root: async () => {
       if (opts.root) throw opts.root;
@@ -25,7 +29,7 @@ function setup(opts: { list?: string[] | Error; config?: CheckConfig; errors?: s
   const ports: CheckCommandPorts = { files, matcher: new PicomatchMatcher(), loadConfig };
   const io: CheckIO = { stdout: t => void out.push(t), stderr: t => void err.push(t) };
   const run = (options: { config?: string; format?: string } = {}) => executeCheck(options, "/repo", ports, io);
-  return { run, out: () => out.join(""), err: () => err.join(""), loadConfig, io, ports };
+  return { run, out: () => out.join(""), err: () => err.join(""), loadCalls: () => loadCalls, io, ports };
 }
 
 describe("001-devbooster-check-core", () => {
@@ -119,7 +123,7 @@ describe("001-devbooster-check-core", () => {
       expect(await t.run({ format: "xml" })).toBe(2);
       expect(t.err()).toContain("text");
       expect(t.err()).toContain("json");
-      expect(t.loadConfig).not.toHaveBeenCalled();
+      expect(t.loadCalls()).toBe(0);
     });
 
     it("RF-16.H1: in JSON mode a missing config goes to stderr with an empty stdout", async () => {
