@@ -1,6 +1,10 @@
 // 001: RF-15.F1 (format), RF-16.H1 (stderr + exit 2), RF-12.E1, RF-13.H1 (output), RF-11.F1 (closed stdout), INV-4.
 import type { Command } from "commander";
-import { runCheck, type CheckResult } from "../../../../application/queries/run-check.js";
+
+import {
+  runCheck,
+  type CheckResult,
+} from "../../../../application/queries/run-check.js";
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
 import type { LoadResult } from "../../../config/CheckConfigLoader.js";
@@ -18,13 +22,21 @@ export interface CheckIO {
 export interface CheckCommandPorts {
   files: RepositoryFiles;
   matcher: PathMatcher;
-  loadConfig: (root: string, cwd: string, configPath?: string) => Promise<LoadResult>;
+  loadConfig: (
+    root: string,
+    cwd: string,
+    configPath?: string
+  ) => Promise<LoadResult>;
 }
 
 const FORMATS = ["text", "json"];
 
 const escapeControl = (text: string): string =>
-  text.replace(/[\u0000-\u001f\u007f]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  text.replace(
+    // eslint-disable-next-line no-control-regex -- control characters are the target of this pattern
+    /[\u0000-\u001f\u007f]/g,
+    c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
 
 function renderText(result: CheckResult): string {
   const lines: string[] = [];
@@ -35,7 +47,9 @@ function renderText(result: CheckResult): string {
       lines.push(escapeControl(f.file));
       current = f.file;
     }
-    lines.push(`  ${f.severity}  ${escapeControl(f.rule)}  línea ${f.line}  ${escapeControl(f.message)}`);
+    lines.push(
+      `  ${f.severity}  ${escapeControl(f.rule)}  línea ${f.line}  ${escapeControl(f.message)}`
+    );
     if (f.hint) lines.push(`    Sugerencia: ${escapeControl(f.hint)}`);
   }
   if (lines.length > 0) lines.push("");
@@ -45,7 +59,11 @@ function renderText(result: CheckResult): string {
 }
 
 const renderJson = (result: CheckResult): string =>
-  JSON.stringify({ schema: 1, findings: result.findings, summary: result.summary }, null, 2) + "\n";
+  JSON.stringify(
+    { schema: 1, findings: result.findings, summary: result.summary },
+    null,
+    2
+  ) + "\n";
 
 /** Runs `check` and returns its exit code (0 pass, 1 gate fails, 2 usage/config/environment error). */
 export async function executeCheck(
@@ -60,7 +78,9 @@ export async function executeCheck(
   };
   const format = options.format ?? "text";
   if (!FORMATS.includes(format)) {
-    return fail([`Formato no válido: ${JSON.stringify(format)}. Valores válidos: ${FORMATS.join(", ")}`]);
+    return fail([
+      `Formato no válido: ${JSON.stringify(format)}. Valores válidos: ${FORMATS.join(", ")}`,
+    ]);
   }
   try {
     const root = await ports.files.root(cwd);
@@ -78,11 +98,17 @@ export async function executeCheck(
   }
 }
 
-export function registerCheckCommand(program: Command, ports: CheckCommandPorts): void {
+export function registerCheckCommand(
+  program: Command,
+  ports: CheckCommandPorts
+): void {
   program
     .command("check")
     .description("Comprobar las reglas mecánicas del repo")
-    .option("--config <path>", "Archivo de config (por defecto .devbooster/config.yaml en la raíz del repo)")
+    .option(
+      "--config <path>",
+      "Archivo de config (por defecto .devbooster/config.yaml en la raíz del repo)"
+    )
     .option("--format <format>", "Formato de salida: text o json", "text")
     .action(async (options: CheckOptions) => {
       // RF-11.F1: a closed pipe (`check | head`) emits an async 'error' on stdout; it must not change the exit code.

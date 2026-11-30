@@ -3,7 +3,11 @@ import type { FileNamingRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 import type { PathMatcher } from "../ports/PathMatcher.js";
 
-export function evaluateFileNaming(rule: FileNamingRule, files: readonly string[], matcher: PathMatcher): Finding[] {
+export function evaluateFileNaming(
+  rule: FileNamingRule,
+  files: readonly string[],
+  matcher: PathMatcher
+): Finding[] {
   const included = matcher.compile(rule.include);
   const excluded = matcher.compile(rule.exclude);
   const accepted = matcher.compile(rule.patterns);
