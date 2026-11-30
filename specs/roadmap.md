@@ -19,3 +19,16 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).
 - Fuera del roadmap, ya diferido: presets locked/publicados y plugins de código (BP-39), integración en qagate (BP-41), `init`/`list` ocultos (BP-42).
+
+## Entrevista del dueño para HU-2, HU-5 y HU-6 (2026-11-30, respuestas que alimentan las specs)
+- Analizador: `typescript` como dependencia de runtime (mismo AST que los plugins de qagate); entra con la primera regla que lee código (import-boundaries).
+- Corte: HU-2 estructura (`folder-structure`, `import-boundaries`) y HU-6 código (`forbidden-code`, `required-code`); HU-5 reglas integradas aparte.
+- Lenguajes de las reglas de código: ts, tsx, js, jsx, mjs, cjs.
+- `import-boundaries`: zonas con lista de prohibidos (`from` no puede importar `to`).
+- `folder-structure`: solo contenido obligatorio (carpetas que coinciden con un patrón deben contener ciertos archivos o subcarpetas).
+- `forbidden-code`: llamada y `new`, miembro, directiva, `export *` y `export default`.
+- `required-code`: directiva, export con nombre, import de un módulo y llamada a una función.
+- Mensajes: `message`, `hint` y `adr` opcionales en cada regla, también en `file-naming`.
+- Reglas integradas: se declaran como cualquier regla en `rules`, con las mismas claves del plugin de qagate (`packageGroups`, `internalPrefixes`, `sourceDirs`, `excludeDirs`).
+- `env-manifest` se divide en reglas separadas, cada una con su severidad (la división exacta se define en la spec de HU-5).
+- Hallazgos sin línea: `line` 1. Paridad con qagate: portar los casos de sus tests como escenarios.
