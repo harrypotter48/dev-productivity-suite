@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://devbooster.dev/schema/check-config-v1.json",
+  "title": "DevBooster check config",
+  "type": "object",
+  "required": ["schema", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "include", "patterns"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["file-naming"] },
+          "severity": { "enum": ["blocker", "warn", "info"] },
+          "include": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "exclude": { "type": "array", "items": { "type": "string" } },
+          "patterns": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
