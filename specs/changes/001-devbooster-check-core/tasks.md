@@ -1,8 +1,8 @@
 # Tasks — 001-devbooster-check-core
 ## Resume state
-Stage: Verify (tests en verde, faltan lint, build, demo y revisión) · Approvals: spec, plan (D1..D6) y bloques aprobados 2026-11-30; `test(amend)` 028df26 sin aprobación citada.
+Stage: Verify (tests en verde, faltan lint, build, demo y revisión) · Approvals: spec, plan (D1..D6) y bloques aprobados 2026-11-30; `test(amend)` 028df26 aprobada como AMEND-001-A (spec.md#amendments).
 Authorized blocks: B1..B4 · Current block: — · Current task: —.
-Pending/blockers: (1) `yarn lint` y `yarn build` sin ejecutar (los corre el dueño). (2) `check-frozen-tests` falla por 028df26 sin `AMEND-*`; `check-branch-trace` falla solo en `DevBoosterCLI.test.ts:34`. (3) Demo manual y humo de NFR-1 sin hacer. (4) Revisión independiente pendiente · Next step: decisión del dueño sobre la enmienda, lint y build, luego revisores.
+Pending/blockers: (1) `yarn lint` y `yarn build` sin ejecutar (los corre el dueño). (2) `check-frozen-tests` sigue fallando por 028df26 (mensaje sin `AMEND-001-A`; historial sin reescribir); `check-branch-trace` falla solo en `DevBoosterCLI.test.ts:34`. (3) Demo manual y humo de NFR-1 sin hacer. (4) Revisión independiente pendiente · Next step: decisión del dueño sobre la enmienda, lint y build, luego revisores.
 Review stations: pendiente (sdd-reviewer, architecture-reviewer, security) · Approval decision: needs human.
 References: spec.md (clarificación ronda 1), plan.md, `specs/baselines/cli.md`, `specs/constitution.md`.
 Dependencies checked: consumidores de `supports` en rigorkit (handshake `devbooster-supports-v1` conservado por `supports.ts`); `create`, `code` y `git` conservan su exit por el test D4 (sin ejecutar).

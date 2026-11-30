@@ -201,11 +201,14 @@ En un repo con un config válido que declara una regla de nombres de archivo, `d
 ## Open questions
 - Ninguna sin resolver. Pendiente solo confirmar la interpretación de la pregunta 2.
 
+## Amendments
+- AMEND-001-A (2026-11-30, aprobada por el dueño): los tests de `check.test.ts` y `DevBoosterCLI.test.ts` no deben usar el objeto global `jest`, porque Jest no lo inyecta con `--experimental-vm-modules`. Sustituido por un contador y stubs manuales en 028df26. No cambia ningún escenario ni RF; la spec (WHAT) queda igual.
+
 ## Delivery evidence
 - Base 1bac752; test(red) c824751 (56 escenarios con test; `check-scenarios.mjs --strict`: 70 escenarios, sin faltantes). El rojo **nunca se ejecutó** (no había `node_modules`); no hay evidencia de rojo.
 - Implementación B1..B4 en ab9db03, 4eaedf8, a3c8bde, e11b1c8, citas RF/INV y la corrección d0c3934. Primera ejecución del dueño: 2 suites fallaron (uso de `parseDocument` contra la declaración ambiente de `yaml`; nombres con saltos de línea que escapaban de `include`); ambos corregidos en d0c3934.
 - Verde: `yarn test` en la rama, 8 suites y 66 tests pasados (reportado por el dueño y repetido en esta sesión con `rigorkit script test-summary yarn test`, exit 0). `yarn.lock` con `picomatch` por la instalación del dueño.
 - Sin ejecutar: `yarn lint`, `yarn build` (compilación de `tsc` no probada fuera de ts-jest), demo manual de la spec y humo de NFR-1 (10 000 archivos, menos de 5 s).
-- Enmienda de tests: 028df26 quita el objeto global `jest` de `check.test.ts` y `DevBoosterCLI.test.ts` (Jest no lo inyecta con `--experimental-vm-modules`; sin escenario cambiado). No cita una enmienda aprobada: `check-frozen-tests.mjs --base 1bac752 --red c824751` falla con 2 errores hasta que el dueño la apruebe con `AMEND-*` o la revierta.
+- Enmienda de tests: 028df26 quita el objeto global `jest` de `check.test.ts` y `DevBoosterCLI.test.ts` (Jest no lo inyecta con `--experimental-vm-modules`; sin escenario cambiado). Su mensaje no cita la enmienda: `check-frozen-tests.mjs --base 1bac752 --red c824751` falla con 2 errores aunque AMEND-001-A está aprobada (ver Amendments).
 - `check-branch-trace.mjs --base 1bac752` falla solo en `DevBoosterCLI.test.ts:34` (test D4 sin cita RF/INV, fuera de los escenarios de la spec).
 - Desviaciones del plan: el id de regla admite cualquier texto no vacío (RF-8.E1 exige distinguir mayúsculas; el plan decía kebab-case); `supports.ts` añadido para probar RF-17; parseo con `yaml.parse` en vez de `parseDocument`; el matcher neutraliza caracteres de control antes de comparar.
