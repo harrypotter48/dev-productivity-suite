@@ -1,4 +1,5 @@
 // 001: RF-15.F1 (format), RF-16.H1 (stderr + exit 2), RF-12.E1, RF-13.H1 (output), RF-11.F1 (closed stdout), INV-4.
+import type { CheckSummary } from "../../../../domain/entities/Finding.js";
 import type { Command } from "commander";
 
 import {
@@ -8,6 +9,7 @@ import {
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
 import type { CodeAnalyzer } from "../../../../domain/ports/CodeAnalyzer.js";
 import type { ComposeParser } from "../../../../domain/ports/ComposeParser.js";
+import type { RepositoryChanges } from "../../../../domain/ports/RepositoryChanges.js";
 import type { FileReader } from "../../../../domain/ports/FileReader.js";
 import type { ImportParser } from "../../../../domain/ports/ImportParser.js";
 import type { ModuleResolver } from "../../../../domain/ports/ModuleResolver.js";
@@ -17,6 +19,10 @@ import type { LoadResult } from "../../../config/CheckConfigLoader.js";
 export interface CheckOptions {
   config?: string;
   format?: string;
+  /** 005: report only findings of files changed since HEAD (or since --base). */
+  changed?: boolean;
+  /** 005: compare with this reference and block only on introduced blockers. */
+  base?: string;
 }
 
 export interface CheckIO {
@@ -32,6 +38,9 @@ export interface CheckCommandPorts {
   analyzer?: CodeAnalyzer;
   compose?: ComposeParser;
   resolver?: ModuleResolver;
+  changes?: RepositoryChanges;
+  /** 005: today as YYYY-MM-DD; injectable for tests. */
+  today?: () => string;
   loadConfig: (
     root: string,
     cwd: string,
@@ -48,6 +57,9 @@ const escapeControl = (text: string): string =>
     c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`
   );
 
+const fmt = (summary: CheckSummary): string =>
+  `${summary.blocker} blocker, ${summary.warn} warn, ${summary.info} info`;
+
 function renderText(result: CheckResult): string {
   const lines: string[] = [];
   let current: string | undefined;
@@ -57,8 +69,9 @@ function renderText(result: CheckResult): string {
       lines.push(escapeControl(f.file));
       current = f.file;
     }
+    // 005: RF-12.E1 — with --base a pre-existing finding says so.
     lines.push(
-      `  ${f.severity}  ${escapeControl(f.rule)}  línea ${f.line}  ${escapeControl(f.message)}`
+      `  ${f.severity}  ${escapeControl(f.rule)}  línea ${f.line}  ${escapeControl(f.message)}${f.introduced === false ? " (preexistente)" : ""}`
     );
     if (f.hint) lines.push(`    Sugerencia: ${escapeControl(f.hint)}`);
     // RF-3.H1, RF-3.E1: the decision line appears only when the rule declares adr.
@@ -66,14 +79,34 @@ function renderText(result: CheckResult): string {
       lines.push(`    Decisión: ${escapeControl(f.adr)}`);
   }
   if (lines.length > 0) lines.push("");
-  const { blocker, warn, info } = result.summary;
-  lines.push(`Resumen: ${blocker} blocker, ${warn} warn, ${info} info`);
+  // 005: RF-9.H1 — notices go before the summary and only when there are any.
+  if (result.notices.length > 0) {
+    lines.push("Avisos");
+    for (const notice of result.notices) {
+      lines.push(
+        `  [${notice.kind}] ${escapeControl(notice.rule)}: ${escapeControl(notice.message)}`
+      );
+    }
+    lines.push("");
+  }
+  const split = result.introducedSummary
+    ? ` (introducidos: ${fmt(result.introducedSummary.introduced)}; preexistentes: ${fmt(result.introducedSummary.preexisting)})`
+    : "";
+  lines.push(`Resumen: ${fmt(result.summary)}${split}`);
   return lines.join("\n") + "\n";
 }
 
 const renderJson = (result: CheckResult): string =>
   JSON.stringify(
-    { schema: 1, findings: result.findings, summary: result.summary },
+    {
+      schema: 1,
+      findings: result.findings,
+      summary: result.introducedSummary
+        ? { ...result.summary, ...result.introducedSummary }
+        : result.summary,
+      // 005: RF-9.E1, RF-9.F1 — the field exists only when there are notices.
+      ...(result.notices.length > 0 ? { notices: result.notices } : {}),
+    },
     null,
     2
   ) + "\n";
@@ -99,7 +132,23 @@ export async function executeCheck(
     const root = await ports.files.root(cwd);
     const loaded = await ports.loadConfig(root, cwd, options.config);
     if (!loaded.config) return fail(loaded.errors);
-    const result = await runCheck(ports, loaded.config, root);
+    // 005: RF-16.H1, RF-16.F1 — the changes are computed before any rule runs; a failure is exit 2 and prints nothing.
+    let changes:
+      | Awaited<ReturnType<RepositoryChanges["changedSince"]>>
+      | undefined;
+    if (options.changed || options.base !== undefined) {
+      if (!ports.changes)
+        throw new Error(
+          "--changed y --base necesitan acceso a Git, que no está disponible"
+        );
+      changes = await ports.changes.changedSince(root, options.base);
+    }
+    const result = await runCheck(ports, loaded.config, root, {
+      today: ports.today?.(),
+      changes,
+      introduce: options.base !== undefined,
+      onlyChanged: options.changed === true,
+    });
     try {
       io.stdout(format === "json" ? renderJson(result) : renderText(result));
     } catch {
@@ -123,6 +172,14 @@ export function registerCheckCommand(
       "Archivo de config (por defecto .devbooster/config.yaml en la raíz del repo)"
     )
     .option("--format <format>", "Formato de salida: text o json", "text")
+    .option(
+      "--changed",
+      "Reportar solo los hallazgos de archivos cambiados respecto de HEAD"
+    )
+    .option(
+      "--base <ref>",
+      "Marcar lo introducido desde <ref>; solo bloquea lo introducido"
+    )
     .action(async (options: CheckOptions) => {
       // RF-11.F1: a closed pipe (`check | head`) emits an async 'error' on stdout; it must not change the exit code.
       process.stdout.on("error", error => {
