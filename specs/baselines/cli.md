@@ -1,0 +1,40 @@
+# Baseline — cli (2026-11-30)
+
+Módulo: `src/main.ts` y `src/infrastructure/cli/**` (incluye `InteractiveConfigService`, `run-helper` y los comandos `create`, `code context`, `git compact`).
+
+## What it does today
+Punto de entrada del binario `devbooster` (`package.json` `bin` → `dist/main.js`). `main` intercepta `supports`, `code context` y `git compact` antes de cargar commander (`src/main.ts:9-15`); lo demás va a commander (`create project`, y los ocultos `init`, `list`, `validate`) con carga diferida de dependencias (`src/main.ts:17-29`). `code` y `git` delegan en los scripts bash de `lib/commands` (`src/infrastructure/cli/run-helper.ts:16-23`).
+
+## Actual contract
+Adaptado a un CLI: una fila por comando, no por campo.
+
+| Comando | Definición | Intercepción en `main` | Opciones / argumentos | Salida y exit code | Consumidores |
+|---|---|---|---|---|---|
+| `supports <helper>` | `src/main.ts:9-12` | Sí, antes de commander | Solo `git-compact` o `code-context`, y el script debe existir (`run-helper.ts:12-14`) | Imprime `devbooster-supports-v1`; si no, exit 1 sin salida (`main.ts:10-11`) | rigorkit (handshake, `specs/constitution.md` regla 5) |
+| `code context find <symbol> [path]` | `src/infrastructure/cli/commands/code/context.ts:3-9` | Sí (`main.ts:14`) | `-h/--help` solo como primer argumento (`context.ts:4`); el resto pasa al script | Exit del script bash: 0, 2 por uso (`lib/commands/code-context:5-7`), 1, 127 si falta bash, 128+señal (`run-helper.ts:18-22`) | rigorkit (`code-context`), usuarios |
+| `git compact <log\|diff\|status>` | `src/infrastructure/cli/commands/git/compact.ts:3-9` | Sí (`main.ts:15`) | Igual que arriba; `--full` solo para `diff` (`lib/commands/git-compact:6`) | Mismo mapeo de exit; el script devuelve el código de git (`git-compact:69`) | rigorkit (`git-compact`), usuarios |
+| `create project [name]` | `commands/create/project.ts:74-75` | No | `-c/--config`, `-t/--template`, `-y/--yes`, `--list-templates` (`project.ts:31-36`) | Éxito: mensaje verde y exit 0 (`:70-71`); errores lanzados → `main.ts:32-35` imprime mensaje y exit 1; cancelar en la confirmación → exit 0 (`:64-67`) | Usuarios, README (`README.md:58-77`) |
+| `init [name]` (oculto) | `project.ts:76` | No | Mismas opciones que `create project` | Igual | Alias de compatibilidad (sin consumidor verificado) |
+| `list` (oculto) | `project.ts:77` | No | — | Imprime `nombre<TAB>descripción` por plantilla (`:25-29`) | Sin consumidor verificado |
+| `validate <config-path>` (oculto) | `project.ts:78-85` | No | `.yaml`, `.yml` o `.json` (`:88-96`) | Válida: mensaje y exit 0; inválida: lanza error → exit 1 | `README.md:92` (lo documenta con `npx`) |
+
+Cableado de dependencias: `FileSystemTemplateRepository`, `FileSystemAddonRepository`, `FileSystemProjectGenerator` y `ConfigValidator` se crean en `main.ts:23-29` y entran por `ProjectCreationPorts`; el CLI no importa infraestructura de fs desde el dominio.
+
+## Known mismatches
+- **Registro duplicado y parcial de `code` y `git`**: commander los declara (`DevBoosterCLI.ts:23-28`) solo para que aparezcan en `--help`, pero `main` los intercepta antes (`main.ts:14-15`). Las `action(() => runContext([]))` y `action(() => runCompact([]))` descartan los argumentos y hoy son inalcanzables desde `main`; si alguien las alcanzara, ejecutarían el helper sin argumentos y fallarían con uso (exit 2).
+- **Intercepción posicional frágil**: `main` compara `group`/`action` en las posiciones 0 y 1 (`main.ts:8-15`). Con opciones globales delante (por ejemplo `devbooster --version code context …`) la intercepción no se activa y commander rechaza el comando.
+- **`--help` de `code context` / `git compact`** solo funciona como primer argumento tras la acción (`context.ts:4`, `compact.ts:4`); `devbooster code context find --help` lo pasa al script bash.
+- **Cancelar un prompt no aborta**: `prompts` devuelve `{}` al cancelar con Ctrl-C; solo plantilla y nombre lanzan error (`InteractiveConfigService.ts:22-24`, `:45`), el resto toma el valor por defecto como "no" (`:57`, ej. `cicdEnabled || false`), y la confirmación final devuelve `false` (`:224`), por lo que el flujo cancelado termina en "Operación cancelada" con exit 0.
+- **`--template` con `--config` pisa en silencio** el `template` del archivo (`project.ts:46-48`).
+- **`--yes` junto a `--list-templates`**: `--list-templates` gana y no se valida `--yes` (`project.ts:38-41`).
+- **Mensaje final fijo**: "ejecuta npm install y npm run dev" (`project.ts:71`) sin comprobar qué gestor o scripts generó el proyecto.
+- **Exit codes sin documentar**: 0/1 en `main.ts`, 127 y 128+señal en `run-helper.ts:20-22`, 2 en los scripts bash. No hay un contrato escrito ni tests.
+- **Cobertura**: el único test del repo es `src/domain/entities/Project.test.ts`; el módulo `cli` no tiene tests.
+- **Rutas del README**: `README.md:92` usa `npx devbooster validate`, comando oculto (`project.ts:78`) que no sale en `--help`.
+
+## Detected half-wired features
+- Propuesta (no escrita): `HW-01 · Acciones de commander para code context / git compact (cli)` — registradas pero inalcanzables, solo cumplen para `--help` (`DevBoosterCLI.ts:23-28` frente a `main.ts:14-15`). Decisión pendiente del dueño: eliminar las `action`, o quitar la intercepción de `main`.
+- Propuesta (no escrita): `HW-02 · Comandos ocultos init / list (cli)` — sin consumidor verificado (`project.ts:76-77`). Decisión pendiente del dueño: mantener como alias o retirar.
+
+## Critical path?
+No. El módulo `cli` no maneja dinero, permisos ni datos reales; solo orquesta. La ruta crítica del repo está en la escritura de destino del generador (`src/infrastructure/fs/FileSystemProjectGenerator.ts`), que este módulo invoca desde `project.ts:69` y cuyo baseline queda para otro módulo.
