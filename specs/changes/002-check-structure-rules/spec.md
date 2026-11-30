@@ -188,10 +188,8 @@ Interpretaciones a confirmar: (a) un destino relativo que no existe en el repo s
 - Ninguna sin resolver; solo las interpretaciones a confirmar listadas arriba.
 
 ## Delivery evidence
-<Red/base/amendments, consumers, executed commands/results, unrun browser/container/e2e/other checks. Pending≠green; owner accepts each slice.>
-
-## Clarification — 002, round 1 (2026-11-30) · Verdict: ready for plan
-1. Ambiguities: (medium, resuelta) RF-14 no cubría un `message`, `hint` o `adr` inválido en cualquier regla aunque RF-1.F1, RF-2.F1 y RF-3.F1 lo suponían; RF-14 se amplió. (low, abierta) cuatro interpretaciones a confirmar por el dueño, listadas en Questions and answers; ninguna cambia un RF si se confirman. (low) NFR-1 usa un umbral propuesto, medido como humo.
-2. Conflicting requirements: ninguno. RF-9 (alias sin resolver como paquete) es coherente con RF-10 y con la decisión de no avisar (Out of scope).
-3. Missing test scenarios (type without a scenario, unsupported `n/a` reason, uncovered checklist edges): (medium, resuelta) RF-4.F1 era un caso vacío y no una falla; ahora es el fallo de Git y el vacío pasó a RF-4.E2. Los `n/a` de seguridad están justificados porque esas reglas solo comparan nombres de rutas o texto de salida; los riesgos reales (`..` y rutas absolutas, `paths` fuera del repo, código dentro de comentarios, archivos enormes, caracteres de control en `adr`) tienen escenarios S en RF-3, RF-7, RF-9, RF-13 y RF-14.
-4. Conflicts with the constitution: ninguno. `typescript` pasa a dependencia de runtime (decisión del dueño); el plan debe respetar las capas (analizador detrás de un puerto) y el sufijo `.js`.
+- Base 215fcff; test(red) 2608c7a (61 escenarios con test, `check-scenarios.mjs --strict` sin faltantes). Rojo ejecutado: 8 suites fallaban por módulos inexistentes (`yarn test`: 8 suites y 6 tests fallidos).
+- Implementación B1..B5 en b16b509, b790a78, 5107609 y 44904f5. `yarn test`: 17 suites, 129 tests en verde (incluye los 69 de HU-1). `yarn build` sin errores. `check-frozen-tests --base 215fcff --red 2608c7a`: PASS. `check-branch-trace` sobre los archivos de este cambio: PASS (el repo completo marca los archivos previos reformateados por `lint:fix`, que no son de este cambio).
+- Demo manual en un repo temporal: `folder-structure` e `import-boundaries` con `message`, `hint` y `adr` reportan carpeta faltante, import relativo, import por alias (`@/…` vía tsconfig) y paquete prohibido (`axios`); un archivo con sintaxis rota sale como `parse-error`; JSON con `adr`; con `severity: warn` el exit es 0; un config con varios errores da exit 2 con sus rutas.
+- NFR-1: 2 001 archivos TypeScript con una regla `import-boundaries` y 1 000 hallazgos en 0,34 s (umbral propuesto: menos de 10 s).
+- Sin ejecutar: `yarn lint` (config previa rota, diferida), `yarn install` para actualizar `yarn.lock` con `typescript` como dependencia, y la prueba de cada regla del dueño en repos reales.
