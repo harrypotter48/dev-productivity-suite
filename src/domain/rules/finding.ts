@@ -9,7 +9,20 @@ export interface FindingParts {
   hint: string;
 }
 
-export function buildFinding(rule: RuleBase, parts: FindingParts): Finding {
+// 005: RF-13.H1, RF-13.E1 — a finding without its own line (a file or a folder) is marked here, not in the JSON contract.
+const fileLevelFindings = new WeakSet<Finding>();
+export const markFileLevel = (finding: Finding): Finding => {
+  fileLevelFindings.add(finding);
+  return finding;
+};
+export const isFileLevel = (finding: Finding): boolean =>
+  fileLevelFindings.has(finding);
+
+export function buildFinding(
+  rule: RuleBase,
+  parts: FindingParts,
+  options: { fileLevel?: boolean } = {}
+): Finding {
   const finding: Finding = {
     rule: rule.id,
     severity: rule.severity,
@@ -19,5 +32,7 @@ export function buildFinding(rule: RuleBase, parts: FindingParts): Finding {
     hint: rule.hint ?? parts.hint,
   };
   if (rule.adr !== undefined) finding.adr = rule.adr;
+  // RF-13.E1: rules mark the findings that have no line of their own.
+  if (options.fileLevel) markFileLevel(finding);
   return finding;
 }

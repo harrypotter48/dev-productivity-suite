@@ -1,6 +1,7 @@
 // 002: RF-13.H1, RF-13.E1, RF-13.F1 (one parse-error per file, unreadable files included), INV-5.
 import type { Finding } from "../entities/Finding.js";
 import type { AnalysisResult, CodeAnalyzer } from "../ports/CodeAnalyzer.js";
+import { markFileLevel } from "./finding.js";
 import type { ComposeParser, ComposeService } from "../ports/ComposeParser.js";
 import type { FileReader } from "../ports/FileReader.js";
 import type { ImportParser, ParseResult } from "../ports/ImportParser.js";
@@ -134,13 +135,15 @@ export function createRuleContext(
     compose,
     hasDirectory: dir => files.some(file => file.startsWith(`${dir}/`)),
     parseErrorFindings: () =>
-      [...failures].map(([file, reason]) => ({
-        rule: "parse-error",
-        severity: "blocker" as const,
-        file,
-        line: 1,
-        message: `No se pudo analizar ${file}: ${reason}`,
-        hint: "Corrige el archivo o exclúyelo de la regla que lo analiza.",
-      })),
+      [...failures].map(([file, reason]) =>
+        markFileLevel({
+          rule: "parse-error",
+          severity: "blocker" as const,
+          file,
+          line: 1,
+          message: `No se pudo analizar ${file}: ${reason}`,
+          hint: "Corrige el archivo o exclúyelo de la regla que lo analiza.",
+        })
+      ),
   };
 }

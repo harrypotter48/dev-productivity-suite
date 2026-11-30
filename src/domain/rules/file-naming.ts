@@ -19,12 +19,16 @@ export function evaluateFileNaming(
     const name = file.slice(file.lastIndexOf("/") + 1);
     if (accepted(name)) continue;
     findings.push(
-      buildFinding(rule, {
-        file,
-        line: 1,
-        message: `El nombre ${name} no cumple la regla ${rule.id}.`,
-        hint,
-      })
+      buildFinding(
+        rule,
+        {
+          file,
+          line: 1,
+          message: `El nombre ${name} no cumple la regla ${rule.id}.`,
+          hint,
+        },
+        { fileLevel: true }
+      )
     );
   }
   return findings;

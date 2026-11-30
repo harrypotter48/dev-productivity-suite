@@ -21,11 +21,15 @@ export async function evaluateEnvMirror(
   )?.text;
   if (literal !== undefined && literal === manifest) return [];
   return [
-    buildFinding(rule, {
-      file: rule.mirror.file,
-      line: 1,
-      message: `El export ${rule.mirror.exportName} difiere de ${rule.manifest}`,
-      hint: `Regenera ${rule.mirror.file} desde ${rule.manifest}.`,
-    }),
+    buildFinding(
+      rule,
+      {
+        file: rule.mirror.file,
+        line: 1,
+        message: `El export ${rule.mirror.exportName} difiere de ${rule.manifest}`,
+        hint: `Regenera ${rule.mirror.file} desde ${rule.manifest}.`,
+      },
+      { fileLevel: true }
+    ),
   ];
 }

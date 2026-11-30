@@ -18,8 +18,15 @@ export async function evaluateRequiredCode(
     const analysis = await ctx.analyze(file);
     if (analysis.error !== undefined) continue;
     const facts = analysis.facts;
-    const report = (line: number, message: string, hint: string) =>
-      findings.push(buildFinding(rule, { file, line, message, hint }));
+    const report = (
+      line: number,
+      message: string,
+      hint: string,
+      fileLevel = false
+    ) =>
+      findings.push(
+        buildFinding(rule, { file, line, message, hint }, { fileLevel })
+      );
     const { directive, exports, import: imports, call } = rule.require;
 
     if (
@@ -29,7 +36,8 @@ export async function evaluateRequiredCode(
       report(
         1,
         `Falta la directiva "${directive}"`,
-        `Añádela como primera sentencia del archivo (regla ${rule.id}).`
+        `Añádela como primera sentencia del archivo (regla ${rule.id}).`,
+        true
       );
     }
     if (exports !== undefined) {
@@ -52,7 +60,8 @@ export async function evaluateRequiredCode(
         report(
           1,
           `Falta importar ${module}`,
-          `El archivo debe importar ${module} (regla ${rule.id}).`
+          `El archivo debe importar ${module} (regla ${rule.id}).`,
+          true
         );
       }
     }
@@ -61,7 +70,8 @@ export async function evaluateRequiredCode(
         report(
           1,
           `Falta llamar a ${name}`,
-          `El archivo debe llamar a ${name} (regla ${rule.id}).`
+          `El archivo debe llamar a ${name} (regla ${rule.id}).`,
+          true
         );
       }
     }

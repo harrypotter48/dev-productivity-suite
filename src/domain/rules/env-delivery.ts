@@ -33,12 +33,16 @@ export async function evaluateEnvDelivery(
             !(env.allowEnvFile && service.hasEnvFile))
         ) {
           findings.push(
-            buildFinding(rule, {
-              file: env.compose,
-              line: 1,
-              message: `${entry.name} es obligatoria en ${env.name} pero no llega al servicio ${serviceName}`,
-              hint: `Añade ${entry.name} al environment del servicio ${serviceName} en ${env.compose}.`,
-            })
+            buildFinding(
+              rule,
+              {
+                file: env.compose,
+                line: 1,
+                message: `${entry.name} es obligatoria en ${env.name} pero no llega al servicio ${serviceName}`,
+                hint: `Añade ${entry.name} al environment del servicio ${serviceName} en ${env.compose}.`,
+              },
+              { fileLevel: true }
+            )
           );
         }
       }
@@ -54,12 +58,16 @@ export async function evaluateEnvDelivery(
         !aliases.some(alias => example.has(alias))
       ) {
         findings.push(
-          buildFinding(rule, {
-            file: env.example,
-            line: 1,
-            message: `${entry.name} es obligatoria en ${env.name} pero no está documentada en el ejemplo`,
-            hint: `Documenta ${aliases.join(" o ")} en ${env.example}.`,
-          })
+          buildFinding(
+            rule,
+            {
+              file: env.example,
+              line: 1,
+              message: `${entry.name} es obligatoria en ${env.name} pero no está documentada en el ejemplo`,
+              hint: `Documenta ${aliases.join(" o ")} en ${env.example}.`,
+            },
+            { fileLevel: true }
+          )
         );
       }
     }

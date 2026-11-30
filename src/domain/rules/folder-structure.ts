@@ -30,12 +30,16 @@ export function evaluateFolderStructure(
         : fileSet.has(`${folder}/${entry}`);
       if (!present)
         findings.push(
-          buildFinding(rule, {
-            file: folder,
-            line: 1,
-            message: `A la carpeta ${folder} le falta ${entry}.`,
-            hint,
-          })
+          buildFinding(
+            rule,
+            {
+              file: folder,
+              line: 1,
+              message: `A la carpeta ${folder} le falta ${entry}.`,
+              hint,
+            },
+            { fileLevel: true }
+          )
         );
     }
   }
