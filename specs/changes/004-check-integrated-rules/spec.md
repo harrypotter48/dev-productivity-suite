@@ -209,6 +209,9 @@ Interpretaciones a confirmar: (a) los paquetes se descubren con la lista de arch
 ## Open questions
 - Ninguna sin resolver; solo las interpretaciones a confirmar listadas arriba.
 
+## Amendments
+- AMEND-004-A (2026-11-30, aprobada por el dueño): añadir `src/infrastructure/integrated-review-hardening.test.ts` con tests para las correcciones de la revisión independiente (columna `service` que no es un identificador, rutas no normalizadas, lectura lineal del ejemplo y advertencias de `yaml` como fallo). Solo añade tests; no cambia ningún RF ni escenario existente.
+
 ## Delivery evidence
 - Base 5a6c2f3; test(red) d2f039c (76 escenarios con test, `check-scenarios.mjs --strict` sin faltantes; los casos de los dos `.spec.ts` de qagate están portados con sus archivos de ejemplo). Rojo ejecutado: 5 suites y 12 tests fallaban antes de la implementación.
 - Implementación B1..B6 en 366edf2, 26c1828, 33328de y a2eb6ed. `yarn test`: 28 suites, 306 tests en verde (incluye los de HU-1 a HU-6). `yarn build` sin errores. `check-frozen-tests --base 5a6c2f3 --red d2f039c`: PASS. `check-branch-trace` sobre los archivos de este cambio: PASS.
@@ -217,5 +220,5 @@ Interpretaciones a confirmar: (a) los paquetes se descubren con la lista de arch
 - Desviación del plan: el puerto de Compose se llama `ComposeParser` y recibe el texto (`parse(text)`); el contexto lo lee y lo pasa. No cambia ningún RF.
 - Sin ejecutar: `yarn lint` (config previa rota, diferida), `yarn install` para `yarn.lock`, y la comparación de resultados con los plugins de qagate sobre un repo real, que queda para la prueba del dueño.
 - Revisión independiente (2026-11-30, un revisor de solo lectura sobre 5a6c2f3..HEAD, con pruebas contra `dist/` y comparación con los plugins de qagate). Corregido tras verificar cada hallazgo: (media) un valor de la columna `service` del manifiesto podía aparecer en el error de mapeo faltante (INV-6); ahora debe ser un identificador en minúsculas (o `-`) y, si no lo es, la fila es un problema del manifiesto que `env-declared` reporta sin su valor; (media) `sourceDirs: ["./src"]` o `["src/"]` hacía que `workspace-deps` pasara sin analizar nada; ahora el loader rechaza rutas no normalizadas (`.`, `./` inicial, `/` final, `//`); (media) una línea de ejemplo con miles de espacios costaba tiempo cuadrático por una expresión regular heredada de qagate; ahora es un recorrido lineal; (baja) las advertencias de `yaml` (por ejemplo una etiqueta sin resolver) salían por la salida de errores con texto del Compose y el archivo se aceptaba; ahora una advertencia es un fallo genérico, como en qagate. 306 tests siguen en verde y los casos se probaron a mano.
-- **Sin test propio** (requieren una enmienda de tests aprobada): los cuatro casos anteriores.
+- Tests de estas correcciones añadidos con AMEND-004-A (antes sin test propio).
 - Aceptado sin cambio: (media) las filas inválidas del manifiesto solo las reporta `env-declared`; con `env-delivery` o `env-secrets` solos, una fila mal escrita se descarta sin aviso (interpretación (c) de la spec, aprobada); (baja) no se analizan `.mts` ni `.cts` (la spec lista las extensiones y qagate sí las incluye); (baja) `import("pkg").T` en posición de tipo cuenta como import en `workspace-deps`, a diferencia de qagate; un archivo con sintaxis rota se salta en estas reglas y queda su `parse-error`.
