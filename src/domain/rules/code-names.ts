@@ -19,7 +19,7 @@ const CONVENTIONS: Record<string, RegExp> = {
 export const CONVENTION_NAMES = Object.keys(CONVENTIONS);
 
 /** Wildcard match without regular expressions: `*` any run, `?` one character. */
-function wildcard(pattern: string, text: string): boolean {
+export function wildcard(pattern: string, text: string): boolean {
   let p = 0;
   let t = 0;
   let star = -1;

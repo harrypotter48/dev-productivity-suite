@@ -82,7 +82,8 @@ const PATTERN_FIELDS = [
 ] as const;
 
 // 003: RF-16.E1, RF-16.S1 — names are identifiers separated by dots, `*` standing for one segment.
-const NAME = /^[A-Za-z_$*][A-Za-z0-9_$*]*(?:\.[A-Za-z_$*][A-Za-z0-9_$*]*)*$/;
+const NAME =
+  /^(?:\*|[A-Za-z_$][A-Za-z0-9_$]*)(?:\.(?:\*|[A-Za-z_$][A-Za-z0-9_$]*))*$/;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -121,6 +122,15 @@ function codeRuleErrors(
     const require = record.require;
     names("require.call", require.call);
     texts("require.import", require.import);
+    if (Array.isArray(require.import)) {
+      require.import.forEach((entry: unknown, at) => {
+        if (typeof entry === "string" && entry.startsWith("!")) {
+          errors.push(
+            `rules[${index}].require.import[${at}]: texto inválido (no se admiten negaciones)`
+          );
+        }
+      });
+    }
     if (
       typeof require.directive === "string" &&
       CONTROL.test(require.directive)

@@ -2,7 +2,7 @@
 import type { RequiredCodeRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 import { ANALYZABLE } from "./analyzable.js";
-import { exportMatches, nameMatches } from "./code-names.js";
+import { exportMatches, nameMatches, wildcard } from "./code-names.js";
 import type { RuleContext } from "./context.js";
 import { buildFinding } from "./finding.js";
 
@@ -47,8 +47,8 @@ export async function evaluateRequiredCode(
       }
     }
     for (const module of imports ?? []) {
-      const matches = ctx.matcher.compile([module]);
-      if (!facts.imports.some(i => matches(i.specifier))) {
+      // RF-11.H1: the module is compared as text with wildcards, so `./*` and long patterns behave and never throw.
+      if (!facts.imports.some(i => wildcard(module, i.specifier))) {
         report(
           1,
           `Falta importar ${module}`,

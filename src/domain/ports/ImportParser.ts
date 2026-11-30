@@ -3,7 +3,9 @@ export interface ImportRef {
   line: number;
 }
 
-export type ParseResult = { imports: ImportRef[]; error?: undefined } | { imports?: undefined; error: string };
+export type ParseResult =
+  | { imports: ImportRef[]; error?: undefined }
+  | { imports?: undefined; error: string };
 
 export interface ImportParser {
   /** Extracts the imports of a source file without executing it. */

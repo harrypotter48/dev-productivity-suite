@@ -39,13 +39,25 @@ export class TypeScriptCodeAnalyzer implements CodeAnalyzer {
         )
           break;
         facts.directives.push({
-          value: statement.expression.text,
+          // RF-5.H1: the raw text, so an escaped directive ("use\x20client") is not the directive.
+          value: statement.expression.getText(source).slice(1, -1),
           line: lineOf(source, statement),
         });
       }
 
+      // Memoized so long chains are linear; a deep chain still ends as a parse-error via RangeError (INV-5).
+      const names = new Map<Node, string | undefined>();
       const chainName = (node: Node): string | undefined => {
+        if (names.has(node)) return names.get(node);
+        const name = computeName(node);
+        names.set(node, name);
+        return name;
+      };
+      const computeName = (node: Node): string | undefined => {
         if (ts.isIdentifier(node)) return node.text;
+        if (ts.isMetaProperty(node)) {
+          return `${node.keywordToken === ts.SyntaxKind.ImportKeyword ? "import" : "new"}.${node.name.text}`;
+        }
         if (node.kind === ts.SyntaxKind.ThisKeyword) return "this";
         if (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node))
           return chainName(node.expression);
@@ -76,6 +88,11 @@ export class TypeScriptCodeAnalyzer implements CodeAnalyzer {
             facts.members.push({ name, line: lineOf(source, node) });
         } else if (ts.isCallExpression(node)) {
           const name = chainName(node.expression);
+          if (name !== undefined)
+            facts.calls.push({ name, line: lineOf(source, node) });
+        } else if (ts.isTaggedTemplateExpression(node)) {
+          // RF-1.H1: a tagged template (console.log`x`) is a call.
+          const name = chainName(node.tag);
           if (name !== undefined)
             facts.calls.push({ name, line: lineOf(source, node) });
         } else if (ts.isNewExpression(node)) {
