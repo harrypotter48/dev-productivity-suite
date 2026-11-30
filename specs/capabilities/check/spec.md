@@ -1,5 +1,5 @@
 # Capability — check (comprobación mecánica de reglas)
-Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Solo la regla `file-naming` existe; los demás tipos están en el roadmap (HU-2 a HU-5).
+Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Pendiente en el roadmap: HU-3 a HU-6.
 
 ## Invariants
 - INV-1: `check` nunca modifica archivos del repo.
@@ -34,3 +34,40 @@ Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check
 ## Non-functional requirements
 - NFR-1: `check` sobre un repo de 10 000 archivos y 20 reglas `file-naming` termina en menos de 5 s en la máquina de desarrollo del dueño [medido con una prueba de humo].
 - NFR-2: Los mensajes de error de config indican la ruta del campo (por ejemplo `rules[2].type`).
+
+---
+
+# Reglas de estructura y mensajes (cambio 002-check-structure-rules)
+Archivo: `specs/archive/002-check-structure-rules/`.
+
+## Invariants
+- INV-1: `check` nunca modifica archivos del repo.
+- INV-2: El mismo repo, config y versión producen la misma salida y el mismo código de salida.
+- INV-3: `check` no usa la red ni ejecuta código del proyecto evaluado; leer un archivo para analizarlo no lo ejecuta.
+- INV-4: Los únicos códigos de salida de `check` son 0, 1 y 2.
+- INV-5: Un archivo que debía analizarse y no pudo leerse nunca cuenta como evaluado sin hallazgos.
+
+## Functional requirements (EARS)
+### Mensajes y decisión (H3)
+- RF-1: DONDE una regla declara `message`, EL SISTEMA DEBERÁ usarlo como mensaje de todos sus hallazgos en lugar del mensaje por defecto.
+- RF-2: DONDE una regla declara `hint`, EL SISTEMA DEBERÁ usarlo como sugerencia de todos sus hallazgos en lugar de la sugerencia por defecto.
+- RF-3: DONDE una regla declara `adr`, EL SISTEMA DEBERÁ incluir el campo `adr` en cada hallazgo de esa regla (JSON) y una línea `Decisión: <adr>` (texto); SI no la declara, ENTONCES EL SISTEMA DEBERÁ omitir el campo y la línea.
+### folder-structure (H1)
+- RF-4: CUANDO una regla `folder-structure` declara `folders` y `require`, EL SISTEMA DEBERÁ reportar, por cada carpeta que coincide con `folders` y cada entrada de `require` que le falta, un hallazgo con la ruta de la carpeta y línea 1.
+- RF-5: EL SISTEMA DEBERÁ entender una entrada de `require` que termina en `/` como una subcarpeta directa con al menos un archivo evaluable, y una entrada sin `/` final como un archivo directo con ese nombre exacto (distingue mayúsculas).
+- RF-6: EL SISTEMA DEBERÁ considerar carpeta solo a un directorio que contiene al menos un archivo evaluable en cualquier nivel, y DONDE la regla declara `exclude`, EL SISTEMA DEBERÁ no evaluar las carpetas que coincidan con él.
+### import-boundaries (H2)
+- RF-7: CUANDO una regla `import-boundaries` declara `from` y `to`, EL SISTEMA DEBERÁ reportar un hallazgo por cada import, en un archivo que coincide con `from`, cuyo destino coincide con `to`, con el archivo y la línea de ese import.
+- RF-8: EL SISTEMA DEBERÁ contar como import los `import` y `export … from` estáticos, los `import()` con texto fijo, los `require()` con texto fijo y los `import type`, e ignorar los que usan una expresión en lugar de texto fijo.
+- RF-9: EL SISTEMA DEBERÁ resolver un destino relativo a la ruta de un archivo del repo (con o sin extensión, o como carpeta con `index`), un alias a la ruta que indican `baseUrl` y `paths` del tsconfig más cercano al archivo, y tratar como paquete, por su texto, todo destino que no resuelva a una ruta del repo.
+- RF-10: EL SISTEMA DEBERÁ comparar `to` contra la ruta resuelta del destino cuando existe y contra el texto del paquete (como está escrito y como nombre de paquete) cuando es un paquete.
+- RF-11: DONDE una regla declara `except`, EL SISTEMA DEBERÁ no reportar un import cuyo archivo de origen o cuyo destino coincide con alguno de sus patrones.
+- RF-12: EL SISTEMA DEBERÁ analizar solo archivos `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` y `.cjs`, y ignorar los demás archivos que coincidan con `from`.
+- RF-13: SI un archivo que debe analizarse tiene sintaxis que el analizador no puede leer, ENTONCES EL SISTEMA DEBERÁ reportar un hallazgo `blocker` de la regla `parse-error` en ese archivo, una sola vez, y seguir evaluando el resto.
+### Config y salida (H1, H2, H3)
+- RF-14: SI una regla `folder-structure` o `import-boundaries` tiene un campo obligatorio ausente o vacío, una clave desconocida, un patrón inválido o una entrada de `require` inválida, o si cualquier regla tiene un `message`, `hint` o `adr` vacío o que no es texto, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 y listar los errores con su ruta, sin evaluar reglas.
+- RF-15: EL SISTEMA DEBERÁ asignar a los hallazgos de las reglas nuevas la severidad de su regla (`blocker` por defecto) y terminar con código 1 solo si hay un `blocker`.
+
+## Non-functional requirements
+- NFR-1: `check` con una regla `import-boundaries` sobre 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
+- NFR-2: Los errores de config de los tipos nuevos indican la ruta del campo (por ejemplo `rules[1].to[0]`).
