@@ -19,6 +19,12 @@ export interface CodeFacts {
   members: NamedFact[];
   exports: ExportFact[];
   imports: ImportRef[];
+  /** 004: `const { A, B: c } = process.env` destructuring (name = the env variable). */
+  envDestructures?: NamedFact[];
+  /** 004: calls whose first argument is a fixed text (`settings.get("A")`). */
+  stringCalls?: Array<{ name: string; arg: string; line: number }>;
+  /** 004: top-level exports whose value is a literal text (`export const X = "..."`). */
+  exportedLiterals?: Array<{ name: string; text: string }>;
 }
 
 export type AnalysisResult =

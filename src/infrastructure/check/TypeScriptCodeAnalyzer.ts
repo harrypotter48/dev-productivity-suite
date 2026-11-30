@@ -30,6 +30,9 @@ export class TypeScriptCodeAnalyzer implements CodeAnalyzer {
         members: [],
         exports: [],
         imports: collectImports(ts, source),
+        envDestructures: [],
+        stringCalls: [],
+        exportedLiterals: [],
       };
 
       for (const statement of source.statements) {
@@ -88,8 +91,42 @@ export class TypeScriptCodeAnalyzer implements CodeAnalyzer {
             facts.members.push({ name, line: lineOf(source, node) });
         } else if (ts.isCallExpression(node)) {
           const name = chainName(node.expression);
-          if (name !== undefined)
+          if (name !== undefined) {
             facts.calls.push({ name, line: lineOf(source, node) });
+            // RF-7.H1: a call with a fixed text as first argument (settings.get("A")) can read an environment variable.
+            const first = node.arguments[0];
+            if (
+              first &&
+              (ts.isStringLiteral(first) ||
+                ts.isNoSubstitutionTemplateLiteral(first))
+            ) {
+              facts.stringCalls?.push({
+                name,
+                arg: first.text,
+                line: lineOf(source, node),
+              });
+            }
+          }
+        } else if (ts.isVariableDeclaration(node)) {
+          // RF-7.H1: const { A, B: c } = process.env reads A and B.
+          if (
+            node.initializer &&
+            chainName(node.initializer) === "process.env" &&
+            ts.isObjectBindingPattern(node.name)
+          ) {
+            for (const element of node.name.elements) {
+              const key = element.propertyName ?? element.name;
+              if (
+                !element.dotDotDotToken &&
+                (ts.isIdentifier(key) || ts.isStringLiteralLike(key))
+              ) {
+                facts.envDestructures?.push({
+                  name: key.text,
+                  line: lineOf(source, node),
+                });
+              }
+            }
+          }
         } else if (ts.isTaggedTemplateExpression(node)) {
           // RF-1.H1: a tagged template (console.log`x`) is a call.
           const name = chainName(node.tag);
@@ -104,8 +141,28 @@ export class TypeScriptCodeAnalyzer implements CodeAnalyzer {
       };
       visit(source);
 
-      for (const statement of source.statements)
+      for (const statement of source.statements) {
         facts.exports.push(...exportsOf(ts, source, statement));
+        // RF-10.H1: `export const X = "text"` is read as a literal, never evaluated.
+        if (
+          ts.isVariableStatement(statement) &&
+          statement.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
+        ) {
+          for (const declaration of statement.declarationList.declarations) {
+            const init = declaration.initializer;
+            if (
+              ts.isIdentifier(declaration.name) &&
+              init &&
+              ts.isStringLiteralLike(init)
+            ) {
+              facts.exportedLiterals?.push({
+                name: declaration.name.text,
+                text: init.text,
+              });
+            }
+          }
+        }
+      }
       return { facts };
     } catch (error) {
       return { error: describeFailure(error) };

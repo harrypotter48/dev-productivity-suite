@@ -1,6 +1,7 @@
 // 002: RF-13.H1, RF-13.E1, RF-13.F1 (one parse-error per file, unreadable files included), INV-5.
 import type { Finding } from "../entities/Finding.js";
 import type { AnalysisResult, CodeAnalyzer } from "../ports/CodeAnalyzer.js";
+import type { ComposeParser, ComposeService } from "../ports/ComposeParser.js";
 import type { FileReader } from "../ports/FileReader.js";
 import type { ImportParser, ParseResult } from "../ports/ImportParser.js";
 import type { ModuleResolver } from "../ports/ModuleResolver.js";
@@ -12,6 +13,7 @@ export interface RuleContextPorts {
   parser?: ImportParser;
   resolver?: ModuleResolver;
   analyzer?: CodeAnalyzer;
+  compose?: ComposeParser;
 }
 
 export interface RuleContext {
@@ -26,6 +28,12 @@ export interface RuleContext {
   parse(file: string): Promise<ParseResult>;
   /** Same contract as `parse` for the code facts; a file that fails is recorded once as parse-error. */
   analyze(file: string): Promise<AnalysisResult>;
+  /** 004: reads a text file that Git lists; any failure is an error naming the file and the reason (exit 2). */
+  readFile(file: string): Promise<string>;
+  /** 004: services of a Compose file; the error never carries the file text. */
+  compose(file: string): Promise<Record<string, ComposeService>>;
+  /** 004: true when Git lists at least one file under `dir`. */
+  hasDirectory(dir: string): boolean;
   parseErrorFindings(): Finding[];
 }
 
@@ -47,6 +55,34 @@ export function createRuleContext(
   const resolver = ports.resolver ?? { resolve: missing };
   const analyzer = ports.analyzer ?? { analyze: missing };
   const analysisCache = new Map<string, AnalysisResult>();
+  const composeParser = ports.compose ?? { parse: missing };
+  const fileSet = new Set(files);
+
+  // RF-16.H1, RF-16.E1, RF-16.F1, RF-16.S1: a declared file that is not listed, unreadable or outside the repo is an error, never a pass.
+  const readFile = async (file: string): Promise<string> => {
+    if (!fileSet.has(file)) {
+      throw new Error(
+        `El archivo ${file} no está en la lista de archivos de Git (no existe o está ignorado)`
+      );
+    }
+    try {
+      return await reader.read(root, file);
+    } catch (error) {
+      throw new Error(
+        `No se pudo leer ${file}: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
+  };
+  const compose = async (
+    file: string
+  ): Promise<Record<string, ComposeService>> => {
+    const text = await readFile(file);
+    try {
+      return composeParser.parse(text);
+    } catch {
+      throw new Error(`No se pudieron leer los servicios del Compose ${file}`);
+    }
+  };
 
   const parse = async (file: string): Promise<ParseResult> => {
     // RF-15.E1: one parse (and one parse-error) per file.
@@ -87,13 +123,16 @@ export function createRuleContext(
   return {
     root,
     files,
-    fileSet: new Set(files),
+    fileSet,
     matcher: ports.matcher,
     reader,
     parser,
     resolver,
     parse,
     analyze,
+    readFile,
+    compose,
+    hasDirectory: dir => files.some(file => file.startsWith(`${dir}/`)),
     parseErrorFindings: () =>
       [...failures].map(([file, reason]) => ({
         rule: "parse-error",
