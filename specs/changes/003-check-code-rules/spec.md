@@ -198,10 +198,9 @@ Interpretaciones a confirmar: (a) un acceso a propiedad coincide con `member` po
 - Ninguna sin resolver; solo las interpretaciones a confirmar listadas arriba.
 
 ## Delivery evidence
-<Red/base/amendments, consumers, executed commands/results, unrun browser/container/e2e/other checks. Pending≠green; owner accepts each slice.>
-
-## Clarification — 003, round 1 (2026-11-30) · Verdict: ready for plan
-1. Ambiguities: (medium, resuelta) RF-4.E1 mezclaba un caso de tramo que contradecía la interpretación (a); se reemplazó por la normalización de `a?.b` y se precisó (a). (low, abierta) seis interpretaciones a confirmar por el dueño, listadas en Questions and answers; ninguna cambia un RF si se confirman. (low) NFR-1 usa un umbral propuesto, medido como humo.
-2. Conflicting requirements: ninguno. RF-4 (sin alias) es coherente con RF-1..3 y con lo fuera de alcance.
-3. Missing test scenarios (type without a scenario, unsupported `n/a` reason, uncovered checklist edges): los `n/a` de seguridad están justificados porque esas reglas solo comparan texto de código ya leído; los riesgos reales (código en comentarios o cadenas, archivo hostil o enorme, patrones con `..` o caracteres de control) tienen escenarios S en RF-8, RF-15 y RF-16.
-4. Conflicts with the constitution: ninguno. Reutiliza el analizador `typescript` y los puertos de la historia 002; el plan debe respetar las capas y el sufijo `.js`.
+- Base e901100; test(red) 5650984 (68 escenarios con test, `check-scenarios.mjs --strict` sin faltantes). Rojo ejecutado: 4 suites y 8 tests fallaban antes de la implementación.
+- Implementación B1..B5 en d2800fb, 16324a2, 59e2bf2 y 5acf911. `yarn test`: 22 suites, 207 tests en verde (incluye los de HU-1 y HU-2). `yarn build` sin errores. `check-frozen-tests --base e901100 --red 5650984`: PASS. `check-branch-trace` sobre los archivos de este cambio: PASS.
+- Demo manual en un repo temporal: `forbidden-code` (`console.*`, `eval`, `new Date`, `document.cookie`, `export *` y `export default`) y `required-code` (directiva, exports `UPPER_SNAKE`, llamada) reportan cada ocurrencia con línea y `adr`; con la regla de HU-2 conviviendo el exit es 1.
+- NFR-1: 2 000 archivos TypeScript con una regla `forbidden-code` y 6 000 hallazgos en 0,45 s (umbral propuesto: menos de 10 s).
+- Un formateo con Prettier tocó por error cinco archivos de test congelados; se restauraron antes de commitear (`git restore` de esos cinco archivos) y `check-frozen-tests` pasa.
+- Sin ejecutar: `yarn lint` (config previa rota, diferida), `yarn install` para `yarn.lock` (`typescript`) y la prueba de cada regla del dueño en repos reales.
