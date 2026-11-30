@@ -1,5 +1,5 @@
 # Capability — check (comprobación mecánica de reglas)
-Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003), `workspace-deps`, `env-declared`, `env-mirror`, `env-delivery` y `env-secrets` (cambio 004). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Pendiente en el roadmap: HU-3 (adopción) y HU-4 (monorepo y presets).
+Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003), `workspace-deps`, `env-declared`, `env-mirror`, `env-delivery` y `env-secrets` (cambio 004). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Adopción en el cambio 005. Pendiente en el roadmap: HU-4 (monorepo y presets).
 
 ## Invariants
 - INV-1: `check` nunca modifica archivos del repo.
@@ -152,3 +152,45 @@ Archivo: `specs/archive/004-check-integrated-rules/`. Límites conocidos: las fi
 ## Non-functional requirements
 - NFR-1: `check` con una regla `workspace-deps` sobre 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
 - NFR-2: Los errores de config indican la ruta del campo (por ejemplo `rules[0].environments[1].services`).
+
+---
+
+# Adopción en proyectos existentes (cambio 005-check-adoption)
+Archivo: `specs/archive/005-check-adoption/`. Límites conocidos: un archivo borrado, o un cambio en un archivo del que depende otro (por ejemplo el manifiesto frente al espejo), no hace "introducido" un hallazgo de carpeta o de archivo, así que `--base` no bloquea esa regresión; un archivo renombrado cuenta como nuevo por su nombre nuevo; `until` se compara con la fecha local; con `--base` y `--changed` combinados primero se marca y luego se filtra. Cambio de contrato: una `severity: warn` o `info` sin `reason` es exit 2.
+
+## Invariants
+- INV-1: `check` nunca modifica archivos del repo.
+- INV-2: El mismo repo, config, versión y fecha producen la misma salida y el mismo código de salida; la fecha solo interviene en el aviso `expired`.
+- INV-3: `check` no usa la red ni ejecuta código del proyecto evaluado.
+- INV-4: Los únicos códigos de salida de `check` son 0, 1 y 2.
+- INV-5: Una rebaja, un `ignore` o un hallazgo preexistente nunca se oculta en silencio: toda rebaja e `ignore` produce un aviso en cada ejecución.
+- INV-6: Los avisos y errores nuevos no incluyen valores secretos ni texto de archivos.
+
+## Functional requirements (EARS)
+### Rebaja de severidad y avisos (H1)
+- RF-1: SI una regla declara una `severity` menor que `blocker` y no declara `reason` de texto no vacío, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando la ruta `rules[n].reason`, sin evaluar reglas.
+- RF-2: SI una regla declara `reason` sin una `severity` menor que `blocker`, o `until` sin `reason`, o un `until` que no es una fecha válida `AAAA-MM-DD`, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el campo, sin evaluar reglas.
+- RF-3: CUANDO una regla está rebajada con `reason`, EL SISTEMA DEBERÁ evaluar la regla con la severidad rebajada y emitir en cada ejecución un aviso `downgrade` con la regla, la severidad original y la nueva, el motivo y el `until` si existe.
+- RF-4: SI el `until` de una regla rebajada es anterior a la fecha de hoy, ENTONCES EL SISTEMA DEBERÁ mantener la rebaja y emitir además un aviso `expired`, sin cambiar los conteos ni el código de salida.
+- RF-5: CUANDO una regla rebajada no produce ningún hallazgo (antes de aplicar `--changed` y después de aplicar sus `ignore`), EL SISTEMA DEBERÁ emitir un aviso `ready-to-raise` con la regla.
+### ignore con motivo (H2)
+- RF-6: CUANDO una regla declara `ignore` con `files` y `reason`, EL SISTEMA DEBERÁ ocultar los hallazgos de esa regla cuyo archivo coincide con alguno de los patrones de `files`, y no contarlos en el resumen ni en el código de salida.
+- RF-7: EL SISTEMA DEBERÁ emitir, por cada `ignore` que oculta hallazgos, un aviso `ignore` con la regla, el motivo y la cantidad ocultada, y por cada `ignore` que no oculta ninguno un aviso `ignore-unused` con la regla y el motivo.
+- RF-8: SI un `ignore` no tiene `files` o `reason` de texto no vacío, tiene una clave desconocida o un patrón inválido, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando la ruta del campo, sin evaluar reglas.
+### Salida de avisos (H1, H2)
+- RF-9: CUANDO hay avisos, EL SISTEMA DEBERÁ imprimir en texto un bloque `Avisos` antes del resumen y en JSON un campo `notices` con `kind`, `rule`, `message` y, según el aviso, `reason`, `until` y `count`; sin avisos no deberá imprimir ni el bloque ni el campo, y los avisos no deberán cambiar los conteos ni el código de salida.
+### --changed (H3)
+- RF-10: CUANDO se indica `--changed`, EL SISTEMA DEBERÁ evaluar todas las reglas sobre el repo completo y reportar solo los hallazgos cuyo archivo cambió respecto de `HEAD` (cambios sin commit, preparados y archivos nuevos), contando como cambiada una carpeta si cambió algún archivo bajo ella.
+- RF-11: CUANDO se indica `--changed`, EL SISTEMA DEBERÁ calcular los avisos con el resultado completo, antes de filtrar por archivos cambiados.
+### --base (H3)
+- RF-12: CUANDO se indica `--base <ref>`, EL SISTEMA DEBERÁ añadir `introduced` (verdadero o falso) a cada hallazgo en el JSON y marcar en texto los no introducidos como `(preexistente)`.
+- RF-13: EL SISTEMA DEBERÁ considerar introducido un hallazgo con línea propia si esa línea está entre las añadidas o modificadas por el cambio desde el ancestro común de `<ref>` y `HEAD` más los cambios sin commit, y un hallazgo sin línea propia (de archivo o de carpeta) si el archivo se añadió o modificó, o si cambió algún archivo bajo la carpeta.
+- RF-14: EL SISTEMA DEBERÁ considerar introducidas todas las líneas de un archivo nuevo o sin seguimiento.
+- RF-15: CUANDO se indica `--base <ref>`, EL SISTEMA DEBERÁ terminar con código 1 solo si existe un `blocker` introducido, imprimir también los hallazgos no introducidos y separar en el resumen los introducidos de los preexistentes.
+- RF-16: SI `<ref>` no existe o Git no puede calcular el cambio, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando la causa, sin evaluar reglas.
+### Compatibilidad (H1, H2, H3)
+- RF-17: SI no hay rebajas, `ignore` ni las opciones `--changed` y `--base`, ENTONCES EL SISTEMA DEBERÁ producir la misma salida y el mismo código de salida que antes de este cambio, sin los campos nuevos.
+
+## Non-functional requirements
+- NFR-1: `check --base <ref>` sobre un repo de 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
+- NFR-2: Los errores de config indican la ruta del campo (por ejemplo `rules[1].ignore[0].reason`).
