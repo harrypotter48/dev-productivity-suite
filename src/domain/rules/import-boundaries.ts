@@ -3,10 +3,9 @@ import type { ImportBoundariesRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 import type { Resolution } from "../ports/ModuleResolver.js";
 import type { PathPredicate } from "../ports/PathMatcher.js";
+import { ANALYZABLE } from "./analyzable.js";
 import type { RuleContext } from "./context.js";
 import { buildFinding } from "./finding.js";
-
-const ANALYZABLE = /\.(?:tsx?|jsx?|mjs|cjs)$/;
 
 function matchesTarget(
   patterns: PathPredicate,
