@@ -40,9 +40,18 @@ async function main(args: string[]): Promise<void> {
   const { loadCheckConfig } = await import(
     "./infrastructure/config/CheckConfigLoader.js"
   );
-  const { ConfinedFileReader } = await import("./infrastructure/fs/ConfinedFileReader.js");
-  const { TypeScriptImportParser } = await import("./infrastructure/check/TypeScriptImportParser.js");
-  const { TsconfigModuleResolver } = await import("./infrastructure/check/TsconfigModuleResolver.js");
+  const { ConfinedFileReader } = await import(
+    "./infrastructure/fs/ConfinedFileReader.js"
+  );
+  const { TypeScriptImportParser } = await import(
+    "./infrastructure/check/TypeScriptImportParser.js"
+  );
+  const { TypeScriptCodeAnalyzer } = await import(
+    "./infrastructure/check/TypeScriptCodeAnalyzer.js"
+  );
+  const { TsconfigModuleResolver } = await import(
+    "./infrastructure/check/TsconfigModuleResolver.js"
+  );
   const reader = new ConfinedFileReader();
   const validator = new ConfigValidator();
   await runCLI(
@@ -60,6 +69,7 @@ async function main(args: string[]): Promise<void> {
       matcher: new PicomatchMatcher(),
       reader,
       parser: new TypeScriptImportParser(),
+      analyzer: new TypeScriptCodeAnalyzer(),
       resolver: new TsconfigModuleResolver(reader),
       loadConfig: loadCheckConfig,
     }
