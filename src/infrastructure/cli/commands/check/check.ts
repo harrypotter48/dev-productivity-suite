@@ -7,6 +7,7 @@ import {
 } from "../../../../application/queries/run-check.js";
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
 import type { CodeAnalyzer } from "../../../../domain/ports/CodeAnalyzer.js";
+import type { ComposeParser } from "../../../../domain/ports/ComposeParser.js";
 import type { FileReader } from "../../../../domain/ports/FileReader.js";
 import type { ImportParser } from "../../../../domain/ports/ImportParser.js";
 import type { ModuleResolver } from "../../../../domain/ports/ModuleResolver.js";
@@ -29,6 +30,7 @@ export interface CheckCommandPorts {
   reader?: FileReader;
   parser?: ImportParser;
   analyzer?: CodeAnalyzer;
+  compose?: ComposeParser;
   resolver?: ModuleResolver;
   loadConfig: (
     root: string,

@@ -49,6 +49,9 @@ async function main(args: string[]): Promise<void> {
   const { TypeScriptCodeAnalyzer } = await import(
     "./infrastructure/check/TypeScriptCodeAnalyzer.js"
   );
+  const { YamlComposeParser } = await import(
+    "./infrastructure/check/YamlComposeParser.js"
+  );
   const { TsconfigModuleResolver } = await import(
     "./infrastructure/check/TsconfigModuleResolver.js"
   );
@@ -70,6 +73,7 @@ async function main(args: string[]): Promise<void> {
       reader,
       parser: new TypeScriptImportParser(),
       analyzer: new TypeScriptCodeAnalyzer(),
+      compose: new YamlComposeParser(),
       resolver: new TsconfigModuleResolver(reader),
       loadConfig: loadCheckConfig,
     }
