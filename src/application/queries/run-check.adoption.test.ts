@@ -103,7 +103,7 @@ describe("005-check-adoption", () => {
     });
 
     it("RF-15.F1: an introduced warn and a pre-existing blocker give exit 0", async () => {
-      const rules = [rule({ id: "warned", severity: "warn", reason: "x" }), rule({ id: "hard" })];
+      const rules = [rule({ id: "warned", severity: "warn", reason: "x", include: ["src/new.ts"] }), rule({ id: "hard", include: ["src/old.ts"] })];
       const r = await run({ "src/new.ts": withCall(1), "src/old.ts": withCall(1) }, rules, { changes: map({ "src/new.ts": ALL }), introduce: true });
       expect(r.exitCode).toBe(0);
     });

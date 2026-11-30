@@ -16,7 +16,7 @@ const finding = (file: string, over: Partial<Finding> = {}): Finding => ({
   ...over,
 });
 const TODAY = "2026-11-30";
-const run = (rules: Rule[], findings: Finding[], today = TODAY) => applyAdoption(rules, findings, matcher, today);
+const run = (rules: readonly Rule[], findings: readonly Finding[], today = TODAY) => applyAdoption(rules, findings, matcher, today);
 
 describe("005-check-adoption", () => {
   describe("applyAdoption", () => {
