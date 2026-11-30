@@ -1,6 +1,9 @@
 // 001: RF-14.H1 (stable order), RF-10.H1 and RF-11.H1 (exit from blockers), INV-2 (deterministic).
 // 002: RF-15.H1 (dispatch by type), RF-13.H1 (parse-error findings), D7 (message tie-break).
-import type { CheckConfig } from "../../domain/entities/CheckConfig.js";
+import type {
+  CheckConfig,
+  ConfigScope,
+} from "../../domain/entities/CheckConfig.js";
 import {
   SEVERITIES,
   type CheckSummary,
@@ -12,6 +15,7 @@ import type { PathMatcher } from "../../domain/ports/PathMatcher.js";
 import type { RepositoryFiles } from "../../domain/ports/RepositoryFiles.js";
 import {
   createRuleContext,
+  type RuleContext,
   type RuleContextPorts,
 } from "../../domain/rules/context.js";
 import { evaluateRule } from "../../domain/rules/index.js";
@@ -42,6 +46,8 @@ export interface RunOptions {
   introduce?: boolean;
   /** --changed: report only the findings of changed files. */
   onlyChanged?: boolean;
+  /** 006: --package, a directory of the repository; only the scopes that rule there are evaluated and only its findings are reported. */
+  packageDir?: string;
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -54,29 +60,148 @@ function localToday(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** A single config at the root: the scope every previous change used. */
 export async function runCheck(
   ports: CheckPorts,
   config: CheckConfig,
   root: string,
   options: RunOptions = {}
 ): Promise<CheckResult> {
-  const files = await ports.files.list(root);
-  const ctx = createRuleContext(ports, root, files);
-  // RF-15.H1: every rule type is evaluated with the severity of its rule.
-  const findings: Finding[] = [];
-  for (const rule of config.rules)
-    findings.push(...(await evaluateRule(rule, ctx)));
-  findings.push(...ctx.parseErrorFindings());
-
-  // 005: RF-6.H1 ignores and RF-3.H1 notices come from the complete result, before --changed filters it (RF-11.H1).
-  const { visible, notices } = applyAdoption(
-    config.rules,
-    findings,
-    ports.matcher,
-    options.today ?? localToday()
+  return runChecks(
+    ports,
+    [
+      {
+        dir: "",
+        rules: config.rules.map(rule => ({
+          rule,
+          layer: "raíz",
+          shadowedDirs: [],
+        })),
+      },
+    ],
+    root,
+    options
   );
+}
+
+const related = (scopeDir: string, packageDir: string): boolean =>
+  scopeDir === "" ||
+  packageDir === scopeDir ||
+  packageDir.startsWith(`${scopeDir}/`) ||
+  scopeDir.startsWith(`${packageDir}/`);
+
+// 006: RF-6.F1, RF-6.S1 — `--package` is a directory inside the repository that has files.
+function normalizePackageDir(value: string, files: readonly string[]): string {
+  const dir = value.replace(/\/+$/, "");
+  if (
+    dir === "" ||
+    dir.startsWith("/") ||
+    /^[A-Za-z]:/.test(dir) ||
+    dir.split("/").some(part => part === ".." || part === ".")
+  ) {
+    throw new Error(
+      `--package ${JSON.stringify(value)} debe ser un directorio dentro del repositorio`
+    );
+  }
+  if (!files.some(file => file.startsWith(`${dir}/`))) {
+    throw new Error(
+      `--package: el directorio ${dir} no existe en el repositorio`
+    );
+  }
+  return dir;
+}
+
+export async function runChecks(
+  ports: CheckPorts,
+  scopes: readonly ConfigScope[],
+  root: string,
+  options: RunOptions = {}
+): Promise<CheckResult> {
+  const all = await ports.files.list(root);
+  const packageDir =
+    options.packageDir === undefined
+      ? undefined
+      : normalizePackageDir(options.packageDir, all);
+  const today = options.today ?? localToday();
+  const findings: Finding[] = [];
+  const notices: Notice[] = [];
+
+  for (const scope of scopes) {
+    if (packageDir !== undefined && !related(scope.dir, packageDir)) continue;
+    const dir = scope.dir;
+    const prefix = (file: string): string =>
+      dir === "" ? file : `${dir}/${file}`;
+    // RF-2.H1: a config evaluates only the files of its directory, with paths relative to it.
+    const scopeFiles =
+      dir === ""
+        ? [...all]
+        : all
+            .filter(f => f.startsWith(`${dir}/`))
+            .map(f => f.slice(dir.length + 1));
+    const base = ports.reader;
+    const scoped: RuleContextPorts =
+      dir === ""
+        ? ports
+        : {
+            ...ports,
+            reader: base && {
+              read: (r: string, f: string) => base.read(r, prefix(f)),
+            },
+            displayPath: prefix,
+          };
+    const ctx = createRuleContext(scoped, root, scopeFiles);
+    for (const effective of scope.rules) {
+      // RF-4.H1: a root rule does not evaluate the directories where another layer replaces it.
+      let view: RuleContext = ctx;
+      if (effective.shadowedDirs.length > 0) {
+        const kept = scopeFiles.filter(
+          f =>
+            !effective.shadowedDirs.some(d => f === d || f.startsWith(`${d}/`))
+        );
+        view = {
+          ...ctx,
+          files: kept,
+          fileSet: new Set(kept),
+          hasDirectory: d => kept.some(f => f.startsWith(`${d}/`)),
+        };
+      }
+      const own = effective.rule.off
+        ? []
+        : await evaluateRule(effective.rule, view);
+      for (const finding of own) finding.file = prefix(finding.file);
+      const adoption = applyAdoption(
+        [effective.rule],
+        own,
+        ports.matcher,
+        today
+      );
+      findings.push(...adoption.visible);
+      // RF-10.H1: a notice of an inherited rule says which layer it comes from.
+      notices.push(
+        ...adoption.notices.map(n =>
+          effective.layer === "raíz" ? n : { ...n, layer: effective.layer }
+        )
+      );
+    }
+    for (const failure of ctx.parseErrorFindings()) {
+      failure.file = prefix(failure.file);
+      findings.push(failure);
+    }
+  }
+  // A file that could not be analyzed may still break a rule, so an incomplete run never suggests raising one.
+  const finalNotices = findings.some(f => f.rule === "parse-error")
+    ? notices.filter(n => n.kind !== "ready-to-raise")
+    : notices;
+  const visible = findings;
   const shown: Finding[] = [];
   for (const finding of visible) {
+    // 006: RF-6.H1 — with --package only the findings under that directory are reported.
+    if (
+      packageDir !== undefined &&
+      finding.file !== packageDir &&
+      !finding.file.startsWith(`${packageDir}/`)
+    )
+      continue;
     const changes = options.changes;
     if (changes && options.onlyChanged && !isChanged(finding, changes))
       continue;
@@ -100,7 +225,7 @@ export async function runCheck(
       findings: shown,
       summary,
       exitCode: summary.blocker > 0 ? 1 : 0,
-      notices,
+      notices: finalNotices,
     };
   }
   // RF-15.H1: only an introduced blocker blocks; the pre-existing ones are reported and counted apart.
@@ -112,7 +237,7 @@ export async function runCheck(
     findings: shown,
     summary,
     exitCode: introduced.blocker > 0 ? 1 : 0,
-    notices,
+    notices: finalNotices,
     introducedSummary: { introduced, preexisting },
   };
 }

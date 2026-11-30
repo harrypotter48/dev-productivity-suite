@@ -15,6 +15,8 @@ export interface RuleContextPorts {
   resolver?: ModuleResolver;
   analyzer?: CodeAnalyzer;
   compose?: ComposeParser;
+  /** 006: how a file is named in messages (a scope prefixes its directory so errors show the path from the root). */
+  displayPath?: (file: string) => string;
 }
 
 export interface RuleContext {
@@ -57,20 +59,23 @@ export function createRuleContext(
   const analyzer = ports.analyzer ?? { analyze: missing };
   const analysisCache = new Map<string, AnalysisResult>();
   const composeParser = ports.compose ?? { parse: missing };
+  // RF-2.F1: inside a scope the messages name the file with its path from the root.
+  const show = ports.displayPath ?? ((file: string) => file);
   const fileSet = new Set(files);
 
   // RF-16.H1, RF-16.E1, RF-16.F1, RF-16.S1: a declared file that is not listed, unreadable or outside the repo is an error, never a pass.
   const readFile = async (file: string): Promise<string> => {
     if (!fileSet.has(file)) {
       throw new Error(
-        `El archivo ${file} no está en la lista de archivos de Git (no existe o está ignorado)`
+        `El archivo ${show(file)} no está en la lista de archivos de Git (no existe o está ignorado)`
       );
     }
     try {
       return await reader.read(root, file);
     } catch (error) {
+      // RF-2.F1, INV-5: a file that cannot be read is an error naming the path from the root.
       throw new Error(
-        `No se pudo leer ${file}: ${error instanceof Error ? error.message : String(error)}`
+        `No se pudo leer ${show(file)}: ${error instanceof Error ? error.message : String(error)}`
       );
     }
   };
@@ -81,7 +86,9 @@ export function createRuleContext(
     try {
       return composeParser.parse(text);
     } catch {
-      throw new Error(`No se pudieron leer los servicios del Compose ${file}`);
+      throw new Error(
+        `No se pudieron leer los servicios del Compose ${show(file)}`
+      );
     }
   };
 

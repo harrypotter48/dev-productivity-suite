@@ -33,7 +33,18 @@ export function applyAdoption(
     });
     const visibleOwn = own.filter(f => !hidden.has(f)).length;
 
-    if (rule.severity !== "blocker") {
+    // 006: RF-5.H1 — a disabled rule is never evaluated; it still says so on every run (INV-5).
+    if (rule.off) {
+      const reason = rule.reason ?? "";
+      notices.push({
+        kind: "downgrade",
+        rule: rule.id,
+        from: "blocker",
+        to: "off",
+        reason,
+        message: `La regla ${rule.id} está apagada: ${reason}`,
+      });
+    } else if (rule.severity !== "blocker") {
       const reason = rule.reason ?? "";
       const until = rule.until;
       notices.push({
