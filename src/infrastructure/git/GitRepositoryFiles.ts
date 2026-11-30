@@ -62,6 +62,7 @@ export class GitRepositoryFiles implements RepositoryFiles {
         ...new Set(
           git(listArgs(), root)
             .split("\0")
+            // INV-5: skip nested-repo directories and deleted files.
             .filter(
               entry => entry && !entry.endsWith("/") && !deleted.has(entry)
             )
