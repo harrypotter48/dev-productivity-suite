@@ -2,12 +2,12 @@
 
 import { runContext } from "./infrastructure/cli/commands/code/context.js";
 import { runCompact } from "./infrastructure/cli/commands/git/compact.js";
-import { supportsHelper } from "./infrastructure/cli/run-helper.js";
+import { isSupportsRequest } from "./infrastructure/cli/supports.js";
 
 async function main(args: string[]): Promise<void> {
   const [group, action, ...rest] = args;
   if (group === "supports") {
-    if (rest.length === 0 && supportsHelper(action)) console.log("devbooster-supports-v1");
+    if (isSupportsRequest(action, rest)) console.log("devbooster-supports-v1");
     else process.exitCode = 1;
     return;
   }
@@ -20,13 +20,20 @@ async function main(args: string[]): Promise<void> {
   const { FileSystemProjectGenerator } = await import("./infrastructure/fs/FileSystemProjectGenerator.js");
   const { FileSystemAddonRepository } = await import("./infrastructure/templates/FileSystemAddonRepository.js");
   const { FileSystemTemplateRepository } = await import("./infrastructure/templates/FileSystemTemplateRepository.js");
+  const { GitRepositoryFiles } = await import("./infrastructure/git/GitRepositoryFiles.js");
+  const { PicomatchMatcher } = await import("./infrastructure/check/PicomatchMatcher.js");
+  const { loadCheckConfig } = await import("./infrastructure/config/CheckConfigLoader.js");
   const validator = new ConfigValidator();
   await runCLI(args, {
     templates: new FileSystemTemplateRepository(),
     addons: new FileSystemAddonRepository(),
     generator: new FileSystemProjectGenerator(),
     validateConfig: config => validator.validate(config),
-  }, new InteractiveConfigService(), validator);
+  }, new InteractiveConfigService(), validator, {
+    files: new GitRepositoryFiles(),
+    matcher: new PicomatchMatcher(),
+    loadConfig: loadCheckConfig,
+  });
 }
 
 main(process.argv.slice(2)).catch(error => {
