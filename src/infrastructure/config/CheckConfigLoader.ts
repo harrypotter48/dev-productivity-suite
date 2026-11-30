@@ -65,6 +65,16 @@ function invalidPattern(pattern: string): boolean {
   );
 }
 
+const PATTERN_FIELDS = [
+  "include",
+  "exclude",
+  "patterns",
+  "folders",
+  "from",
+  "to",
+  "except",
+] as const;
+
 function semanticErrors(raw: unknown): string[] {
   const rules = (raw as { rules?: unknown } | null)?.rules;
   if (!Array.isArray(rules)) return [];
@@ -72,13 +82,26 @@ function semanticErrors(raw: unknown): string[] {
   const seen = new Map<string, number[]>();
   rules.forEach((rule: unknown, index) => {
     if (typeof rule !== "object" || rule === null) return;
-    const { id, include, exclude, patterns } = rule as Record<string, unknown>;
+    const record = rule as Record<string, unknown>;
+    const { id } = record;
     if (typeof id === "string") seen.set(id, [...(seen.get(id) ?? []), index]);
-    for (const [name, list] of [
-      ["include", include],
-      ["exclude", exclude],
-      ["patterns", patterns],
-    ] as const) {
+    // RF-14.F1: a require entry is a name or name/ (no interior slash, no . or ..).
+    const entries = record.require;
+    if (Array.isArray(entries)) {
+      entries.forEach((entry: unknown, at) => {
+        if (
+          (typeof entry === "string" && !/^[^/\\]+\/?$/.test(entry)) ||
+          entry === "." ||
+          entry === ".."
+        ) {
+          errors.push(
+            `rules[${index}].require[${at}]: entrada inválida (usa un nombre, o nombre/ para una subcarpeta directa)`
+          );
+        }
+      });
+    }
+    for (const name of PATTERN_FIELDS) {
+      const list = record[name];
       if (!Array.isArray(list)) continue;
       list.forEach((pattern: unknown, at) => {
         if (typeof pattern === "string" && invalidPattern(pattern)) {
@@ -159,20 +182,53 @@ export async function loadCheckConfig(
 
   const validate = schemaValidator();
   const errors = [
-    ...(validate(raw) ? [] : (validate.errors ?? []).map(formatSchemaError)),
+    ...(validate(raw)
+      ? []
+      : (validate.errors ?? [])
+          .filter(error => error.keyword !== "if")
+          .map(formatSchemaError)),
     ...semanticErrors(raw),
   ];
   if (errors.length > 0) return { errors };
 
+  // RF-15.E1: severity defaults to blocker; RF-1.H1, RF-2.H1, RF-3.H1: message, hint and adr pass through only when declared.
   const rules: Rule[] = (
     raw as { rules: Array<Record<string, unknown>> }
-  ).rules.map(rule => ({
-    id: rule.id as string,
-    type: "file-naming",
-    severity: (rule.severity as Severity | undefined) ?? "blocker",
-    include: rule.include as string[],
-    exclude: (rule.exclude as string[] | undefined) ?? [],
-    patterns: rule.patterns as string[],
-  }));
+  ).rules.map(rule => {
+    const base = {
+      id: rule.id as string,
+      severity: (rule.severity as Severity | undefined) ?? "blocker",
+      exclude: (rule.exclude as string[] | undefined) ?? [],
+      ...(rule.message === undefined
+        ? {}
+        : { message: rule.message as string }),
+      ...(rule.hint === undefined ? {} : { hint: rule.hint as string }),
+      ...(rule.adr === undefined ? {} : { adr: rule.adr as string }),
+    };
+    switch (rule.type) {
+      case "folder-structure":
+        return {
+          ...base,
+          type: "folder-structure" as const,
+          folders: rule.folders as string[],
+          require: rule.require as string[],
+        };
+      case "import-boundaries":
+        return {
+          ...base,
+          type: "import-boundaries" as const,
+          from: rule.from as string[],
+          to: rule.to as string[],
+          except: (rule.except as string[] | undefined) ?? [],
+        };
+      default:
+        return {
+          ...base,
+          type: "file-naming" as const,
+          include: rule.include as string[],
+          patterns: rule.patterns as string[],
+        };
+    }
+  });
   return { config: { schema: 1, rules } };
 }
