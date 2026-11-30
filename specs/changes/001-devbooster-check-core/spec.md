@@ -202,9 +202,10 @@ En un repo con un config válido que declara una regla de nombres de archivo, `d
 - Ninguna sin resolver. Pendiente solo confirmar la interpretación de la pregunta 2.
 
 ## Delivery evidence
-- Base 1bac752; test(red) c824751 (56 escenarios con test, `check-scenarios.mjs --strict`: 70 escenarios, sin faltantes). El rojo **no se ejecutó**: `yarn install` fue denegado y `node_modules` no existe.
-- Implementación B1..B4 en ab9db03, 4eaedf8, a3c8bde y e11b1c8, más citas RF/INV en la rama. **Ningún test, `tsc` ni lint se ejecutó**; el código está sin verificar.
-- Enmienda de tests: 028df26 quita el objeto global `jest` de `check.test.ts` y `DevBoosterCLI.test.ts` (Jest no lo inyecta con `--experimental-vm-modules`; sin escenario cambiado). No cita una enmienda aprobada, por lo que `check-frozen-tests.mjs --base 1bac752 --red c824751` falla con 2 errores. Requiere decisión del dueño: aprobarla con una entrada `AMEND-*` o revertirla.
-- `check-branch-trace.mjs --base 1bac752`: falla solo en `DevBoosterCLI.test.ts:34` (test sin cita RF/INV; los tests D4 y D5 no pertenecen a un escenario de la spec).
-- Desviaciones del plan: el id de regla admite cualquier texto no vacío (RF-8.E1 exige distinguir mayúsculas; el plan decía kebab-case); se añadió `src/infrastructure/cli/supports.ts` para probar RF-17; el esquema no usa `minLength` en patrones para que el error lo emita una sola validación.
-- Pendientes sin ejecutar: tests, lint, build, demo manual de la spec y humo de NFR-1 (10 000 archivos, 5 s). `yarn.lock` no incluye `picomatch`.
+- Base 1bac752; test(red) c824751 (56 escenarios con test; `check-scenarios.mjs --strict`: 70 escenarios, sin faltantes). El rojo **nunca se ejecutó** (no había `node_modules`); no hay evidencia de rojo.
+- Implementación B1..B4 en ab9db03, 4eaedf8, a3c8bde, e11b1c8, citas RF/INV y la corrección d0c3934. Primera ejecución del dueño: 2 suites fallaron (uso de `parseDocument` contra la declaración ambiente de `yaml`; nombres con saltos de línea que escapaban de `include`); ambos corregidos en d0c3934.
+- Verde: `yarn test` en la rama, 8 suites y 66 tests pasados (reportado por el dueño y repetido en esta sesión con `rigorkit script test-summary yarn test`, exit 0). `yarn.lock` con `picomatch` por la instalación del dueño.
+- Sin ejecutar: `yarn lint`, `yarn build` (compilación de `tsc` no probada fuera de ts-jest), demo manual de la spec y humo de NFR-1 (10 000 archivos, menos de 5 s).
+- Enmienda de tests: 028df26 quita el objeto global `jest` de `check.test.ts` y `DevBoosterCLI.test.ts` (Jest no lo inyecta con `--experimental-vm-modules`; sin escenario cambiado). No cita una enmienda aprobada: `check-frozen-tests.mjs --base 1bac752 --red c824751` falla con 2 errores hasta que el dueño la apruebe con `AMEND-*` o la revierta.
+- `check-branch-trace.mjs --base 1bac752` falla solo en `DevBoosterCLI.test.ts:34` (test D4 sin cita RF/INV, fuera de los escenarios de la spec).
+- Desviaciones del plan: el id de regla admite cualquier texto no vacío (RF-8.E1 exige distinguir mayúsculas; el plan decía kebab-case); `supports.ts` añadido para probar RF-17; parseo con `yaml.parse` en vez de `parseDocument`; el matcher neutraliza caracteres de control antes de comparar.
