@@ -1,4 +1,4 @@
-# Baseline — cli (2026-11-30)
+# Baseline — cli (2026-11-30, actualizado tras 001-devbooster-check-core)
 
 Módulo: `src/main.ts` y `src/infrastructure/cli/**` (incluye `InteractiveConfigService`, `run-helper` y los comandos `create`, `code context`, `git compact`).
 
@@ -10,9 +10,10 @@ Adaptado a un CLI: una fila por comando, no por campo.
 
 | Comando | Definición | Intercepción en `main` | Opciones / argumentos | Salida y exit code | Consumidores |
 |---|---|---|---|---|---|
-| `supports <helper>` | `src/main.ts:9-12` | Sí, antes de commander | Solo `git-compact` o `code-context`, y el script debe existir (`run-helper.ts:12-14`) | Imprime `devbooster-supports-v1`; si no, exit 1 sin salida (`main.ts:10-11`) | rigorkit (handshake, `specs/constitution.md` regla 5) |
+| `supports <nombre>` | `src/main.ts`, `src/infrastructure/cli/supports.ts` | Sí, antes de commander | `check`, `git-compact` o `code-context`; los helpers exigen que el script exista | Imprime `devbooster-supports-v1`; si no, exit 1 sin salida (`main.ts:10-11`) | rigorkit (handshake, `specs/constitution.md` regla 5) |
 | `code context find <symbol> [path]` | `src/infrastructure/cli/commands/code/context.ts:3-9` | Sí (`main.ts:14`) | `-h/--help` solo como primer argumento (`context.ts:4`); el resto pasa al script | Exit del script bash: 0, 2 por uso (`lib/commands/code-context:5-7`), 1, 127 si falta bash, 128+señal (`run-helper.ts:18-22`) | rigorkit (`code-context`), usuarios |
 | `git compact <log\|diff\|status>` | `src/infrastructure/cli/commands/git/compact.ts:3-9` | Sí (`main.ts:15`) | Igual que arriba; `--full` solo para `diff` (`lib/commands/git-compact:6`) | Mismo mapeo de exit; el script devuelve el código de git (`git-compact:69`) | rigorkit (`git-compact`), usuarios |
+| `check [--config <ruta>] [--format text\|json]` | `src/infrastructure/cli/commands/check/check.ts` | No (commander, `src/infrastructure/cli/DevBoosterCLI.ts`) | `--config`, `--format` | 0 pasa, 1 hay un `blocker`, 2 uso/config/entorno; los errores de commander de `check` se remapean a 2 | rigorkit, qagate, usuarios; ver `specs/capabilities/check/spec.md` |
 | `create project [name]` | `commands/create/project.ts:74-75` | No | `-c/--config`, `-t/--template`, `-y/--yes`, `--list-templates` (`project.ts:31-36`) | Éxito: mensaje verde y exit 0 (`:70-71`); errores lanzados → `main.ts:32-35` imprime mensaje y exit 1; cancelar en la confirmación → exit 0 (`:64-67`) | Usuarios, README (`README.md:58-77`) |
 | `init [name]` (oculto) | `project.ts:76` | No | Mismas opciones que `create project` | Igual | Alias de compatibilidad (sin consumidor verificado) |
 | `list` (oculto) | `project.ts:77` | No | — | Imprime `nombre<TAB>descripción` por plantilla (`:25-29`) | Sin consumidor verificado |
