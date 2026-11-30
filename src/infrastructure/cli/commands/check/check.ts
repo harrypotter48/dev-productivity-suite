@@ -6,6 +6,9 @@ import {
   type CheckResult,
 } from "../../../../application/queries/run-check.js";
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
+import type { FileReader } from "../../../../domain/ports/FileReader.js";
+import type { ImportParser } from "../../../../domain/ports/ImportParser.js";
+import type { ModuleResolver } from "../../../../domain/ports/ModuleResolver.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
 import type { LoadResult } from "../../../config/CheckConfigLoader.js";
 
@@ -22,6 +25,9 @@ export interface CheckIO {
 export interface CheckCommandPorts {
   files: RepositoryFiles;
   matcher: PathMatcher;
+  reader?: FileReader;
+  parser?: ImportParser;
+  resolver?: ModuleResolver;
   loadConfig: (
     root: string,
     cwd: string,
@@ -51,6 +57,9 @@ function renderText(result: CheckResult): string {
       `  ${f.severity}  ${escapeControl(f.rule)}  línea ${f.line}  ${escapeControl(f.message)}`
     );
     if (f.hint) lines.push(`    Sugerencia: ${escapeControl(f.hint)}`);
+    // RF-3.H1, RF-3.E1: the decision line appears only when the rule declares adr.
+    if (f.adr !== undefined)
+      lines.push(`    Decisión: ${escapeControl(f.adr)}`);
   }
   if (lines.length > 0) lines.push("");
   const { blocker, warn, info } = result.summary;

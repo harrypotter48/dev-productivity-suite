@@ -16,25 +16,54 @@ async function main(args: string[]): Promise<void> {
   if (group === "git" && action === "compact") return runCompact(rest);
 
   const { runCLI } = await import("./infrastructure/cli/DevBoosterCLI.js");
-  const { ConfigValidator } = await import("./infrastructure/config/ConfigValidator.js");
-  const { InteractiveConfigService } = await import("./infrastructure/cli/InteractiveConfigService.js");
-  const { FileSystemProjectGenerator } = await import("./infrastructure/fs/FileSystemProjectGenerator.js");
-  const { FileSystemAddonRepository } = await import("./infrastructure/templates/FileSystemAddonRepository.js");
-  const { FileSystemTemplateRepository } = await import("./infrastructure/templates/FileSystemTemplateRepository.js");
-  const { GitRepositoryFiles } = await import("./infrastructure/git/GitRepositoryFiles.js");
-  const { PicomatchMatcher } = await import("./infrastructure/check/PicomatchMatcher.js");
-  const { loadCheckConfig } = await import("./infrastructure/config/CheckConfigLoader.js");
+  const { ConfigValidator } = await import(
+    "./infrastructure/config/ConfigValidator.js"
+  );
+  const { InteractiveConfigService } = await import(
+    "./infrastructure/cli/InteractiveConfigService.js"
+  );
+  const { FileSystemProjectGenerator } = await import(
+    "./infrastructure/fs/FileSystemProjectGenerator.js"
+  );
+  const { FileSystemAddonRepository } = await import(
+    "./infrastructure/templates/FileSystemAddonRepository.js"
+  );
+  const { FileSystemTemplateRepository } = await import(
+    "./infrastructure/templates/FileSystemTemplateRepository.js"
+  );
+  const { GitRepositoryFiles } = await import(
+    "./infrastructure/git/GitRepositoryFiles.js"
+  );
+  const { PicomatchMatcher } = await import(
+    "./infrastructure/check/PicomatchMatcher.js"
+  );
+  const { loadCheckConfig } = await import(
+    "./infrastructure/config/CheckConfigLoader.js"
+  );
+  const { ConfinedFileReader } = await import("./infrastructure/fs/ConfinedFileReader.js");
+  const { TypeScriptImportParser } = await import("./infrastructure/check/TypeScriptImportParser.js");
+  const { TsconfigModuleResolver } = await import("./infrastructure/check/TsconfigModuleResolver.js");
+  const reader = new ConfinedFileReader();
   const validator = new ConfigValidator();
-  await runCLI(args, {
-    templates: new FileSystemTemplateRepository(),
-    addons: new FileSystemAddonRepository(),
-    generator: new FileSystemProjectGenerator(),
-    validateConfig: config => validator.validate(config),
-  }, new InteractiveConfigService(), validator, {
-    files: new GitRepositoryFiles(),
-    matcher: new PicomatchMatcher(),
-    loadConfig: loadCheckConfig,
-  });
+  await runCLI(
+    args,
+    {
+      templates: new FileSystemTemplateRepository(),
+      addons: new FileSystemAddonRepository(),
+      generator: new FileSystemProjectGenerator(),
+      validateConfig: config => validator.validate(config),
+    },
+    new InteractiveConfigService(),
+    validator,
+    {
+      files: new GitRepositoryFiles(),
+      matcher: new PicomatchMatcher(),
+      reader,
+      parser: new TypeScriptImportParser(),
+      resolver: new TsconfigModuleResolver(reader),
+      loadConfig: loadCheckConfig,
+    }
+  );
 }
 
 main(process.argv.slice(2)).catch(error => {
