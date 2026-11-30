@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createRequire } from "node:module";
 import { runContext } from "./infrastructure/cli/commands/code/context.js";
 import { runCompact } from "./infrastructure/cli/commands/git/compact.js";
 import { isSupportsRequest } from "./infrastructure/cli/supports.js";
@@ -10,6 +11,17 @@ async function main(args: string[]): Promise<void> {
     // RF-17.H1, RF-17.E1: `supports check` answers the handshake.
     if (isSupportsRequest(action, rest)) console.log("devbooster-supports-v1");
     else process.exitCode = 1;
+    return;
+  }
+  // 006: RF-15.H1, RF-15.F1 — `list rules` and any other argument are answered here; `list` alone keeps listing the templates.
+  if (group === "list" && action !== undefined) {
+    const { executeList } = await import(
+      "./infrastructure/cli/commands/list/list.js"
+    );
+    process.exitCode = executeList([action, ...rest], {
+      stdout: text => void process.stdout.write(text),
+      stderr: text => void process.stderr.write(text),
+    });
     return;
   }
   if (group === "code" && action === "context") return runContext(rest);
@@ -59,6 +71,21 @@ async function main(args: string[]): Promise<void> {
     "./infrastructure/check/TsconfigModuleResolver.js"
   );
   const reader = new ConfinedFileReader();
+  const { ConfigResolver } = await import(
+    "./infrastructure/config/ConfigResolver.js"
+  );
+  const { createVirtualPorts } = await import(
+    "./infrastructure/check/virtualPorts.js"
+  );
+  const { version } = createRequire(import.meta.url)("../package.json") as {
+    version: string;
+  };
+  const files = new GitRepositoryFiles();
+  const configResolver = new ConfigResolver({
+    files,
+    reader,
+    toolVersion: version,
+  });
   const validator = new ConfigValidator();
   await runCLI(
     args,
@@ -71,7 +98,7 @@ async function main(args: string[]): Promise<void> {
     new InteractiveConfigService(),
     validator,
     {
-      files: new GitRepositoryFiles(),
+      files,
       matcher: new PicomatchMatcher(),
       reader,
       parser: new TypeScriptImportParser(),
@@ -80,6 +107,9 @@ async function main(args: string[]): Promise<void> {
       changes: new GitRepositoryChanges(),
       resolver: new TsconfigModuleResolver(reader),
       loadConfig: loadCheckConfig,
+      resolveConfig: (root, cwd, configPath) =>
+        configResolver.resolve(root, cwd, configPath),
+      makeTestPorts: createVirtualPorts,
     }
   );
 }

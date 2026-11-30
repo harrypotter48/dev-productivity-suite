@@ -3,9 +3,14 @@ import type { CheckSummary } from "../../../../domain/entities/Finding.js";
 import type { Command } from "commander";
 
 import {
-  runCheck,
+  runChecks,
+  type CheckPorts,
   type CheckResult,
 } from "../../../../application/queries/run-check.js";
+import type {
+  ConfigScope,
+  ResolvedScopes,
+} from "../../../../domain/entities/CheckConfig.js";
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
 import type { CodeAnalyzer } from "../../../../domain/ports/CodeAnalyzer.js";
 import type { ComposeParser } from "../../../../domain/ports/ComposeParser.js";
@@ -23,6 +28,8 @@ export interface CheckOptions {
   changed?: boolean;
   /** 005: compare with this reference and block only on introduced blockers. */
   base?: string;
+  /** 006: evaluate only this directory and the scopes that rule there. */
+  package?: string;
 }
 
 export interface CheckIO {
@@ -41,6 +48,14 @@ export interface CheckCommandPorts {
   changes?: RepositoryChanges;
   /** 005: today as YYYY-MM-DD; injectable for tests. */
   today?: () => string;
+  /** 006: discovers and resolves every config of the repository (layers, presets, version). */
+  resolveConfig?: (
+    root: string,
+    cwd: string,
+    configPath?: string
+  ) => Promise<ResolvedScopes>;
+  /** 006: ports of `test-rules` (an in-memory repository). */
+  makeTestPorts?: (files: Record<string, string>) => CheckPorts;
   loadConfig: (
     root: string,
     cwd: string,
@@ -50,7 +65,7 @@ export interface CheckCommandPorts {
 
 const FORMATS = ["text", "json"];
 
-const escapeControl = (text: string): string =>
+export const escapeControl = (text: string): string =>
   text.replace(
     // eslint-disable-next-line no-control-regex -- control characters are the target of this pattern
     /[\u0000-\u001f\u007f]/g,
@@ -130,8 +145,26 @@ export async function executeCheck(
   }
   try {
     const root = await ports.files.root(cwd);
-    const loaded = await ports.loadConfig(root, cwd, options.config);
-    if (!loaded.config) return fail(loaded.errors);
+    // 006: RF-1.H1 — with the resolver every config of the repository applies; without it, the single-config loader of earlier changes.
+    let scopes: ConfigScope[];
+    if (ports.resolveConfig) {
+      const resolved = await ports.resolveConfig(root, cwd, options.config);
+      if (!resolved.scopes) return fail(resolved.errors);
+      scopes = resolved.scopes;
+    } else {
+      const loaded = await ports.loadConfig(root, cwd, options.config);
+      if (!loaded.config) return fail(loaded.errors);
+      scopes = [
+        {
+          dir: "",
+          rules: loaded.config.rules.map(rule => ({
+            rule,
+            layer: "raíz",
+            shadowedDirs: [],
+          })),
+        },
+      ];
+    }
     // 005: RF-16.H1, RF-16.F1 — the changes are computed before any rule runs; a failure is exit 2 and prints nothing.
     let changes:
       | Awaited<ReturnType<RepositoryChanges["changedSince"]>>
@@ -143,7 +176,8 @@ export async function executeCheck(
         );
       changes = await ports.changes.changedSince(root, options.base);
     }
-    const result = await runCheck(ports, loaded.config, root, {
+    const result = await runChecks(ports, scopes, root, {
+      packageDir: options.package,
       today: ports.today?.(),
       changes,
       introduce: options.base !== undefined,
@@ -175,6 +209,10 @@ export function registerCheckCommand(
     .option(
       "--changed",
       "Reportar solo los hallazgos de archivos cambiados respecto de HEAD"
+    )
+    .option(
+      "--package <dir>",
+      "Evaluar solo ese directorio y las capas que rigen en él"
     )
     .option(
       "--base <ref>",

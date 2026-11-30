@@ -5,6 +5,7 @@ import { Command, CommanderError } from "commander";
 import type { ProjectCreationPorts } from "../../application/mutations/create-project.js";
 import type { ConfigValidator } from "../config/ConfigValidator.js";
 
+import { registerDiscoveryCommands } from "./commands/discovery.js";
 import {
   registerCheckCommand,
   type CheckCommandPorts,
@@ -32,6 +33,7 @@ export async function runCLI(
     .exitOverride();
   registerCreateCommands(program, ports, interactive, validator);
   registerCheckCommand(program, checkPorts);
+  registerDiscoveryCommands(program, checkPorts);
   program
     .command("code")
     .description("Buscar referencias en el código")
@@ -51,7 +53,12 @@ export async function runCLI(
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error;
     // INV-4: usage errors of `check` are exit 2 (RF-15.F1); every other command keeps commander's code.
+    // INV-4: usage errors of check, config, explain and test-rules are exit 2 (RF-15.F1).
     process.exitCode =
-      error.exitCode === 0 ? 0 : argv[0] === "check" ? 2 : error.exitCode;
+      error.exitCode === 0
+        ? 0
+        : ["check", "config", "explain", "test-rules"].includes(argv[0])
+          ? 2
+          : error.exitCode;
   }
 }
