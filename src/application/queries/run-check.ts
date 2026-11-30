@@ -1,4 +1,5 @@
 // 001: RF-14.H1 (stable order), RF-10.H1 and RF-11.H1 (exit from blockers), INV-2 (deterministic).
+// 002: RF-15.H1 (dispatch by type), RF-13.H1 (parse-error findings), D7 (message tie-break).
 import type { CheckConfig } from "../../domain/entities/CheckConfig.js";
 import {
   SEVERITIES,
@@ -7,9 +8,13 @@ import {
 } from "../../domain/entities/Finding.js";
 import type { PathMatcher } from "../../domain/ports/PathMatcher.js";
 import type { RepositoryFiles } from "../../domain/ports/RepositoryFiles.js";
-import { evaluateFileNaming } from "../../domain/rules/file-naming.js";
+import {
+  createRuleContext,
+  type RuleContextPorts,
+} from "../../domain/rules/context.js";
+import { evaluateRule } from "../../domain/rules/index.js";
 
-export interface CheckPorts {
+export interface CheckPorts extends RuleContextPorts {
   files: RepositoryFiles;
   matcher: PathMatcher;
 }
@@ -28,12 +33,19 @@ export async function runCheck(
   root: string
 ): Promise<CheckResult> {
   const files = await ports.files.list(root);
-  const findings = config.rules
-    .flatMap(rule => evaluateFileNaming(rule, files, ports.matcher))
-    .sort(
-      (a, b) =>
-        compare(a.file, b.file) || a.line - b.line || compare(a.rule, b.rule)
-    );
+  const ctx = createRuleContext(ports, root, files);
+  // RF-15.H1: every rule type is evaluated with the severity of its rule.
+  const findings: Finding[] = [];
+  for (const rule of config.rules)
+    findings.push(...(await evaluateRule(rule, ctx)));
+  findings.push(...ctx.parseErrorFindings());
+  findings.sort(
+    (a, b) =>
+      compare(a.file, b.file) ||
+      a.line - b.line ||
+      compare(a.rule, b.rule) ||
+      compare(a.message, b.message)
+  );
   const summary = Object.fromEntries(
     SEVERITIES.map(s => [s, 0])
   ) as CheckSummary;

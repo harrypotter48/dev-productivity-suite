@@ -9,6 +9,8 @@ export interface Finding {
   line: number;
   message: string;
   hint: string;
+  /** Present only when the rule declares a decision reference. */
+  adr?: string;
 }
 
 export type CheckSummary = Record<Severity, number>;
