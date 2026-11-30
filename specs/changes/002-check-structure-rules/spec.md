@@ -187,6 +187,9 @@ Interpretaciones a confirmar: (a) un destino relativo que no existe en el repo s
 ## Open questions
 - Ninguna sin resolver; solo las interpretaciones a confirmar listadas arriba.
 
+## Amendments
+- AMEND-002-A (2026-11-30, aprobada por el dueño): añadir `src/infrastructure/review-hardening.test.ts` con tests para las correcciones de la revisión independiente (alias con varios destinos, `extends` en arreglo y sus errores, tsconfig ilegible, `import()` en tipo, `except` antes de analizar, barra final, directorio `..x`, `baseUrl` heredado y archivo borrado). Solo añade tests; no cambia ningún RF ni escenario existente.
+
 ## Delivery evidence
 - Base 215fcff; test(red) 2608c7a (61 escenarios con test, `check-scenarios.mjs --strict` sin faltantes). Rojo ejecutado: 8 suites fallaban por módulos inexistentes (`yarn test`: 8 suites y 6 tests fallidos).
 - Implementación B1..B5 en b16b509, b790a78, 5107609 y 44904f5. `yarn test`: 17 suites, 129 tests en verde (incluye los 69 de HU-1). `yarn build` sin errores. `check-frozen-tests --base 215fcff --red 2608c7a`: PASS. `check-branch-trace` sobre los archivos de este cambio: PASS (el repo completo marca los archivos previos reformateados por `lint:fix`, que no son de este cambio).
@@ -194,5 +197,5 @@ Interpretaciones a confirmar: (a) un destino relativo que no existe en el repo s
 - NFR-1: 2 001 archivos TypeScript con una regla `import-boundaries` y 1 000 hallazgos en 0,34 s (umbral propuesto: menos de 10 s).
 - Sin ejecutar: `yarn lint` (config previa rota, diferida), `yarn install` para actualizar `yarn.lock` con `typescript` como dependencia, y la prueba de cada regla del dueño en repos reales.
 - Revisión independiente (2026-11-30, un revisor de solo lectura sobre 215fcff..HEAD): sin problemas de capas ni de constitución, sin lecturas fuera del repo ni bucles infinitos. Corregido tras verificar cada hallazgo: (media) un tsconfig ilegible, un `extends` ausente o de más de 5 niveles dejaba los alias como paquetes sin avisar; ahora es un error (exit 2) y `extends` acepta arreglos; (media) `paths` con varios destinos tomaba el primero en vez de probar cada uno contra los archivos; (baja) `import("x")` en posición de tipo no se detectaba; (baja) un origen exento por `except` se analizaba igual y podía dar `parse-error`; (baja) un directorio que empieza por `..` se trataba como fuera del repo y una ruta con barra final no resolvía; (baja) archivos rastreados y borrados del disco se listaban y daban un `parse-error` por ENOENT (ya venía de 001); (baja) `pathsBase` heredado no usaba el `baseUrl` efectivo. 129 tests siguen en verde y los casos se probaron a mano en un repo temporal.
-- **Sin test propio** (requieren una enmienda de tests aprobada): alias con varios destinos, `extends` en arreglo y errores de tsconfig, `import()` en tipo, `except` antes de analizar, barra final, archivo borrado.
+- Tests de estas correcciones añadidos con AMEND-002-A (antes sin test propio): alias con varios destinos, `extends` en arreglo y errores de tsconfig, `import()` en tipo, `except` antes de analizar, barra final, archivo borrado.
 - Límites conocidos, aceptados: solo se lee `tsconfig.json` rastreado por Git (no `jsconfig.json`, `tsconfig.app.json` ni `references`); los `extends` de paquetes no se leen; la raíz del repo no es una carpeta evaluable de `folder-structure`.
