@@ -28,7 +28,39 @@ export interface ImportBoundariesRule extends RuleBase {
   except: string[];
 }
 
-export type Rule = FileNamingRule | FolderStructureRule | ImportBoundariesRule;
+export interface ForbidSpec {
+  call?: string[];
+  new?: string[];
+  member?: string[];
+  directive?: string[];
+  export?: Array<"star" | "default">;
+}
+
+export interface ForbiddenCodeRule extends RuleBase {
+  type: "forbidden-code";
+  include: string[];
+  forbid: ForbidSpec;
+}
+
+export interface RequireSpec {
+  directive?: string;
+  exports?: string;
+  import?: string[];
+  call?: string[];
+}
+
+export interface RequiredCodeRule extends RuleBase {
+  type: "required-code";
+  include: string[];
+  require: RequireSpec;
+}
+
+export type Rule =
+  | FileNamingRule
+  | FolderStructureRule
+  | ImportBoundariesRule
+  | ForbiddenCodeRule
+  | RequiredCodeRule;
 
 export interface CheckConfig {
   schema: 1;

@@ -7,8 +7,14 @@ import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
 import picomatch from "picomatch";
 import yaml from "yaml";
 
-import type { CheckConfig, Rule } from "../../domain/entities/CheckConfig.js";
+import type {
+  CheckConfig,
+  ForbidSpec,
+  RequireSpec,
+  Rule,
+} from "../../domain/entities/CheckConfig.js";
 import type { Severity } from "../../domain/entities/Finding.js";
+import { CONVENTION_NAMES } from "../../domain/rules/code-names.js";
 
 export type LoadResult =
   | { config: CheckConfig; errors?: undefined }
@@ -75,6 +81,67 @@ const PATTERN_FIELDS = [
   "except",
 ] as const;
 
+// 003: RF-16.E1, RF-16.S1 — names are identifiers separated by dots, `*` standing for one segment.
+const NAME = /^[A-Za-z_$*][A-Za-z0-9_$*]*(?:\.[A-Za-z_$*][A-Za-z0-9_$*]*)*$/;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function codeRuleErrors(
+  record: Record<string, unknown>,
+  index: number
+): string[] {
+  const errors: string[] = [];
+  const names = (path: string, list: unknown) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((entry: unknown, at) => {
+      if (typeof entry === "string" && !NAME.test(entry)) {
+        errors.push(
+          `rules[${index}].${path}[${at}]: nombre inválido (usa nombres separados por puntos, con * para un segmento)`
+        );
+      }
+    });
+  };
+  const texts = (path: string, list: unknown) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((entry: unknown, at) => {
+      if (typeof entry === "string" && (entry === "" || CONTROL.test(entry))) {
+        errors.push(
+          `rules[${index}].${path}[${at}]: texto inválido (vacío o con caracteres de control)`
+        );
+      }
+    });
+  };
+  if (isObject(record.forbid)) {
+    names("forbid.call", record.forbid.call);
+    names("forbid.new", record.forbid.new);
+    names("forbid.member", record.forbid.member);
+    texts("forbid.directive", record.forbid.directive);
+  }
+  if (isObject(record.require)) {
+    const require = record.require;
+    names("require.call", require.call);
+    texts("require.import", require.import);
+    if (
+      typeof require.directive === "string" &&
+      CONTROL.test(require.directive)
+    ) {
+      errors.push(
+        `rules[${index}].require.directive: texto inválido (con caracteres de control)`
+      );
+    }
+    if (
+      typeof require.exports === "string" &&
+      !CONVENTION_NAMES.includes(require.exports) &&
+      !/[*?]/.test(require.exports)
+    ) {
+      errors.push(
+        `rules[${index}].require.exports: convención desconocida (usa ${CONVENTION_NAMES.join(", ")} o un glob con * o ?)`
+      );
+    }
+  }
+  return errors;
+}
+
 function semanticErrors(raw: unknown): string[] {
   const rules = (raw as { rules?: unknown } | null)?.rules;
   if (!Array.isArray(rules)) return [];
@@ -83,6 +150,7 @@ function semanticErrors(raw: unknown): string[] {
   rules.forEach((rule: unknown, index) => {
     if (typeof rule !== "object" || rule === null) return;
     const record = rule as Record<string, unknown>;
+    errors.push(...codeRuleErrors(record, index));
     const { id } = record;
     if (typeof id === "string") seen.set(id, [...(seen.get(id) ?? []), index]);
     // RF-14.F1: a require entry is a name or name/ (no interior slash, no . or ..).
@@ -221,6 +289,21 @@ export async function loadCheckConfig(
           from: rule.from as string[],
           to: rule.to as string[],
           except: (rule.except as string[] | undefined) ?? [],
+        };
+      // RF-16.H1, RF-17.E1: the code rule types normalize with the same defaults.
+      case "forbidden-code":
+        return {
+          ...base,
+          type: "forbidden-code" as const,
+          include: rule.include as string[],
+          forbid: rule.forbid as ForbidSpec,
+        };
+      case "required-code":
+        return {
+          ...base,
+          type: "required-code" as const,
+          include: rule.include as string[],
+          require: rule.require as RequireSpec,
         };
       default:
         return {
