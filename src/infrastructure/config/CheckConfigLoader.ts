@@ -314,6 +314,9 @@ function semanticErrors(raw: unknown): string[] {
     errors.push(...integratedRuleErrors(record, index));
     errors.push(...adoptionRuleErrors(record, index));
     const { id } = record;
+    // 005: RF-6.S1, RF-8.S1 — `parse-error` is produced by the tool itself and cannot be a rule id (it could then be ignored or downgraded).
+    if (id === "parse-error")
+      errors.push(`rules[${index}].id: "parse-error" es un id reservado`);
     if (typeof id === "string") seen.set(id, [...(seen.get(id) ?? []), index]);
     // RF-14.F1: a require entry is a name or name/ (no interior slash, no . or ..).
     const entries = record.require;

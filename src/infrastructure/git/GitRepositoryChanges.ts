@@ -28,27 +28,63 @@ function tryGit(args: string[], cwd: string): string | undefined {
 
 const names = (output: string): string[] => output.split("\0").filter(Boolean);
 
-function parsePatch(patch: string): Map<string, Array<[number, number]>> {
-  const result = new Map<string, Array<[number, number]>>();
-  let current: Array<[number, number]> | undefined;
+interface RawEntry {
+  status: string;
+  /** Same content before and after (a mode-only change). */
+  sameContent: boolean;
+  path: string;
+}
+
+/** `git diff --raw -z`: exact paths, no quoting, one entry per changed file in path order. */
+function parseRaw(output: string): RawEntry[] {
+  const tokens = output.split("\0");
+  const entries: RawEntry[] = [];
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (!tokens[i].startsWith(":")) continue;
+    const parts = tokens[i].slice(1).split(" ");
+    entries.push({
+      status: parts[4]?.[0] ?? "M",
+      sameContent: parts[2] === parts[3],
+      path: tokens[i + 1],
+    });
+    i += 1;
+  }
+  return entries;
+}
+
+interface PatchBlock {
+  hunks: boolean;
+  binary: boolean;
+  added: Array<[number, number]>;
+}
+
+/**
+ * One block per `diff --git` header, in the same order as `--raw`. Only `diff --git` and `@@` lines are read:
+ * hunk content always starts with `+`, `-` or a space, so a line of code can never be mistaken for a header,
+ * and file names never need to be parsed from the patch (quoting, prefixes and renames do not matter).
+ */
+function parseBlocks(patch: string): PatchBlock[] {
+  const blocks: PatchBlock[] = [];
+  let current: PatchBlock | undefined;
   for (const line of patch.split("\n")) {
-    if (line.startsWith("+++ ")) {
-      const path = line.slice(4).replace(/\t.*$/, "");
-      if (path === "/dev/null") {
-        current = undefined;
-      } else {
-        current = [];
-        result.set(path.replace(/^b\//, ""), current);
-      }
+    if (line.startsWith("diff --git ")) {
+      current = { hunks: false, binary: false, added: [] };
+      blocks.push(current);
+    } else if (
+      current &&
+      (line.startsWith("Binary files ") || line.startsWith("GIT binary patch"))
+    ) {
+      current.binary = true;
     } else if (current && line.startsWith("@@")) {
       const match = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/);
       if (!match) continue;
+      current.hunks = true;
       const start = Number(match[1]);
       const count = match[2] === undefined ? 1 : Number(match[2]);
-      if (count > 0) current.push([start, start + count - 1]);
+      if (count > 0) current.added.push([start, start + count - 1]);
     }
   }
-  return result;
+  return blocks;
 }
 
 export class GitRepositoryChanges implements RepositoryChanges {
@@ -107,31 +143,20 @@ export class GitRepositoryChanges implements RepositoryChanges {
         `No se pudo calcular el ancestro común de ${target} y HEAD`
       );
 
-    let changed: string[];
+    let raw: string;
     let patch: string;
     try {
-      changed = names(
-        git(
-          [
-            "diff",
-            "--name-only",
-            "-z",
-            "--no-renames",
-            "--no-ext-diff",
-            "--diff-filter=d",
-            base,
-            "--",
-          ],
-          root
-        )
-      );
+      // textconv and external diff drivers are user configuration that can run programs: never use them (INV-3).
+      const common = ["--no-renames", "--no-ext-diff", "--no-textconv"];
+      raw = git(["diff", "--raw", "-z", ...common, base, "--"], root);
       patch = git(
         [
           "diff",
           "-U0",
-          "--no-renames",
           "--no-color",
-          "--no-ext-diff",
+          "--src-prefix=a/",
+          "--dst-prefix=b/",
+          ...common,
           base,
           "--",
         ],
@@ -143,15 +168,24 @@ export class GitRepositoryChanges implements RepositoryChanges {
         stderr || (error instanceof Error ? error.message : String(error))
       );
     }
-    const ranges = parsePatch(patch);
-    for (const file of changed) {
-      // D7: a file whose patch header cannot be read counts as changed entirely (conservative).
-      const added = ranges.get(file);
+    const entries = parseRaw(raw);
+    const blocks = parseBlocks(patch);
+    // D7: if the two listings do not line up, every changed file counts as changed entirely (conservative).
+    const aligned = blocks.length === entries.length;
+    entries.forEach((entry, i) => {
+      // A deleted file has nothing to report (RF-14.F1).
+      if (entry.status === "D") return;
+      const block = aligned ? blocks[i] : undefined;
+      // A modified file whose patch has no hunk and is not binary changed only its mode: no line is touched.
+      if (block && entry.status === "M" && !block.hunks && !block.binary)
+        return;
       result.set(
-        file,
-        added ? { all: false, added } : { all: true, added: [] }
+        entry.path,
+        block?.hunks
+          ? { all: false, added: block.added }
+          : { all: true, added: [] }
       );
-    }
+    });
     untracked();
     return result;
   }

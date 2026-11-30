@@ -16,6 +16,7 @@ export function applyAdoption(
   today: string
 ): AdoptionResult {
   const hidden = new Set<Finding>();
+  const incomplete = findings.some(f => f.rule === "parse-error");
   const notices: Notice[] = [];
   for (const rule of rules) {
     const own = findings.filter(f => f.rule === rule.id);
@@ -53,7 +54,8 @@ export function applyAdoption(
           message: `La rebaja de ${rule.id} venció el ${until}: ${reason}`,
         });
       }
-      if (visibleOwn === 0) {
+      // A file that could not be analyzed may still break the rule, so an incomplete run never suggests raising it.
+      if (visibleOwn === 0 && !incomplete) {
         notices.push({
           kind: "ready-to-raise",
           rule: rule.id,
