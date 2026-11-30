@@ -90,17 +90,16 @@ export async function loadCheckConfig(root: string, cwd: string, configPath?: st
     return { errors: [`${target}: no se pudo leer (${error instanceof Error ? error.message : String(error)})`] };
   }
 
-  const doc = yaml.parseDocument(text);
-  if (doc.errors.length > 0) {
-    return {
-      errors: doc.errors.map(e => {
-        const pos = e.linePos?.[0];
-        return `YAML inválido en línea ${pos?.line ?? "?"}, columna ${pos?.col ?? "?"}: ${e.message.split("\n")[0]}`;
-      }),
-    };
+  // The ambient declaration of "yaml" only exposes parse/stringify, so parse() errors carry the position.
+  let raw: unknown;
+  try {
+    raw = yaml.parse(text);
+  } catch (error) {
+    const { linePos, message } = error as { linePos?: Array<{ line: number; col: number }>; message?: string };
+    const pos = linePos?.[0];
+    return { errors: [`YAML inválido en línea ${pos?.line ?? "?"}, columna ${pos?.col ?? "?"}: ${String(message ?? error).split("\n")[0]}`] };
   }
 
-  const raw = doc.toJS() as unknown;
   const validate = schemaValidator();
   const errors = [
     ...(validate(raw) ? [] : (validate.errors ?? []).map(formatSchemaError)),
