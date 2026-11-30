@@ -85,6 +85,10 @@ export function registerCheckCommand(program: Command, ports: CheckCommandPorts)
     .option("--config <path>", "Archivo de config (por defecto .devbooster/config.yaml en la raíz del repo)")
     .option("--format <format>", "Formato de salida: text o json", "text")
     .action(async (options: CheckOptions) => {
+      // RF-11.F1: a closed pipe (`check | head`) emits an async 'error' on stdout; it must not change the exit code.
+      process.stdout.on("error", error => {
+        if ((error as NodeJS.ErrnoException).code !== "EPIPE") throw error;
+      });
       process.exitCode = await executeCheck(options, process.cwd(), ports, {
         stdout: text => void process.stdout.write(text),
         stderr: text => void process.stderr.write(text),

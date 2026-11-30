@@ -16,7 +16,7 @@ function git(args: string[], cwd: string): string {
 export class GitRepositoryFiles implements RepositoryFiles {
   async root(cwd: string): Promise<string> {
     try {
-      return git(rootArgs(), cwd).trim();
+      return git(rootArgs(), cwd).replace(/\r?\n$/, "");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         throw new Error("check requiere Git, pero el comando git no está disponible");
@@ -27,7 +27,7 @@ export class GitRepositoryFiles implements RepositoryFiles {
 
   async list(root: string): Promise<string[]> {
     try {
-      return [...new Set(git(listArgs(), root).split("\0").filter(Boolean))];
+      return [...new Set(git(listArgs(), root).split("\0").filter(entry => entry && !entry.endsWith("/")))];
     } catch (error) {
       const stderr = (error as { stderr?: string }).stderr?.toString().trim();
       throw new Error(stderr || (error instanceof Error ? error.message : String(error)));

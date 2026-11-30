@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
+import picomatch from "picomatch";
 import yaml from "yaml";
 import type { CheckConfig, Rule } from "../../domain/entities/CheckConfig.js";
 import type { Severity } from "../../domain/entities/Finding.js";
@@ -61,6 +62,13 @@ function semanticErrors(raw: unknown): string[] {
       list.forEach((pattern: unknown, at) => {
         if (typeof pattern === "string" && invalidPattern(pattern)) {
           errors.push(`rules[${index}].${name}[${at}]: patrón inválido (vacío, absoluto, con ".." o con caracteres de control)`);
+        } else if (typeof pattern === "string") {
+          // RF-7.F1: a pattern picomatch cannot compile is a config error with its path, not a late crash.
+          try {
+            picomatch(pattern);
+          } catch (error) {
+            errors.push(`rules[${index}].${name}[${at}]: patrón no compilable (${error instanceof Error ? error.message : String(error)})`);
+          }
         }
       });
     }
