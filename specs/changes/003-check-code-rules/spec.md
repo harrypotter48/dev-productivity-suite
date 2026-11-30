@@ -197,6 +197,9 @@ Interpretaciones a confirmar: (a) un acceso a propiedad coincide con `member` po
 ## Open questions
 - Ninguna sin resolver; solo las interpretaciones a confirmar listadas arriba.
 
+## Amendments
+- AMEND-003-A (2026-11-30, aprobada por el dueño): añadir `src/infrastructure/code-review-hardening.test.ts` con tests para las correcciones de la revisión independiente (nombres con `*` parcial, importes exigidos como texto con comodines y sin negaciones, llamadas con plantilla etiquetada, `import.meta`, directivas con escapes y cadenas de acceso largas). Solo añade tests; no cambia ningún RF ni escenario existente.
+
 ## Delivery evidence
 - Base e901100; test(red) 5650984 (68 escenarios con test, `check-scenarios.mjs --strict` sin faltantes). Rojo ejecutado: 4 suites y 8 tests fallaban antes de la implementación.
 - Implementación B1..B5 en d2800fb, 16324a2, 59e2bf2 y 5acf911. `yarn test`: 22 suites, 207 tests en verde (incluye los de HU-1 y HU-2). `yarn build` sin errores. `check-frozen-tests --base e901100 --red 5650984`: PASS. `check-branch-trace` sobre los archivos de este cambio: PASS.
@@ -205,5 +208,5 @@ Interpretaciones a confirmar: (a) un acceso a propiedad coincide con `member` po
 - Un formateo con Prettier tocó por error cinco archivos de test congelados; se restauraron antes de commitear (`git restore` de esos cinco archivos) y `check-frozen-tests` pasa.
 - Sin ejecutar: `yarn lint` (config previa rota, diferida), `yarn install` para `yarn.lock` (`typescript`) y la prueba de cada regla del dueño en repos reales.
 - Revisión independiente (2026-11-30, un revisor de solo lectura sobre e901100..HEAD, con pruebas contra `dist/`): sin violaciones de capas, sin ejecución de código y sin regresiones de HU-1/HU-2. Corregido tras verificar cada hallazgo: (media) un nombre con `*` parcial (`con*`) pasaba la validación pero nunca coincidía, así que `forbid` no detectaba nada sin avisar; ahora es un error de config (cada segmento es un identificador o `*` solo); (media) `require.import` coincidía con `picomatch` y fallaba con `./*`, con negaciones (`!react`) y con patrones enormes; ahora se compara como texto con comodines propio (lineal, sin excepciones) y se rechazan las negaciones; (media) las llamadas con plantilla etiquetada (`console.log`x``) y `import.meta.env.KEY` no se detectaban; (baja) una directiva con escapes (`"use\x20client"`) se comparaba por su valor interpretado; ahora por su texto escrito; (baja) las cadenas de acceso largas se recalculaban de forma cuadrática; ahora hay memoización. 207 tests siguen en verde y los casos se probaron a mano.
-- **Sin test propio** (requieren una enmienda de tests aprobada): los cinco casos anteriores.
+- Tests de estas correcciones añadidos con AMEND-003-A (antes sin test propio).
 - Límites conocidos, aceptados: los exports de tipo (`export interface`, `export type`) cuentan como nombres en `require.exports` (decisión D6 del plan); `export =` no genera hecho de export; los exports dentro de `export namespace` no se miran; una cadena de más de unos 2 000 accesos termina como `parse-error` por desbordamiento de pila; `window.console.log` no coincide con `console.*` porque se compara el texto escrito.
