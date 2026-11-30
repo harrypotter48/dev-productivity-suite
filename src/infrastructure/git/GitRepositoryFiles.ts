@@ -21,6 +21,14 @@ export const listArgs = (): string[] => [
   "--exclude-standard",
 ];
 
+// Tracked files removed from the working tree are listed by --cached; they must not be evaluated or read.
+export const deletedArgs = (): string[] => [
+  ...BASE,
+  "ls-files",
+  "-z",
+  "--deleted",
+];
+
 function git(args: string[], cwd: string): string {
   return execFileSync("git", args, {
     cwd,
@@ -48,11 +56,15 @@ export class GitRepositoryFiles implements RepositoryFiles {
 
   async list(root: string): Promise<string[]> {
     try {
+      const deleted = new Set(git(deletedArgs(), root).split("\0"));
+      // INV-5: a tracked file deleted from the working tree is not evaluated, so it cannot fail later as unreadable.
       return [
         ...new Set(
           git(listArgs(), root)
             .split("\0")
-            .filter(entry => entry && !entry.endsWith("/"))
+            .filter(
+              entry => entry && !entry.endsWith("/") && !deleted.has(entry)
+            )
         ),
       ];
     } catch (error) {

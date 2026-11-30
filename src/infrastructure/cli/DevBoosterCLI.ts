@@ -1,14 +1,22 @@
 import { createRequire } from "node:module";
+
 import { Command, CommanderError } from "commander";
+
 import type { ProjectCreationPorts } from "../../application/mutations/create-project.js";
 import type { ConfigValidator } from "../config/ConfigValidator.js";
-import type { InteractiveConfigService } from "./InteractiveConfigService.js";
-import { runContext } from "./commands/code/context.js";
-import { runCompact } from "./commands/git/compact.js";
-import { registerCheckCommand, type CheckCommandPorts } from "./commands/check/check.js";
-import { registerCreateCommands } from "./commands/create/project.js";
 
-const { version } = createRequire(import.meta.url)("../../../package.json") as { version: string };
+import {
+  registerCheckCommand,
+  type CheckCommandPorts,
+} from "./commands/check/check.js";
+import { runContext } from "./commands/code/context.js";
+import { registerCreateCommands } from "./commands/create/project.js";
+import { runCompact } from "./commands/git/compact.js";
+import type { InteractiveConfigService } from "./InteractiveConfigService.js";
+
+const { version } = createRequire(import.meta.url)("../../../package.json") as {
+  version: string;
+};
 
 export async function runCLI(
   argv: string[],
@@ -24,17 +32,26 @@ export async function runCLI(
     .exitOverride();
   registerCreateCommands(program, ports, interactive, validator);
   registerCheckCommand(program, checkPorts);
-  program.command("code").description("Buscar referencias en el código")
-    .command("context").description("Buscar referencias por archivo")
-    .usage("find <symbol> [path]").action(() => runContext([]));
-  program.command("git").description("Consultar Git")
-    .command("compact").description("Resumir la salida de Git")
-    .usage("<log|diff|status> [args]").action(() => runCompact([]));
+  program
+    .command("code")
+    .description("Buscar referencias en el código")
+    .command("context")
+    .description("Buscar referencias por archivo")
+    .usage("find <symbol> [path]")
+    .action(() => runContext([]));
+  program
+    .command("git")
+    .description("Consultar Git")
+    .command("compact")
+    .description("Resumir la salida de Git")
+    .usage("<log|diff|status> [args]")
+    .action(() => runCompact([]));
   try {
     await program.parseAsync(argv, { from: "user" });
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error;
     // INV-4: usage errors of `check` are exit 2 (RF-15.F1); every other command keeps commander's code.
-    process.exitCode = error.exitCode === 0 ? 0 : argv[0] === "check" ? 2 : error.exitCode;
+    process.exitCode =
+      error.exitCode === 0 ? 0 : argv[0] === "check" ? 2 : error.exitCode;
   }
 }

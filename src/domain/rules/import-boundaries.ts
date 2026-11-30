@@ -8,11 +8,20 @@ import { buildFinding } from "./finding.js";
 
 const ANALYZABLE = /\.(?:tsx?|jsx?|mjs|cjs)$/;
 
-function matchesTarget(patterns: PathPredicate, target: Resolution, specifier: string): boolean {
-  return target.kind === "path" ? patterns(target.path) : patterns(specifier) || patterns(target.name);
+function matchesTarget(
+  patterns: PathPredicate,
+  target: Resolution,
+  specifier: string
+): boolean {
+  return target.kind === "path"
+    ? patterns(target.path)
+    : patterns(specifier) || patterns(target.name);
 }
 
-export async function evaluateImportBoundaries(rule: ImportBoundariesRule, ctx: RuleContext): Promise<Finding[]> {
+export async function evaluateImportBoundaries(
+  rule: ImportBoundariesRule,
+  ctx: RuleContext
+): Promise<Finding[]> {
   const from = ctx.matcher.compile(rule.from);
   const to = ctx.matcher.compile(rule.to);
   const except = ctx.matcher.compile(rule.except);
@@ -20,12 +29,23 @@ export async function evaluateImportBoundaries(rule: ImportBoundariesRule, ctx: 
   const hint = `Destinos prohibidos: ${rule.to.join(", ")}`;
   const findings: Finding[] = [];
   for (const file of ctx.files) {
-    if (!ANALYZABLE.test(file) || !from(file) || excluded(file)) continue;
+    // An excepted origin is not analyzed at all, so its syntax cannot raise a parse-error.
+    if (!ANALYZABLE.test(file) || !from(file) || excluded(file) || except(file))
+      continue;
     const parsed = await ctx.parse(file);
-    if (parsed.error !== undefined || except(file)) continue;
+    if (parsed.error !== undefined) continue;
     for (const imported of parsed.imports) {
-      const target = await ctx.resolver.resolve(ctx.root, file, imported.specifier, ctx.fileSet);
-      if (matchesTarget(except, target, imported.specifier) || !matchesTarget(to, target, imported.specifier)) continue;
+      const target = await ctx.resolver.resolve(
+        ctx.root,
+        file,
+        imported.specifier,
+        ctx.fileSet
+      );
+      if (
+        matchesTarget(except, target, imported.specifier) ||
+        !matchesTarget(to, target, imported.specifier)
+      )
+        continue;
       findings.push(
         buildFinding(rule, {
           file,

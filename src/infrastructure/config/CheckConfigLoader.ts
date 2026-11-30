@@ -180,6 +180,7 @@ export async function loadCheckConfig(
     };
   }
 
+  // RF-14.E1: all schema errors are listed; the `if` wrapper error adds no information and is dropped.
   const validate = schemaValidator();
   const errors = [
     ...(validate(raw)

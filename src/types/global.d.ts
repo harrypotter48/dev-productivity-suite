@@ -37,5 +37,7 @@ declare module "prompts" {
     validate?: (value: string) => boolean | string;
   };
 
-  export default function prompts(questions: Question | Question[]): Promise<Record<string, any>>;
+  export default function prompts(
+    questions: Question | Question[]
+  ): Promise<Record<string, any>>;
 }
