@@ -1,5 +1,5 @@
 # Capability — check (comprobación mecánica de reglas)
-Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Pendiente en el roadmap: HU-3, HU-4 y HU-5.
+Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003), `workspace-deps`, `env-declared`, `env-mirror`, `env-delivery` y `env-secrets` (cambio 004). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Pendiente en el roadmap: HU-3 (adopción) y HU-4 (monorepo y presets).
 
 ## Invariants
 - INV-1: `check` nunca modifica archivos del repo.
@@ -109,3 +109,46 @@ Archivo: `specs/archive/003-check-code-rules/`. Límites conocidos: los nombres 
 ## Non-functional requirements
 - NFR-1: `check` con una regla `forbidden-code` sobre 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
 - NFR-2: Los errores de config indican la ruta del campo (por ejemplo `rules[0].forbid.export[0]`).
+
+---
+
+# Reglas integradas (cambio 004-check-integrated-rules)
+Archivo: `specs/archive/004-check-integrated-rules/`. Límites conocidos: las filas inválidas del manifiesto solo las reporta `env-declared`; no se analizan `.mts` ni `.cts`; `import("pkg").T` en posición de tipo cuenta como import; un archivo con sintaxis rota se salta en estas reglas y queda su `parse-error`; la columna `service` del manifiesto debe ser un identificador en minúsculas o `-`; las claves de mezcla `<<` están activas al leer cualquier config.
+
+## Invariants
+- INV-1: `check` nunca modifica archivos del repo.
+- INV-2: El mismo repo, config y versión producen la misma salida y el mismo código de salida.
+- INV-3: `check` no usa la red ni ejecuta código del proyecto evaluado; los archivos se leen y se parsean, no se ejecutan ni se importan.
+- INV-4: Los únicos códigos de salida de `check` son 0, 1 y 2.
+- INV-5: Un archivo que debía leerse y no pudo leerse nunca cuenta como evaluado sin hallazgos.
+- INV-6: Ningún hallazgo, mensaje de error ni sugerencia contiene el valor de una variable secreta, de una fila del manifiesto ni el texto de un archivo Compose.
+
+## Functional requirements (EARS)
+### workspace-deps (H1)
+- RF-1: CUANDO una regla `workspace-deps` declara `packageGroups`, EL SISTEMA DEBERÁ considerar paquetes del workspace a los subdirectorios directos de cada grupo que contienen un `package.json`.
+- RF-2: EL SISTEMA DEBERÁ reportar, por cada paquete y cada paquete interno que sus archivos de código importan sin declararlo en `dependencies`, `devDependencies`, `peerDependencies` ni `optionalDependencies`, un solo hallazgo en el archivo y la línea del primer import, contando todas las formas de import de la historia 002 y los archivos de prueba.
+- RF-3: EL SISTEMA DEBERÁ identificar el paquete importado por su nombre (`@ámbito/paquete` para un import con ámbito y el primer segmento para uno sin ámbito), aunque el import apunte a una subruta, e ignorar los imports del propio paquete.
+- RF-4: EL SISTEMA DEBERÁ analizar solo los directorios `sourceDirs` de cada paquete (por defecto `src` y `app`, si existen), solo archivos `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` y `.cjs` que no sean de declaración (`.d.ts`), y omitir lo que esté bajo una carpeta o tenga un nombre que figure en `excludeDirs` (por defecto `node_modules`, `.git`, `.next`, `.turbo`, `dist`, `build` y `coverage`).
+- RF-5: EL SISTEMA DEBERÁ considerar interno a un paquete importado si es un paquete del workspace por su nombre o si su texto empieza por alguno de `internalPrefixes`.
+- RF-6: SI no se encuentra ningún paquete, un grupo no existe o un `package.json` no es JSON válido o no tiene `name` de texto, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el archivo o el grupo, sin evaluar reglas.
+### env-declared (H2)
+- RF-7: CUANDO una regla `env-declared` declara `manifest` y `sourceDirs`, EL SISTEMA DEBERÁ reportar, una vez por archivo y variable, cada lectura de una variable con nombre en mayúsculas (`process.env.X`, `process.env["X"]`, desestructuración de `process.env` o una llamada a uno de los `readers` con texto fijo) cuya variable no está declarada en el manifiesto, en el archivo y la línea de la lectura.
+- RF-8: EL SISTEMA DEBERÁ ignorar lecturas dentro de comentarios o cadenas, llamadas a lectores no configurados o con claves que no son nombres en mayúsculas, archivos de declaración (`.d.ts`), archivos de prueba (nombres con `.spec.` o `.test.`) y lo que esté bajo carpetas de `excludeDirs` (por defecto las de RF-4 más `__tests__`, `test`, `tests`, `fixtures` y `e2e`).
+- RF-9: EL SISTEMA DEBERÁ reportar en el manifiesto y en la línea de la fila cada fila mal formada (columnas distintas de las declaradas, nombre inválido, variable duplicada, requisito, fase, marca de secreto, aplicación o alias inválidos) sin incluir los valores de la fila.
+### env-mirror (H2)
+- RF-10: CUANDO una regla `env-mirror` declara `mirror`, EL SISTEMA DEBERÁ reportar en el archivo del espejo, línea 1, que el texto literal exportado con `exportName` difiere del manifiesto (normalizando saltos de línea) o no existe como texto literal, sin ejecutar el archivo.
+- RF-11: SI una regla `env-mirror` no declara `mirror`, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando la ruta del campo.
+### env-delivery (H2)
+- RF-12: CUANDO una regla `env-delivery` declara `environments`, EL SISTEMA DEBERÁ reportar en el archivo Compose del entorno, línea 1, cada entrada requerida en ese entorno (`all` o su nombre), de fase distinta de `build` y con servicio, cuyo nombre no figura en el `environment` del servicio mapeado (lista, mapa, anclas, mezclas y formato de flujo), aceptando un `env_file` no vacío solo si el entorno declara `allowEnvFile`.
+- RF-13: DONDE un entorno declara `example`, EL SISTEMA DEBERÁ reportar en el ejemplo, línea 1, cada entrada requerida en ese entorno y de fase distinta de `build` cuyo nombre no figura en el ejemplo (o, si el entorno declara `aliasesColumn`, cuando ninguno de sus alias figura), y no exigir las entradas de fase `build` ni las que no son requeridas.
+- RF-14: SI una entrada requerida con servicio no tiene mapeo para el entorno o el archivo Compose no se puede parsear, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el entorno y el archivo, sin incluir el texto del Compose.
+### env-secrets (H2)
+- RF-15: DONDE un entorno declara `example`, EL SISTEMA DEBERÁ reportar en el ejemplo y en la línea del valor cada valor que no está vacío ni empieza por un prefijo de `placeholderPrefixes` y que pertenece a una variable secreta (o a uno de sus alias) sin ser uno de sus marcadores conocidos, o que parece un secreto real (32 caracteres o más, solo caracteres de token, con letras y dígitos) si `detectSecretLikeValues` está activo, sin incluir el valor.
+### Común (H1, H2)
+- RF-16: SI un archivo o directorio declarado (manifiesto, Compose, ejemplo, espejo, `package.json` de un paquete o un directorio de `sourceDirs` de `env-declared`) no existe en el repo, no está en la lista de archivos de Git, no se puede leer o resuelve fuera del repo, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el archivo y el motivo, sin evaluar reglas.
+- RF-17: SI una regla integrada tiene un campo obligatorio ausente o vacío, una clave desconocida, una ruta insegura (absoluta, con `..`, con `\` o con unidad de disco), columnas duplicadas o faltantes (`name`, `required`, `phase`, `secret`, `placeholders`, `service`), una `aliasesColumn` inexistente o nombres de entorno repetidos, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 y listar los errores con su ruta, sin evaluar reglas.
+- RF-18: EL SISTEMA DEBERÁ aplicar a las reglas integradas `message`, `hint`, `adr` y `severity` como a las demás (`blocker` por defecto) y terminar con código 1 solo si hay un `blocker`; un hallazgo sin línea propia lleva línea 1.
+
+## Non-functional requirements
+- NFR-1: `check` con una regla `workspace-deps` sobre 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
+- NFR-2: Los errores de config indican la ruta del campo (por ejemplo `rules[0].environments[1].services`).
