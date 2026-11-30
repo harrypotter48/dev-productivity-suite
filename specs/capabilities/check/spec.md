@@ -1,5 +1,5 @@
 # Capability — check (comprobación mecánica de reglas)
-Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003), `workspace-deps`, `env-declared`, `env-mirror`, `env-delivery` y `env-secrets` (cambio 004). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Adopción en el cambio 005. Pendiente en el roadmap: HU-4 (monorepo y presets).
+Estado actual del comando `devbooster check` tras el cambio 001-devbooster-check-core (archivo: `specs/archive/001-devbooster-check-core/`). Reglas existentes: `file-naming` (cambio 001), `folder-structure` e `import-boundaries` (cambio 002), `forbidden-code` y `required-code` (cambio 003), `workspace-deps`, `env-declared`, `env-mirror`, `env-delivery` y `env-secrets` (cambio 004). Los numerales RF-n e INV-n se repiten entre cambios; cada sección dice a cuál pertenece. Adopción en el cambio 005. Monorepo, presets y comandos de descubrimiento en el cambio 006.
 
 ## Invariants
 - INV-1: `check` nunca modifica archivos del repo.
@@ -194,3 +194,47 @@ Archivo: `specs/archive/005-check-adoption/`. Límites conocidos: un archivo bor
 ## Non-functional requirements
 - NFR-1: `check --base <ref>` sobre un repo de 2 000 archivos TypeScript termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
 - NFR-2: Los errores de config indican la ruta del campo (por ejemplo `rules[1].ignore[0].reason`).
+
+---
+
+# Monorepo, presets y comandos de descubrimiento (cambio 006-check-presets)
+Archivo: `specs/archive/006-check-presets/`. Límites conocidos: `extends` de un config se resuelve desde el directorio del config y los presets desde el suyo (RF-9 dice "desde el archivo que la declara"; texto por aclarar); los errores de validación son `archivo: regla id (capa).campo`, no `rules[i].campo` (NFR-2 por reconciliar); `test-rules` omite en silencio las reglas `off`; `config` etiqueta una rebaja heredada con la capa del último que la pisa; `tests` no se hereda entre capas. Comandos nuevos: `config`, `list rules`, `explain`, `test-rules` y la opción `check --package`.
+
+## Invariants
+- INV-1: `check`, `config`, `list`, `explain` y `test-rules` nunca modifican archivos del repo.
+- INV-2: El mismo repo, config, versión y fecha producen la misma salida y el mismo código de salida.
+- INV-3: Ningún comando usa la red ni ejecuta código del proyecto; un preset es solo datos y `test-rules` no lee archivos del proyecto.
+- INV-4: Los únicos códigos de salida son 0, 1 y 2.
+- INV-5: Una regla apagada, rebajada o sustituida nunca ocurre en silencio: `off` exige `reason` y produce un aviso, y `config` muestra la capa de cada regla.
+- INV-6: Ningún mensaje ni error incluye valores secretos ni texto de archivos.
+
+## Functional requirements (EARS)
+### Descubrimiento y capas (H1)
+- RF-1: CUANDO se ejecuta `check` sin `--config`, EL SISTEMA DEBERÁ descubrir todos los `.devbooster/config.yaml` que Git lista bajo la raíz del repo; con `--config <ruta>` EL SISTEMA DEBERÁ usar solo ese archivo, con el repo completo como ámbito.
+- RF-2: EL SISTEMA DEBERÁ evaluar las reglas de un config solo sobre los archivos bajo su directorio, con las rutas de sus campos relativas a ese directorio, e imprimir los hallazgos con rutas relativas a la raíz del repo.
+- RF-3: EL SISTEMA DEBERÁ aplicar las reglas del config de la raíz a todo el repo y las del config de un paquete solo a su directorio, de modo que un archivo reciba las reglas de todos los configs que lo contienen, y el más cercano gane.
+- RF-4: CUANDO un config declara una regla con el mismo `id` que una de una capa más lejana (raíz, paquete padre o preset), EL SISTEMA DEBERÁ sustituirla, campo a campo, para los archivos de su directorio; SI el `type` difiere, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el `id` y los dos configs.
+- RF-5: CUANDO una regla declara `severity: off`, EL SISTEMA DEBERÁ no evaluarla en ese ámbito, exigir `reason` como en una rebaja y emitir un aviso `downgrade` con destino `off`; SI falta `reason`, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+- RF-6: CUANDO se indica `--package <dir>`, EL SISTEMA DEBERÁ evaluar solo los archivos bajo `<dir>` con las reglas que rigen allí (de las capas que lo contienen); SI `<dir>` no existe en el repo, no es un directorio o sale de la raíz, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+- RF-7: SI no existe ningún config (ni `--config`), ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando qué archivo falta, como antes; el config de la raíz no es obligatorio si algún paquete tiene el suyo.
+### extends y presets (H2)
+- RF-8: CUANDO un config declara `extends` (un texto o una lista), EL SISTEMA DEBERÁ resolver cada referencia en orden, de modo que las reglas de una referencia posterior sustituyan por `id` a las de las anteriores y las del propio config sustituyan a todas; SI hay un ciclo o más de 5 niveles, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+- RF-9: EL SISTEMA DEBERÁ aceptar como referencia un preset integrado (`devbooster:<nombre>`) o una ruta relativa a un archivo YAML versionado dentro del repo, resuelta desde el archivo que la declara; un preset solo puede contener `schema`, `rules` y `extends`, y SI la ruta sale del repo, no está en Git, es un enlace simbólico que sale o el archivo tiene otras claves, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+- RF-10: SI una regla de un preset declara una severidad menor que `blocker` sin `reason`, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el preset; el aviso `downgrade` de una regla heredada indica la capa de la que viene.
+- RF-11: EL SISTEMA DEBERÁ ofrecer los presets integrados `devbooster:react`, `devbooster:react-next` y `devbooster:react-vite`, cada uno con una regla de estructura de su plantilla en `blocker` (`react-structure`, `react-next-structure`, `react-vite-structure`) que exige los archivos de entrada que `devbooster create` genera, y un proyecto generado con una plantilla DEBERÁ pasar `check` con su preset.
+- RF-12: SI una referencia `devbooster:<nombre>` no existe, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 listando los presets disponibles.
+### Versión (H1)
+- RF-13: CUANDO el config de la raíz declara `version` (igual a `X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` o `>=X.Y.Z`), EL SISTEMA DEBERÁ terminar con código 2 indicando la versión pedida y la que se ejecuta si esta no la cumple, o si el valor es inválido; SI `version` aparece en un config que no es el de la raíz o en un preset, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+### Comandos de descubrimiento (H3)
+- RF-14: CUANDO se ejecuta `devbooster config [ruta]` (por defecto la raíz), EL SISTEMA DEBERÁ imprimir, por cada regla que rige en ese directorio, su `id`, `type`, severidad efectiva, la capa de la que viene (raíz, directorio del paquete o preset) y, si está rebajada o apagada, su `reason` y `until`; con `--format json` el mismo contenido como JSON; SI `ruta` no es un directorio del repo, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+- RF-15: CUANDO se ejecuta `devbooster list rules`, EL SISTEMA DEBERÁ imprimir los 10 tipos de regla con una descripción de una línea, y con `--format json` la lista como JSON.
+- RF-16: CUANDO se ejecuta `devbooster explain <tipo>`, EL SISTEMA DEBERÁ imprimir la descripción del tipo, su severidad por defecto, sus claves (obligatorias u opcionales, con su significado) y un ejemplo de config; SI el tipo no existe, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 listando los tipos válidos.
+### Pruebas de reglas (H3)
+- RF-17: DONDE una regla declara `tests` (lista de casos con `name`, `files` como mapa de ruta a contenido y `expect` como lista de hallazgos esperados con `file` y, opcionalmente, `line`), EL SISTEMA DEBERÁ aceptarla en cualquier tipo de regla y que `check` la ignore; SI un caso no tiene `name`, `files` o `expect`, tiene una ruta que sale del repo o una clave desconocida, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 con la ruta del campo.
+- RF-18: CUANDO se ejecuta `devbooster test-rules`, EL SISTEMA DEBERÁ ejecutar cada caso de cada regla efectiva (de todas las capas, presets incluidos) evaluando solo esa regla sobre los archivos virtuales del caso en memoria, comparar los hallazgos con `expect` (mismos archivos y líneas, misma cantidad), imprimir cada caso como correcto o fallido con la diferencia y terminar con código 0 si todos pasan y 1 si alguno falla.
+### Compatibilidad (H1, H2, H3)
+- RF-19: SI hay un solo config en la raíz sin `extends`, `version`, `off` ni `tests`, y no se usan los comandos nuevos ni `--package`, ENTONCES EL SISTEMA DEBERÁ producir la misma salida y el mismo código de salida que antes de este cambio.
+
+## Non-functional requirements
+- NFR-1: `check` sobre un monorepo con 20 paquetes y 2 000 archivos TypeScript en total termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
+- NFR-2: Los errores de config indican el archivo y la ruta del campo (por ejemplo `packages/api/.devbooster/config.yaml: rules[1].type`).
