@@ -11,6 +11,7 @@ import type {
   CheckConfig,
   EnvConfig,
   ForbidSpec,
+  IgnoreEntry,
   RequireSpec,
   Rule,
 } from "../../domain/entities/CheckConfig.js";
@@ -163,6 +164,63 @@ function integratedRuleErrors(
   return errors;
 }
 
+// 005: RF-1.H1, RF-1.E1 (downgrade needs a reason), RF-2.H1, RF-2.E1, RF-2.F1 (reason and until), RF-8.H1, RF-8.F1, RF-8.S1 (ignore).
+const isRealDate = (value: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+};
+
+function adoptionRuleErrors(
+  record: Record<string, unknown>,
+  index: number
+): string[] {
+  const errors: string[] = [];
+  const downgraded = record.severity === "warn" || record.severity === "info";
+  const reason = record.reason;
+  const hasReason = typeof reason === "string" && reason.trim() !== "";
+  if (downgraded && !hasReason) {
+    errors.push(
+      `rules[${index}].reason: obligatorio al rebajar la severidad (explica por qué)`
+    );
+  } else if (!downgraded && reason !== undefined) {
+    errors.push(
+      `rules[${index}].reason: solo se admite al rebajar la severidad`
+    );
+  }
+  if (record.until !== undefined) {
+    if (typeof record.until !== "string" || !isRealDate(record.until)) {
+      errors.push(
+        `rules[${index}].until: debe ser una fecha válida AAAA-MM-DD`
+      );
+    } else if (!downgraded || !hasReason) {
+      errors.push(`rules[${index}].until: requiere una rebaja con reason`);
+    }
+  }
+  if (Array.isArray(record.ignore)) {
+    record.ignore.forEach((entry: unknown, at) => {
+      if (!isObject(entry)) return;
+      if (typeof entry.reason === "string" && entry.reason.trim() === "") {
+        errors.push(
+          `rules[${index}].ignore[${at}].reason: no puede estar vacío`
+        );
+      }
+      if (Array.isArray(entry.files)) {
+        entry.files.forEach((pattern: unknown, k) => {
+          if (typeof pattern === "string" && invalidPattern(pattern)) {
+            errors.push(
+              `rules[${index}].ignore[${at}].files[${k}]: patrón inválido (vacío, absoluto, con ".." o con caracteres de control)`
+            );
+          }
+        });
+      }
+    });
+  }
+  return errors;
+}
+
 const PATTERN_FIELDS = [
   "include",
   "exclude",
@@ -254,6 +312,7 @@ function semanticErrors(raw: unknown): string[] {
     const record = rule as Record<string, unknown>;
     errors.push(...codeRuleErrors(record, index));
     errors.push(...integratedRuleErrors(record, index));
+    errors.push(...adoptionRuleErrors(record, index));
     const { id } = record;
     if (typeof id === "string") seen.set(id, [...(seen.get(id) ?? []), index]);
     // RF-14.F1: a require entry is a name or name/ (no interior slash, no . or ..).
@@ -434,6 +493,12 @@ export async function loadCheckConfig(
         : { message: rule.message as string }),
       ...(rule.hint === undefined ? {} : { hint: rule.hint as string }),
       ...(rule.adr === undefined ? {} : { adr: rule.adr as string }),
+      // RF-3.H1, RF-8.H1: reason, until and ignore pass through only when declared.
+      ...(rule.reason === undefined ? {} : { reason: rule.reason as string }),
+      ...(rule.until === undefined ? {} : { until: rule.until as string }),
+      ...(rule.ignore === undefined
+        ? {}
+        : { ignore: rule.ignore as IgnoreEntry[] }),
     };
     switch (rule.type) {
       case "folder-structure":

@@ -11,6 +11,26 @@ export interface Finding {
   hint: string;
   /** Present only when the rule declares a decision reference. */
   adr?: string;
+  /** 005: only with --base; whether the finding comes from the change under review. */
+  introduced?: boolean;
 }
 
 export type CheckSummary = Record<Severity, number>;
+
+export type NoticeKind =
+  | "downgrade"
+  | "expired"
+  | "ready-to-raise"
+  | "ignore"
+  | "ignore-unused";
+
+export interface Notice {
+  kind: NoticeKind;
+  rule: string;
+  message: string;
+  reason?: string;
+  until?: string;
+  count?: number;
+  from?: Severity;
+  to?: Severity;
+}

@@ -1,5 +1,10 @@
 import type { Severity } from "./Finding.js";
 
+export interface IgnoreEntry {
+  files: string[];
+  reason: string;
+}
+
 export interface RuleBase {
   id: string;
   severity: Severity;
@@ -7,6 +12,12 @@ export interface RuleBase {
   message?: string;
   hint?: string;
   adr?: string;
+  /** 005: required when severity is below blocker; explains the downgrade. */
+  reason?: string;
+  /** 005: optional date (YYYY-MM-DD) after which the downgrade is reported as expired. */
+  until?: string;
+  /** 005: hides findings of this rule in some files, with a reason. */
+  ignore?: IgnoreEntry[];
 }
 
 export interface FileNamingRule extends RuleBase {
