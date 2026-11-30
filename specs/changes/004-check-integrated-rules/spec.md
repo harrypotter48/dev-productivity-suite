@@ -210,10 +210,9 @@ Interpretaciones a confirmar: (a) los paquetes se descubren con la lista de arch
 - Ninguna sin resolver; solo las interpretaciones a confirmar listadas arriba.
 
 ## Delivery evidence
-<Red/base/amendments, consumers, executed commands/results, unrun browser/container/e2e/other checks. Pending≠green; owner accepts each slice.>
-
-## Clarification — 004, round 1 (2026-11-30) · Verdict: ready for plan
-1. Ambiguities: (medium, resuelta) RF-13 omitía la negación ("no figura") y no explicaba el caso de alias; se reescribió. (medium, resuelta) RF-4 y RF-8 no definían qué es un archivo de prueba ni excluían `.d.ts`, y RF-16 no cubría un `sourceDirs` inexistente de `env-declared`; se alinearon con el comportamiento de `scan-files.ts` de qagate (`.spec.` o `.test.`, `.d.ts` fuera, error si falta un directorio). (low, abierta) seis interpretaciones a confirmar por el dueño, en Questions and answers; ninguna cambia un RF si se confirman. (low) NFR-1 usa un umbral propuesto.
-2. Conflicting requirements: ninguno. El límite de 2 MiB (interpretación (d)) es más estricto que el de qagate (10 MiB) y está marcado para confirmar.
-3. Missing test scenarios (type without a scenario, unsupported `n/a` reason, uncovered checklist edges): los `n/a` de seguridad están justificados porque esas reglas solo comparan nombres o rutas ya listadas; los riesgos reales (enlaces simbólicos, texto secreto en la salida, código del espejo, Compose con secretos, rutas inseguras en el config) tienen escenarios S en RF-6, RF-9, RF-10, RF-14, RF-15, RF-16 y RF-17. Cada caso de los dos `.spec.ts` de qagate tiene su escenario, marcado con "qagate:".
-4. Conflicts with the constitution: ninguno. Reutiliza el analizador, el lector confinado y los puertos de 002 y 003; el plan debe respetar las capas y el sufijo `.js`, y justificar la nueva lectura de JSON, YAML de Compose y texto plano.
+- Base 5a6c2f3; test(red) d2f039c (76 escenarios con test, `check-scenarios.mjs --strict` sin faltantes; los casos de los dos `.spec.ts` de qagate están portados con sus archivos de ejemplo). Rojo ejecutado: 5 suites y 12 tests fallaban antes de la implementación.
+- Implementación B1..B6 en 366edf2, 26c1828, 33328de y a2eb6ed. `yarn test`: 28 suites, 306 tests en verde (incluye los de HU-1 a HU-6). `yarn build` sin errores. `check-frozen-tests --base 5a6c2f3 --red d2f039c`: PASS. `check-branch-trace` sobre los archivos de este cambio: PASS.
+- Demo manual en un monorepo temporal con las cinco reglas y un ancla YAML (`&env`, `<<: *env`): reporta el import interno sin declarar, la variable leída y no declarada, el espejo desactualizado, la variable que no llega al servicio de Compose y el valor del ejemplo que parece un secreto real, cada uno con archivo y línea y sin mostrar el valor secreto.
+- NFR-1: 2 021 archivos TypeScript en 20 paquetes con una regla `workspace-deps` en 0,49 s (umbral propuesto: menos de 10 s).
+- Desviación del plan: el puerto de Compose se llama `ComposeParser` y recibe el texto (`parse(text)`); el contexto lo lee y lo pasa. No cambia ningún RF.
+- Sin ejecutar: `yarn lint` (config previa rota, diferida), `yarn install` para `yarn.lock`, y la comparación de resultados con los plugins de qagate sobre un repo real, que queda para la prueba del dueño.
