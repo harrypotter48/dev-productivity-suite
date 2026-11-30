@@ -20,7 +20,14 @@ export function exampleValues(text: string): Map<string, ExampleValue> {
         end++;
       value = value.slice(1, end);
     } else {
-      value = value.replace(/\s+#.*$/, "").trim();
+      // Linear scan (no regex) so a hostile line of spaces cannot cost quadratic time.
+      for (let i = 1; i < value.length; i++) {
+        if (value[i] === "#" && /\s/.test(value[i - 1])) {
+          value = value.slice(0, i);
+          break;
+        }
+      }
+      value = value.trim();
     }
     result.set(match[1], { value, line: index + 1 });
   });

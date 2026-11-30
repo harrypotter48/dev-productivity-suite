@@ -83,6 +83,10 @@ const REQUIRED_COLUMNS = [
 ];
 const unsafePath = (value: string): boolean =>
   value === "" ||
+  value === "." ||
+  value.startsWith("./") ||
+  value.endsWith("/") ||
+  value.includes("//") ||
   value.startsWith("/") ||
   /^[A-Za-z]:/.test(value) ||
   value.includes("\\") ||
@@ -95,7 +99,7 @@ function integratedRuleErrors(
 ): string[] {
   const errors: string[] = [];
   const unsafe =
-    "ruta insegura (vacía, absoluta, con .., con \\ o con caracteres de control)";
+    'ruta insegura o no normalizada (vacía, absoluta, ".", con ./ al inicio, con / al final, con //, con .., con \\ o con caracteres de control)';
   const check = (field: string, value: unknown) => {
     if (typeof value === "string" && unsafePath(value))
       errors.push(`rules[${index}].${field}: ${unsafe}`);

@@ -5,10 +5,19 @@ import type {
   ComposeService,
 } from "../../domain/ports/ComposeParser.js";
 
-// The ambient declaration of "yaml" only exposes parse(text); the options below exist in the real library.
-const parseYaml = (
-  yaml as unknown as { parse(text: string, options?: object): unknown }
-).parse;
+// The ambient declaration of "yaml" only exposes parse(text); parseDocument and its options exist in the real library.
+const parseDocument = (
+  yaml as unknown as {
+    parseDocument(
+      text: string,
+      options?: object
+    ): {
+      errors: unknown[];
+      warnings: unknown[];
+      toJS(options?: object): unknown;
+    };
+  }
+).parseDocument;
 const FAILURE = "No se pudieron leer los servicios del Compose";
 
 const asObject = (value: unknown): Record<string, unknown> | undefined =>
@@ -43,14 +52,17 @@ export class YamlComposeParser implements ComposeParser {
   parse(text: string): Record<string, ComposeService> {
     let services: Record<string, unknown> | undefined;
     try {
+      const document = parseDocument.call(yaml, text, {
+        merge: true,
+        prettyErrors: false,
+        logLevel: "silent",
+      });
+      // A warning (for example an unresolved tag) is a failure: it also carries source text and must not reach stderr (INV-6).
+      if (document.errors.length > 0 || document.warnings.length > 0) {
+        throw new Error(FAILURE);
+      }
       services = asObject(
-        asObject(
-          parseYaml.call(yaml, text, {
-            merge: true,
-            maxAliasCount: 50,
-            prettyErrors: false,
-          })
-        )?.services
+        asObject(document.toJS({ maxAliasCount: 50 }))?.services
       );
     } catch {
       // Parser errors can contain YAML source, including secrets: never forward them.

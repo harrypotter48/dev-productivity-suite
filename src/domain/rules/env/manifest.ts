@@ -63,6 +63,9 @@ export function parseManifest(
     if (seen.has(row.name))
       return problem(`Variable duplicada en el manifiesto: ${row.name}`);
     seen.add(row.name);
+    // INV-6: the service value can reach messages, so it must be a plain identifier (or "-").
+    if (row.service !== "-" && !/^[a-z][a-z0-9_-]*$/.test(row.service))
+      return problem(`Servicio inválido para ${row.name}`);
     if (
       !["all", "-", ...config.environments.map(e => e.name)].includes(
         row.required
