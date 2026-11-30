@@ -32,5 +32,7 @@ export interface Notice {
   until?: string;
   count?: number;
   from?: Severity;
-  to?: Severity;
+  to?: Severity | "off";
+  /** 006: the layer an inherited rule comes from (only for rules that do not come from the config at hand). */
+  layer?: string;
 }

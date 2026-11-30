@@ -5,6 +5,13 @@ export interface IgnoreEntry {
   reason: string;
 }
 
+export interface RuleTestCase {
+  name: string;
+  /** Virtual files (path -> content); never read from or written to disk. */
+  files: Record<string, string>;
+  expect: Array<{ file: string; line?: number }>;
+}
+
 export interface RuleBase {
   id: string;
   severity: Severity;
@@ -18,6 +25,10 @@ export interface RuleBase {
   until?: string;
   /** 005: hides findings of this rule in some files, with a reason. */
   ignore?: IgnoreEntry[];
+  /** 006: severity off in the config; the rule is kept (for `config` and notices) but never evaluated. */
+  off?: boolean;
+  /** 006: cases run by `test-rules`; ignored by `check`. */
+  tests?: RuleTestCase[];
 }
 
 export interface FileNamingRule extends RuleBase {
@@ -127,3 +138,22 @@ export interface CheckConfig {
   schema: 1;
   rules: Rule[];
 }
+
+/** 006: a rule as it applies to one directory, with the layer it comes from. */
+export interface EffectiveRule {
+  rule: Rule;
+  /** `raíz`, a package directory or `preset <name>`. */
+  layer: string;
+  /** Descendant directories (relative to the scope) where another layer redefines this rule's id. */
+  shadowedDirs: string[];
+}
+
+export interface ConfigScope {
+  /** Directory of the config, relative to the repository root; `""` is the root. */
+  dir: string;
+  rules: EffectiveRule[];
+}
+
+export type ResolvedScopes =
+  | { scopes: ConfigScope[]; errors?: undefined }
+  | { scopes?: undefined; errors: string[] };

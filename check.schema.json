@@ -71,7 +71,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -139,6 +140,50 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -172,7 +217,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -240,6 +286,50 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -273,7 +363,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -348,6 +439,50 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -381,7 +516,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -487,6 +623,50 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -520,7 +700,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -610,6 +791,50 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -642,7 +867,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -728,6 +954,50 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -763,7 +1033,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -933,6 +1204,50 @@
                       "reason": {
                         "type": "string",
                         "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -971,7 +1286,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -1141,6 +1457,50 @@
                       "reason": {
                         "type": "string",
                         "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -1179,7 +1539,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -1349,6 +1710,50 @@
                       "reason": {
                         "type": "string",
                         "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -1388,7 +1793,8 @@
                   "enum": [
                     "blocker",
                     "warn",
-                    "info"
+                    "info",
+                    "off"
                   ]
                 },
                 "message": {
@@ -1561,12 +1967,75 @@
                       }
                     }
                   }
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "files",
+                      "expect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "files": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "expect": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
           }
         ]
       }
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extends": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
     }
   }
 }

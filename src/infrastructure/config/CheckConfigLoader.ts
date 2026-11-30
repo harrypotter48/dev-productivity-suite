@@ -12,6 +12,7 @@ import type {
   EnvConfig,
   ForbidSpec,
   IgnoreEntry,
+  RuleTestCase,
   RequireSpec,
   Rule,
 } from "../../domain/entities/CheckConfig.js";
@@ -178,7 +179,11 @@ function adoptionRuleErrors(
   index: number
 ): string[] {
   const errors: string[] = [];
-  const downgraded = record.severity === "warn" || record.severity === "info";
+  // RF-5.F1: off is a downgrade and needs a reason like warn and info.
+  const downgraded =
+    record.severity === "warn" ||
+    record.severity === "info" ||
+    record.severity === "off";
   const reason = record.reason;
   const hasReason = typeof reason === "string" && reason.trim() !== "";
   if (downgraded && !hasReason) {
@@ -212,6 +217,33 @@ function adoptionRuleErrors(
           if (typeof pattern === "string" && invalidPattern(pattern)) {
             errors.push(
               `rules[${index}].ignore[${at}].files[${k}]: patrón inválido (vacío, absoluto, con ".." o con caracteres de control)`
+            );
+          }
+        });
+      }
+    });
+  }
+  // 006: RF-17.S1 — virtual file paths of a test case must stay relative and inside the repo.
+  if (Array.isArray(record.tests)) {
+    record.tests.forEach((entry: unknown, at) => {
+      if (!isObject(entry)) return;
+      if (isObject(entry.files)) {
+        for (const file of Object.keys(entry.files)) {
+          if (unsafePath(file))
+            errors.push(
+              `rules[${index}].tests[${at}].files: ruta insegura ${JSON.stringify(file)}`
+            );
+        }
+      }
+      if (Array.isArray(entry.expect)) {
+        entry.expect.forEach((expected: unknown, k) => {
+          if (
+            isObject(expected) &&
+            typeof expected.file === "string" &&
+            unsafePath(expected.file)
+          ) {
+            errors.push(
+              `rules[${index}].tests[${at}].expect[${k}].file: ruta insegura`
             );
           }
         });
@@ -471,6 +503,23 @@ export async function loadCheckConfig(
     };
   }
 
+  // 006: `extends` and `version` need the config resolver; this single-file loader must not ignore them silently.
+  if (isObject(raw)) {
+    const unsupported = ["extends", "version"].filter(key => key in raw);
+    if (unsupported.length > 0) {
+      return {
+        errors: unsupported.map(
+          key =>
+            `${key}: solo se admite al resolver los configs del repositorio, no con este cargador de un solo archivo`
+        ),
+      };
+    }
+  }
+  return validateConfigDocument(raw);
+}
+
+/** 006: validates and normalizes an already-parsed document (used by the single-config loader and by the resolver). */
+export function validateConfigDocument(raw: unknown): LoadResult {
   // RF-14.E1: all schema errors are listed; the `if` wrapper error adds no information and is dropped.
   const validate = schemaValidator();
   const errors = [
@@ -489,7 +538,16 @@ export async function loadCheckConfig(
   ).rules.map(rule => {
     const base = {
       id: rule.id as string,
-      severity: (rule.severity as Severity | undefined) ?? "blocker",
+      // RF-5.H1 (loader), RF-17.H1: tests pass through only when declared.
+      // 006: `off` keeps the rule (for notices and `config`) but marks it as never evaluated.
+      severity:
+        rule.severity === "off"
+          ? ("blocker" as Severity)
+          : ((rule.severity as Severity | undefined) ?? "blocker"),
+      ...(rule.severity === "off" ? { off: true } : {}),
+      ...(rule.tests === undefined
+        ? {}
+        : { tests: rule.tests as RuleTestCase[] }),
       exclude: (rule.exclude as string[] | undefined) ?? [],
       ...(rule.message === undefined
         ? {}
