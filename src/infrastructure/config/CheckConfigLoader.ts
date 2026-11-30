@@ -1,3 +1,4 @@
+// 001: RF-2.H1, RF-2.F1, RF-3.F1 (config location), RF-4.E1, RF-4.F1, RF-4.S1, RF-7.F1, RF-8.F1, RF-9.E1, RF-9.F1, INV-1.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

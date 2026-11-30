@@ -34,7 +34,7 @@ export async function runCLI(
     await program.parseAsync(argv, { from: "user" });
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error;
-    // Usage errors of `check` are exit 2; every other command keeps commander's code.
+    // INV-4: usage errors of `check` are exit 2 (RF-15.F1); every other command keeps commander's code.
     process.exitCode = error.exitCode === 0 ? 0 : argv[0] === "check" ? 2 : error.exitCode;
   }
 }

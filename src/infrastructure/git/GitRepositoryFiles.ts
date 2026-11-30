@@ -1,3 +1,4 @@
+// 001: RF-1.E1 (tracked + new, not ignored), RF-1.S1, RF-5.F1 (no repo), INV-1, INV-3.
 import { execFileSync } from "node:child_process";
 import type { RepositoryFiles } from "../../domain/ports/RepositoryFiles.js";
 

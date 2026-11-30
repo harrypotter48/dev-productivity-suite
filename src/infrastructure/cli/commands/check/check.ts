@@ -1,3 +1,4 @@
+// 001: RF-15.F1 (format), RF-16.H1 (stderr + exit 2), RF-12.E1, RF-13.H1 (output), RF-11.F1 (closed stdout), INV-4.
 import type { Command } from "commander";
 import { runCheck, type CheckResult } from "../../../../application/queries/run-check.js";
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";

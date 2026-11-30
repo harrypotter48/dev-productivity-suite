@@ -1,3 +1,4 @@
+// 001: RF-14.H1 (stable order), RF-10.H1 and RF-11.H1 (exit from blockers), INV-2 (deterministic).
 import type { CheckConfig } from "../../domain/entities/CheckConfig.js";
 import { SEVERITIES, type CheckSummary, type Finding } from "../../domain/entities/Finding.js";
 import type { PathMatcher } from "../../domain/ports/PathMatcher.js";

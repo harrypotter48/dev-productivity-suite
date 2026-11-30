@@ -1,3 +1,4 @@
+// 001: RF-7.H1 (an empty exclude never matches), RF-6.H1.
 import picomatch from "picomatch";
 import type { PathMatcher, PathPredicate } from "../../domain/ports/PathMatcher.js";
 

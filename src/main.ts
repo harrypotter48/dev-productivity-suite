@@ -7,6 +7,7 @@ import { isSupportsRequest } from "./infrastructure/cli/supports.js";
 async function main(args: string[]): Promise<void> {
   const [group, action, ...rest] = args;
   if (group === "supports") {
+    // RF-17.H1, RF-17.E1: `supports check` answers the handshake.
     if (isSupportsRequest(action, rest)) console.log("devbooster-supports-v1");
     else process.exitCode = 1;
     return;

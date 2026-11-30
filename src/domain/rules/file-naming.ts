@@ -1,3 +1,4 @@
+// 001: RF-6.H1, RF-6.E1, RF-6.F1 (name vs patterns), RF-7.H1, RF-7.E1 (exclude wins).
 import type { FileNamingRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 import type { PathMatcher } from "../ports/PathMatcher.js";
