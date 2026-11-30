@@ -1,12 +1,12 @@
 # Tasks — 001-devbooster-check-core
 ## Resume state
-Stage: Design (plan+tasks escritos, sin aprobar) · Approvals: spec aprobada 2026-11-30; plan y tasks pendientes.
-Authorized blocks: ninguno · Current block: — · Current task: —.
-Pending/blockers: aprobar D1..D6 del plan; instalar dependencias (`yarn install`) antes de correr tests · Next step: aprobación del HOW y los bloques, luego tests rojos de B1.
+Stage: Build (código escrito, tests sin ejecutar) · Approvals: spec, plan (D1..D6) y bloques aprobados 2026-11-30; `test(amend)` 028df26 sin aprobación citada.
+Authorized blocks: B1..B4 · Current block: B4 · Current task: T9 escrito, sin verificar.
+Pending/blockers: (1) `yarn install` denegado por el clasificador de permisos: sin `node_modules` no corren tests, `tsc` ni lint; ningún bloque puede darse por verde. (2) `check-frozen-tests` falla: 028df26 cambió dos tests sin `AMEND-*` citado (ver Delivery evidence). (3) `check-branch-trace` falla solo en `DevBoosterCLI.test.ts:34` (test sin cita RF/INV). (4) `yarn.lock` sin actualizar para `picomatch` · Next step: el dueño ejecuta `yarn install`, `yarn test`, `yarn lint`, `yarn build`; decide la enmienda de tests.
 Review stations: pendiente (sdd-reviewer, architecture-reviewer, security) · Approval decision: needs human.
-References: `specs/changes/001-devbooster-check-core/spec.md` (clarificación ronda 1), `plan.md`, `specs/baselines/cli.md`, `specs/constitution.md`.
-Dependencies checked: consumers de `supports` en rigorkit (handshake `devbooster-supports-v1`); sin otros consumidores en este repo.
-Freeze: base y hash de test(red) por registrar al entrar a Build; rutas de test `src/**/__tests__/**/*.ts`, `src/**/*.test.ts`, `src/**/*.spec.ts`.
+References: spec.md (clarificación ronda 1), plan.md, `specs/baselines/cli.md`, `specs/constitution.md`.
+Dependencies checked: consumidores de `supports` en rigorkit (handshake `devbooster-supports-v1` conservado por `supports.ts`); `create`, `code` y `git` conservan su exit por el test D4 (sin ejecutar).
+Freeze: base 1bac752af1650feb18e70d88d973da87fd2f80a1 · test(red) c8247512b62013bf89825e0649fcab3130365610 · rutas `src/**/__tests__/**/*.ts`, `src/**/*.test.ts`, `src/**/*.spec.ts`.
 
 ## Functional blocks
 ### B1 — Evaluar reglas `file-naming` y decidir el resultado (RF-1, RF-6, RF-7, RF-8, RF-9, RF-10, RF-11, RF-14)

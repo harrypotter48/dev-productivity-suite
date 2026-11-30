@@ -202,10 +202,9 @@ En un repo con un config válido que declara una regla de nombres de archivo, `d
 - Ninguna sin resolver. Pendiente solo confirmar la interpretación de la pregunta 2.
 
 ## Delivery evidence
-<Red/base/amendments, consumers, executed commands/results, unrun browser/container/e2e/other checks. Pending≠green; owner accepts each slice.>
-
-## Clarification — 001, round 1 (2026-11-30) · Verdict: ready for plan
-1. Ambiguities: (medium, resuelta) el contenido de mensaje y sugerencia de `file-naming` no estaba definido; se fijó en RF-6 a partir de la respuesta 5 (la sugerencia lista los patrones aceptados). (low, abierta) alcance "nuevos no ignorados" interpretado a partir de la respuesta 2; pide confirmación del dueño. (low) NFR-1 depende de la máquina del dueño; se mide como humo, no como umbral de CI.
-2. Conflicting requirements: ninguno encontrado. RF-14 (línea 1) es coherente con RF-12 y RF-13.
-3. Missing test scenarios (type without a scenario, unsupported `n/a` reason, uncovered checklist edges): (medium, resuelta) RF-1.F1 era un caso vacío y no una falla; ahora es el fallo de Git y el vacío pasó a RF-1.E2. (medium, resuelta) RF-12.F1 describía un caso imposible; ahora es `n/a` justificado. Los `n/a` de seguridad restantes están justificados porque la historia no maneja permisos ni usuarios; el riesgo real (enlaces simbólicos, `../`, nombres con caracteres de control) tiene escenarios S en RF-1, RF-4, RF-6 y RF-13.
-4. Conflicts with the constitution: ninguno. RF-17 respeta el handshake de la regla 5; el plan debe resolver que `check` no es un helper bash.
+- Base 1bac752; test(red) c824751 (56 escenarios con test, `check-scenarios.mjs --strict`: 70 escenarios, sin faltantes). El rojo **no se ejecutó**: `yarn install` fue denegado y `node_modules` no existe.
+- Implementación B1..B4 en ab9db03, 4eaedf8, a3c8bde y e11b1c8, más citas RF/INV en la rama. **Ningún test, `tsc` ni lint se ejecutó**; el código está sin verificar.
+- Enmienda de tests: 028df26 quita el objeto global `jest` de `check.test.ts` y `DevBoosterCLI.test.ts` (Jest no lo inyecta con `--experimental-vm-modules`; sin escenario cambiado). No cita una enmienda aprobada, por lo que `check-frozen-tests.mjs --base 1bac752 --red c824751` falla con 2 errores. Requiere decisión del dueño: aprobarla con una entrada `AMEND-*` o revertirla.
+- `check-branch-trace.mjs --base 1bac752`: falla solo en `DevBoosterCLI.test.ts:34` (test sin cita RF/INV; los tests D4 y D5 no pertenecen a un escenario de la spec).
+- Desviaciones del plan: el id de regla admite cualquier texto no vacío (RF-8.E1 exige distinguir mayúsculas; el plan decía kebab-case); se añadió `src/infrastructure/cli/supports.ts` para probar RF-17; el esquema no usa `minLength` en patrones para que el error lo emita una sola validación.
+- Pendientes sin ejecutar: tests, lint, build, demo manual de la spec y humo de NFR-1 (10 000 archivos, 5 s). `yarn.lock` no incluye `picomatch`.
