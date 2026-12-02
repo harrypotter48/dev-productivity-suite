@@ -4,26 +4,34 @@ import type { ProjectConfig } from "../../domain/entities/Project.js";
 import type { Template } from "../../domain/entities/Template.js";
 
 export class InteractiveConfigService {
-  async collectProjectConfig(templates: Template[], selected?: Template): Promise<ProjectConfig> {
+  async collectProjectConfig(
+    templates: Template[],
+    selected?: Template
+  ): Promise<ProjectConfig> {
     console.log("🚀 DevBooster - Configuración Interactiva\n");
 
     // Seleccionar plantilla
-    const templateResponse = selected ? { template: selected.name } : await prompts({
-      type: "select",
-      name: "template",
-      message: "Selecciona una plantilla:",
-      choices: templates.map(t => ({
-        title: `${t.name} - ${t.description}`,
-        value: t.name,
-        description: `Tecnologías: ${t.technologies.join(", ")}`,
-      })),
-    });
+    const templateResponse = selected
+      ? { template: selected.name }
+      : await prompts({
+          type: "select",
+          name: "template",
+          message: "Selecciona una plantilla:",
+          choices: templates.map(t => ({
+            title: `${t.name} - ${t.description}`,
+            value: t.name,
+            description: `Tecnologías: ${t.technologies.join(", ")}`,
+          })),
+        });
 
     if (!templateResponse.template) {
       throw new Error("No se seleccionó ninguna plantilla");
     }
 
-    const defaults = (selected ?? templates.find(template => template.name === templateResponse.template))?.defaultConfig;
+    const defaults = (
+      selected ??
+      templates.find(template => template.name === templateResponse.template)
+    )?.defaultConfig;
 
     // Nombre del proyecto
     const nameResponse = await prompts({
@@ -63,9 +71,7 @@ export class InteractiveConfigService {
           type: "select",
           name: "provider",
           message: "Proveedor de CI/CD:",
-          choices: [
-            { title: "GitHub Actions", value: "github-actions" },
-          ],
+          choices: [{ title: "GitHub Actions", value: "github-actions" }],
         },
         {
           type: "confirm",
@@ -100,8 +106,16 @@ export class InteractiveConfigService {
         name: "tools",
         message: "Herramientas de linting:",
         choices: [
-          { title: "ESLint", value: "eslint", selected: defaults?.linting.tools?.includes("eslint") ?? true },
-          { title: "Prettier", value: "prettier", selected: defaults?.linting.tools?.includes("prettier") ?? true },
+          {
+            title: "ESLint",
+            value: "eslint",
+            selected: defaults?.linting.tools?.includes("eslint") ?? true,
+          },
+          {
+            title: "Prettier",
+            value: "prettier",
+            selected: defaults?.linting.tools?.includes("prettier") ?? true,
+          },
         ],
       });
       lintingConfig = {

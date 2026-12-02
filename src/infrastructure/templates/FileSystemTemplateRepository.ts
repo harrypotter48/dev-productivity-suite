@@ -1,16 +1,21 @@
-import path from "path";
 import { fileURLToPath } from "node:url";
+import path from "path";
 
 import fs from "fs-extra";
 
-import { Template, type TemplateMetadata } from "../../domain/entities/Template.js";
+import {
+  Template,
+  type TemplateMetadata,
+} from "../../domain/entities/Template.js";
 import type { TemplateRepository } from "../../domain/ports/TemplateRepository.js";
 
 export class FileSystemTemplateRepository implements TemplateRepository {
   private readonly templatesPath: string;
 
   constructor(templatesPath?: string) {
-    this.templatesPath = templatesPath ?? fileURLToPath(new URL("../../../templates/", import.meta.url));
+    this.templatesPath =
+      templatesPath ??
+      fileURLToPath(new URL("../../../templates/", import.meta.url));
   }
 
   async findAll(): Promise<Template[]> {

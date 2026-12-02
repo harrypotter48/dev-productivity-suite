@@ -1,5 +1,5 @@
-import path from "node:path";
 import { execFileSync } from "node:child_process";
+import path from "node:path";
 
 import fs from "fs-extra";
 
@@ -7,10 +7,15 @@ import type { Project } from "../../domain/entities/Project.js";
 import type { ProjectAddon } from "../../domain/entities/ProjectAddon.js";
 import type { Template } from "../../domain/entities/Template.js";
 import type { ProjectGenerator } from "../../domain/ports/ProjectGenerator.js";
+
 import { planProjectFiles } from "./plan-project-files.js";
 
 export class FileSystemProjectGenerator implements ProjectGenerator {
-  async generate(project: Project, template: Template, addons: readonly ProjectAddon[]): Promise<void> {
+  async generate(
+    project: Project,
+    template: Template,
+    addons: readonly ProjectAddon[]
+  ): Promise<void> {
     const target = path.resolve(project.targetPath);
     await this.validateDestination(target);
     const files = await planProjectFiles(template, project.name, addons);
@@ -20,7 +25,8 @@ export class FileSystemProjectGenerator implements ProjectGenerator {
     await fs.copy(template.filesPath, target, {
       overwrite: false,
       errorOnExist: true,
-      filter: source => source !== path.join(template.filesPath, "package.json"),
+      filter: source =>
+        source !== path.join(template.filesPath, "package.json"),
     });
     for (const [relative, content] of files) {
       const output = path.join(target, relative);
@@ -32,23 +38,35 @@ export class FileSystemProjectGenerator implements ProjectGenerator {
       if (await fs.pathExists(file)) {
         const content = await fs.readFile(file, "utf8");
         if (content.includes("{{projectName}}")) {
-          await fs.writeFile(file, content.split("{{projectName}}").join(project.name));
+          await fs.writeFile(
+            file,
+            content.split("{{projectName}}").join(project.name)
+          );
         }
       }
     }
 
-    if (project.hasSection("testing")) await this.applyTestingConfig(project, target);
-    if (project.hasSection("deploy")) await this.applyDeployConfig(project, target);
+    if (project.hasSection("testing"))
+      await this.applyTestingConfig(project, target);
+    if (project.hasSection("deploy"))
+      await this.applyDeployConfig(project, target);
     if (project.hasSection("git")) await this.initGit(project, target);
   }
 
   private async validateDestination(target: string): Promise<void> {
-    const entry = await fs.lstat(target).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return undefined;
-      throw error;
-    });
-    if (entry && (!entry.isDirectory() || (await fs.readdir(target)).length > 0)) {
-      throw new Error(`Invalid project destination: ${target} debe ser un directorio vacío o inexistente`);
+    const entry = await fs
+      .lstat(target)
+      .catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return undefined;
+        throw error;
+      });
+    if (
+      entry &&
+      (!entry.isDirectory() || (await fs.readdir(target)).length > 0)
+    ) {
+      throw new Error(
+        `Invalid project destination: ${target} debe ser un directorio vacío o inexistente`
+      );
     }
   }
 

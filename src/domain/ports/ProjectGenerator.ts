@@ -3,5 +3,9 @@ import type { ProjectAddon } from "../entities/ProjectAddon.js";
 import type { Template } from "../entities/Template.js";
 
 export interface ProjectGenerator {
-  generate(project: Project, template: Template, addons: readonly ProjectAddon[]): Promise<void>;
+  generate(
+    project: Project,
+    template: Template,
+    addons: readonly ProjectAddon[]
+  ): Promise<void>;
 }

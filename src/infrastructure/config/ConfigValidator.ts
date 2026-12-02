@@ -12,7 +12,9 @@ export class ConfigValidator {
   constructor() {
     this.ajv = new Ajv({ allErrors: true });
     try {
-      const schemaPath = fileURLToPath(new URL("../../../booster.schema.json", import.meta.url));
+      const schemaPath = fileURLToPath(
+        new URL("../../../booster.schema.json", import.meta.url)
+      );
       const schemaContent = fs.readFileSync(schemaPath, "utf-8");
       const schema = JSON.parse(schemaContent);
       this.validateFunction = this.ajv.compile(schema);
