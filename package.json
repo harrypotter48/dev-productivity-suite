@@ -1,6 +1,6 @@
 {
 	"name": "devbooster",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"description": "CLI para crear proyectos a partir de plantillas con configuraciones opcionales",
 	"main": "dist/main.js",
 	"type": "module",
