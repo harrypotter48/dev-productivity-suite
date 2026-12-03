@@ -15,6 +15,8 @@ export interface ConfigDocument {
 export interface MergedRule {
   raw: RawRule;
   layer: string;
+  /** 008: the layer that declared the effective `severity` (and its `reason`); `layer` is the last one that touched the rule. */
+  severityLayer: string;
   shadowedDirs: string[];
 }
 
@@ -27,6 +29,7 @@ export interface MergedScope {
 interface Entry {
   raw: RawRule;
   layer: string;
+  severityLayer: string;
   file: string;
 }
 
@@ -101,6 +104,11 @@ export function mergeLayers(docs: readonly ConfigDocument[]): {
         mine.set(raw.id, {
           raw: previous ? mergeRaw(previous.raw, raw) : raw,
           layer: layer.origin,
+          // 008: RF-9.H1, RF-9.E1 — the severity and its reason travel together, so does the layer that declared them.
+          severityLayer:
+            "severity" in raw || "reason" in raw || !previous
+              ? layer.origin
+              : previous.severityLayer,
           file,
         });
       }
@@ -115,6 +123,7 @@ export function mergeLayers(docs: readonly ConfigDocument[]): {
     rules: [...(own.get(doc.dir) ?? [])].map(([id, entry]) => ({
       raw: entry.raw,
       layer: entry.layer,
+      severityLayer: entry.severityLayer,
       shadowedDirs: sorted
         .filter(
           other =>

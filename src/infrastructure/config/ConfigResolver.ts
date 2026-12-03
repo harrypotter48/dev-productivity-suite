@@ -1,7 +1,9 @@
 // 006: RF-1.H1, RF-1.E1, RF-1.F1, RF-1.S1 (discovery), RF-7.H1, RF-7.E1 (no config), RF-8.H1, RF-8.F1, RF-8.S1 (extends), RF-9.H1, RF-9.F1, RF-9.S1 (presets are data inside the repo), RF-10.F1, RF-12.H1 (built-in presets), RF-13.F1, RF-13.S1 (version), INV-3.
 import fs from "node:fs";
 import path from "node:path";
+
 import yaml from "yaml";
+
 import {
   mergeLayers,
   type ConfigDocument,
@@ -18,6 +20,7 @@ import {
   satisfiesVersion,
 } from "../../domain/rules/version.js";
 import { BUILTIN_PRESETS } from "../presets/builtin.js";
+
 import { validateConfigDocument } from "./CheckConfigLoader.js";
 
 const CONFIG = ".devbooster/config.yaml";
@@ -132,6 +135,7 @@ export class ConfigResolver {
         rules: (result.config?.rules ?? []).map((rule, i) => ({
           rule,
           layer: scope.rules[i].layer,
+          severityLayer: scope.rules[i].severityLayer,
           shadowedDirs: scope.rules[i].shadowedDirs,
         })),
       });

@@ -1,6 +1,7 @@
 // 004: RF-1.H1, RF-1.E1 (packages), RF-2.H1, RF-2.E1 (undeclared internal imports), RF-3.H1 (package name), RF-4.H1 (excluded folders), RF-5.H1, RF-5.E1 (internal by name or prefix), RF-6.H1, RF-6.E1, RF-6.F1 (errors).
 import type { WorkspaceDepsRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import { ANALYZABLE } from "./analyzable.js";
 import type { RuleContext } from "./context.js";
 import { buildFinding } from "./finding.js";

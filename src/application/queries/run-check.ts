@@ -10,8 +10,8 @@ import {
   type Finding,
   type Notice,
 } from "../../domain/entities/Finding.js";
-import type { FileChange } from "../../domain/ports/RepositoryChanges.js";
 import type { PathMatcher } from "../../domain/ports/PathMatcher.js";
+import type { FileChange } from "../../domain/ports/RepositoryChanges.js";
 import type { RepositoryFiles } from "../../domain/ports/RepositoryFiles.js";
 import {
   createRuleContext,
@@ -19,6 +19,7 @@ import {
   type RuleContextPorts,
 } from "../../domain/rules/context.js";
 import { evaluateRule } from "../../domain/rules/index.js";
+
 import { applyAdoption } from "./adoption.js";
 import { isChanged, isIntroduced } from "./introduced.js";
 
@@ -183,8 +184,13 @@ export async function runChecks(
       }
       // RF-10.H1: a notice of an inherited rule says which layer it comes from.
       for (const n of adoption.notices) {
-        const labeled =
-          effective.layer === "raíz" ? n : { ...n, layer: effective.layer };
+        // 008: RF-9.H1, RF-9.E1 — a downgrade notice names the layer that declared the downgrade.
+        const origin = ["downgrade", "expired", "ready-to-raise"].includes(
+          n.kind
+        )
+          ? (effective.severityLayer ?? effective.layer)
+          : effective.layer;
+        const labeled = origin === "raíz" ? n : { ...n, layer: origin };
         // A rule inherited and overridden is evaluated per scope: one notice per origin.
         const key = JSON.stringify(
           n.kind === "ignore" || n.kind === "ignore-unused"

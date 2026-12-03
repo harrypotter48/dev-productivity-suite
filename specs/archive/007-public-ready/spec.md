@@ -1,5 +1,5 @@
 # Spec 007 — DevBooster listo para ser público
-> Status: approved · Tier: story · DoD: normal · Owner repo: dev-productivity-suite · Affected repos: none
+> Status: done · Tier: story · DoD: normal · Owner repo: dev-productivity-suite · Affected repos: none
 > Origin: HU-7 — el repositorio ya es público: README que explica `check` y la instalación, CI de build y tests, y versión y tag automáticos a partir de commits semánticos.
 Artifacts: spec+plan+tasks
 

@@ -1,6 +1,7 @@
 // 004: RF-7.H1, RF-7.E1 (variables read but not declared), RF-8.H1 (what is ignored), RF-9.H1, RF-9.E1 (manifest rows).
 import type { EnvDeclaredRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import type { RuleContext } from "./context.js";
 import { ENV_NAME } from "./env/manifest.js";
 import { environmentSourceFiles, loadManifest } from "./env/shared.js";

@@ -2,6 +2,7 @@
 import type { ForbiddenCodeRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 import type { NamedFact } from "../ports/CodeAnalyzer.js";
+
 import { ANALYZABLE } from "./analyzable.js";
 import { nameMatches } from "./code-names.js";
 import type { RuleContext } from "./context.js";

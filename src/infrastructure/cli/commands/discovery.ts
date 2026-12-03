@@ -1,5 +1,6 @@
 // 006: RF-14.H1 (config), RF-16.H1 (explain), RF-18.H1 (test-rules) — commander wiring; each command returns its own exit code (INV-4).
 import type { Command } from "commander";
+
 import type { CheckCommandPorts, CheckIO } from "./check/check.js";
 import { executeConfig } from "./config/config.js";
 import { executeExplain } from "./explain/explain.js";

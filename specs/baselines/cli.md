@@ -23,7 +23,7 @@ Adaptado a un CLI: una fila por comando, no por campo.
 Cableado de dependencias: `FileSystemTemplateRepository`, `FileSystemAddonRepository`, `FileSystemProjectGenerator` y `ConfigValidator` se crean en `main.ts:23-29` y entran por `ProjectCreationPorts`; el CLI no importa infraestructura de fs desde el dominio.
 
 ## Known mismatches
-- **Registro duplicado y parcial de `code` y `git`**: commander los declara (`DevBoosterCLI.ts:23-28`) solo para que aparezcan en `--help`, pero `main` los intercepta antes (`main.ts:14-15`). Las `action(() => runContext([]))` y `action(() => runCompact([]))` descartan los argumentos y hoy son inalcanzables desde `main`; si alguien las alcanzara, ejecutarían el helper sin argumentos y fallarían con uso (exit 2).
+- **Registro de `code` y `git` solo para `--help`** (008, HW-01 resuelto): commander los declara (`DevBoosterCLI.ts`) sin `action` y `main` los intercepta antes (`main.ts:14-15`); ya no hay acciones muertas.
 - **Intercepción posicional frágil**: `main` compara `group`/`action` en las posiciones 0 y 1 (`main.ts:8-15`). Con opciones globales delante (por ejemplo `devbooster --version code context …`) la intercepción no se activa y commander rechaza el comando.
 - **`--help` de `code context` / `git compact`** solo funciona como primer argumento tras la acción (`context.ts:4`, `compact.ts:4`); `devbooster code context find --help` lo pasa al script bash.
 - **Cancelar un prompt no aborta**: `prompts` devuelve `{}` al cancelar con Ctrl-C; solo plantilla y nombre lanzan error (`InteractiveConfigService.ts:22-24`, `:45`), el resto toma el valor por defecto como "no" (`:57`, ej. `cicdEnabled || false`), y la confirmación final devuelve `false` (`:224`), por lo que el flujo cancelado termina en "Operación cancelada" con exit 0.
@@ -35,7 +35,7 @@ Cableado de dependencias: `FileSystemTemplateRepository`, `FileSystemAddonReposi
 - **Rutas del README**: `README.md:92` usa `npx devbooster validate`, comando oculto (`project.ts:78`) que no sale en `--help`.
 
 ## Detected half-wired features
-- Propuesta (no escrita): `HW-01 · Acciones de commander para code context / git compact (cli)` — registradas pero inalcanzables, solo cumplen para `--help` (`DevBoosterCLI.ts:23-28` frente a `main.ts:14-15`). Decisión pendiente del dueño: eliminar las `action`, o quitar la intercepción de `main`.
+- `HW-01 · Acciones de commander para code context / git compact (cli)` — resuelto en 008 (2026-12-03): se quitaron las `action` inalcanzables; la declaración queda para `--help`.
 - Propuesta (no escrita): `HW-02 · Comandos ocultos init / list (cli)` — sin consumidor verificado (`project.ts:76-77`). Decisión pendiente del dueño: mantener como alias o retirar.
 
 ## Critical path?

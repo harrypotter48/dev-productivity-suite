@@ -1,6 +1,7 @@
 // 004: RF-12.H2, RF-12.E1, RF-12.E2, RF-12.F1 (delivery to Compose), RF-13.H1, RF-13.E1, RF-13.F1 (example), RF-14.H1, RF-14.E1 (service mapping).
 import type { EnvDeliveryRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import type { RuleContext } from "./context.js";
 import { exampleValues } from "./env/example.js";
 import { splitList } from "./env/manifest.js";

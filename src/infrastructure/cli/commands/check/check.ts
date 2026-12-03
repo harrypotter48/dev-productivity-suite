@@ -1,5 +1,4 @@
 // 001: RF-15.F1 (format), RF-16.H1 (stderr + exit 2), RF-12.E1, RF-13.H1 (output), RF-11.F1 (closed stdout), INV-4.
-import type { CheckSummary } from "../../../../domain/entities/Finding.js";
 import type { Command } from "commander";
 
 import {
@@ -11,13 +10,14 @@ import type {
   ConfigScope,
   ResolvedScopes,
 } from "../../../../domain/entities/CheckConfig.js";
-import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
+import type { CheckSummary } from "../../../../domain/entities/Finding.js";
 import type { CodeAnalyzer } from "../../../../domain/ports/CodeAnalyzer.js";
 import type { ComposeParser } from "../../../../domain/ports/ComposeParser.js";
-import type { RepositoryChanges } from "../../../../domain/ports/RepositoryChanges.js";
 import type { FileReader } from "../../../../domain/ports/FileReader.js";
 import type { ImportParser } from "../../../../domain/ports/ImportParser.js";
 import type { ModuleResolver } from "../../../../domain/ports/ModuleResolver.js";
+import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
+import type { RepositoryChanges } from "../../../../domain/ports/RepositoryChanges.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
 import type { LoadResult } from "../../../config/CheckConfigLoader.js";
 

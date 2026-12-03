@@ -1,5 +1,6 @@
 // 005: RF-10.E1, RF-13.H1, RF-14.E1, RF-14.F1 (changed files and added lines), RF-16.H1, RF-16.E1, RF-16.S1 (references), D4 (no HEAD), INV-1, INV-3.
 import { execFileSync } from "node:child_process";
+
 import type {
   FileChange,
   RepositoryChanges,
@@ -173,8 +174,11 @@ export class GitRepositoryChanges implements RepositoryChanges {
     // D7: if the two listings do not line up, every changed file counts as changed entirely (conservative).
     const aligned = blocks.length === entries.length;
     entries.forEach((entry, i) => {
-      // A deleted file has nothing to report (RF-14.F1).
-      if (entry.status === "D") return;
+      // 008: RF-10.H1, RF-10.E1 — a deleted file has no lines to report, but its folders were touched.
+      if (entry.status === "D") {
+        result.set(entry.path, { all: false, added: [], deleted: true });
+        return;
+      }
       const block = aligned ? blocks[i] : undefined;
       // A modified file whose patch has no hunk and is not binary changed only its mode: no line is touched.
       if (block && entry.status === "M" && !block.hunks && !block.binary)

@@ -1,5 +1,6 @@
 // 006: RF-18.H1, RF-18.E1, RF-18.F1 (cases of a rule), RF-18.S1 (virtual files only), INV-3.
 import type { ConfigScope } from "../../domain/entities/CheckConfig.js";
+
 import { runCheck, type CheckPorts } from "./run-check.js";
 
 export interface RuleTestOutcome {
@@ -8,6 +9,26 @@ export interface RuleTestOutcome {
   name: string;
   ok: boolean;
   diff?: string;
+}
+
+export interface OffRuleWithCases {
+  rule: string;
+  layer: string;
+  cases: number;
+}
+
+/** 008: RF-8.H1, RF-8.E1 — an `off` rule keeps its cases, but they do not run; say so instead of omitting them in silence. */
+export function offRulesWithCases(
+  scopes: readonly ConfigScope[]
+): OffRuleWithCases[] {
+  const found: OffRuleWithCases[] = [];
+  for (const scope of scopes) {
+    for (const { rule, layer } of scope.rules) {
+      const cases = rule.tests?.length ?? 0;
+      if (rule.off && cases > 0) found.push({ rule: rule.id, layer, cases });
+    }
+  }
+  return found;
 }
 
 export async function runRuleTests(

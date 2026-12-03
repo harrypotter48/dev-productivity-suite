@@ -1,6 +1,7 @@
 // 004: RF-15.H1, RF-15.E1, RF-15.F1 (example values that look like real secrets), RF-15.S1 (the value is never printed), INV-6.
 import type { EnvSecretsRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import type { RuleContext } from "./context.js";
 import { exampleValues } from "./env/example.js";
 import { splitList, type ManifestEntry } from "./env/manifest.js";

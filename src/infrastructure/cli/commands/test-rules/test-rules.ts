@@ -1,6 +1,10 @@
 // 006: RF-18.H1, RF-18.E1, RF-18.F1 (cases and exit codes), RF-18.S1 (only virtual files), INV-1, INV-3.
-import { runRuleTests } from "../../../../application/queries/test-rules.js";
+// 008: RF-8 (warning for off rules with cases).
 import type { CheckPorts } from "../../../../application/queries/run-check.js";
+import {
+  offRulesWithCases,
+  runRuleTests,
+} from "../../../../application/queries/test-rules.js";
 import type { ResolvedScopes } from "../../../../domain/entities/CheckConfig.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
 import { escapeControl, type CheckIO } from "../check/check.js";
@@ -35,6 +39,7 @@ export async function executeTestRules(
     const resolved = await ports.resolveConfig(root, cwd, options.config);
     if (!resolved.scopes) return fail(resolved.errors);
     const outcomes = await runRuleTests(resolved.scopes, ports.makeTestPorts);
+    const skipped = offRulesWithCases(resolved.scopes);
     const passed = outcomes.filter(o => o.ok).length;
     const failed = outcomes.length - passed;
     if (format === "json") {
@@ -49,6 +54,15 @@ export async function executeTestRules(
               ...(diff === undefined ? {} : { diff }),
             })),
             summary: { passed, failed },
+            // RF-8.H1 (json): notices only when there is a warning (RF-8.E1).
+            ...(skipped.length === 0
+              ? {}
+              : {
+                  notices: skipped.map(s => ({
+                    kind: "off-with-cases",
+                    ...s,
+                  })),
+                }),
           },
           null,
           2
@@ -60,6 +74,10 @@ export async function executeTestRules(
           ? `ok     ${o.rule} · ${o.name}`
           : `FALLA  ${o.rule} · ${o.name}: ${o.diff}`
       );
+      for (const s of skipped)
+        lines.push(
+          `aviso: la regla ${s.rule} está apagada (off) y tiene ${s.cases} caso(s); no se ejecutaron`
+        );
       lines.push("", `Casos: ${passed} correctos, ${failed} fallidos`);
       io.stdout(lines.map(escapeControl).join("\n") + "\n");
     }

@@ -1,6 +1,7 @@
 // 004: RF-10.H1, RF-10.E1, RF-10.F1 (mirror differs from the manifest), RF-10.S1 (never executed), RF-11.H1 (mirror is required).
 import type { EnvMirrorRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import type { RuleContext } from "./context.js";
 import { buildFinding } from "./finding.js";
 

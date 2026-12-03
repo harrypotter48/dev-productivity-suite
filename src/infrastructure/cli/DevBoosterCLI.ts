@@ -5,14 +5,12 @@ import { Command, CommanderError } from "commander";
 import type { ProjectCreationPorts } from "../../application/mutations/create-project.js";
 import type { ConfigValidator } from "../config/ConfigValidator.js";
 
-import { registerDiscoveryCommands } from "./commands/discovery.js";
 import {
   registerCheckCommand,
   type CheckCommandPorts,
 } from "./commands/check/check.js";
-import { runContext } from "./commands/code/context.js";
 import { registerCreateCommands } from "./commands/create/project.js";
-import { runCompact } from "./commands/git/compact.js";
+import { registerDiscoveryCommands } from "./commands/discovery.js";
 import type { InteractiveConfigService } from "./InteractiveConfigService.js";
 
 const { version } = createRequire(import.meta.url)("../../../package.json") as {
@@ -34,20 +32,19 @@ export async function runCLI(
   registerCreateCommands(program, ports, interactive, validator);
   registerCheckCommand(program, checkPorts);
   registerDiscoveryCommands(program, checkPorts);
+  // 008: RF-5 — declared only so they show in --help; `main` attends `code context` and `git compact` before commander (RF-6).
   program
     .command("code")
     .description("Buscar referencias en el código")
     .command("context")
     .description("Buscar referencias por archivo")
-    .usage("find <symbol> [path]")
-    .action(() => runContext([]));
+    .usage("find <symbol> [path]");
   program
     .command("git")
     .description("Consultar Git")
     .command("compact")
     .description("Resumir la salida de Git")
-    .usage("<log|diff|status> [args]")
-    .action(() => runCompact([]));
+    .usage("<log|diff|status> [args]");
   try {
     await program.parseAsync(argv, { from: "user" });
   } catch (error) {

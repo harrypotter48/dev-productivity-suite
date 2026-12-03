@@ -7,6 +7,8 @@ export interface EffectiveRuleView {
   /** `off` when the rule is disabled. */
   severity: string;
   layer: string;
+  /** 008: the layer that declared the downgrade, only when it differs from `layer`. */
+  severityLayer?: string;
   reason?: string;
   until?: string;
 }
@@ -33,7 +35,7 @@ export function effectiveRulesFor(
         : dir === scope.dir
           ? ""
           : dir.slice(scope.dir.length + 1);
-    for (const { rule, layer, shadowedDirs } of scope.rules) {
+    for (const { rule, layer, severityLayer, shadowedDirs } of scope.rules) {
       if (
         shadowedDirs.some(
           shadowed =>
@@ -46,6 +48,10 @@ export function effectiveRulesFor(
         type: rule.type,
         severity: rule.off ? "off" : rule.severity,
         layer,
+        // RF-9.H1, RF-9.E1: the layer of the downgrade, only when it differs.
+        ...(severityLayer !== undefined && severityLayer !== layer
+          ? { severityLayer }
+          : {}),
         ...(rule.reason === undefined ? {} : { reason: rule.reason }),
         ...(rule.until === undefined ? {} : { until: rule.until }),
       });

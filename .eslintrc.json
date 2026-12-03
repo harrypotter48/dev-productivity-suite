@@ -30,7 +30,6 @@
     "@typescript-eslint/explicit-function-return-type": "off",
     "@typescript-eslint/explicit-module-boundary-types": "off",
     "@typescript-eslint/no-explicit-any": "warn",
-    "@typescript-eslint/prefer-const": "error",
     "import/no-unresolved": "warn",
     "import/extensions": [
       "error",
@@ -38,8 +37,8 @@
       {
         "ts": "never",
         "tsx": "never",
-        "js": "never",
-        "jsx": "never"
+        "js": "always",
+        "jsx": "always"
       }
     ],
     "import/order": [

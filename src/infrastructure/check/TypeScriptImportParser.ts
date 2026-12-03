@@ -3,12 +3,13 @@ import type {
   ImportParser,
   ParseResult,
 } from "../../domain/ports/ImportParser.js";
-import { loadTypeScript } from "./typescript.js";
+
 import {
   collectImports,
   describeFailure,
   parseSource,
 } from "./typescript-source.js";
+import { loadTypeScript } from "./typescript.js";
 
 export class TypeScriptImportParser implements ImportParser {
   async parse(file: string, text: string): Promise<ParseResult> {

@@ -1,6 +1,7 @@
 // 002: RF-15.H1 (every type reports with its rule severity), RF-13.E1 (shared context).
 import type { Rule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import type { RuleContext } from "./context.js";
 import { evaluateEnvDeclared } from "./env-declared.js";
 import { evaluateEnvDelivery } from "./env-delivery.js";

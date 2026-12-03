@@ -5,13 +5,14 @@ import type {
   CodeFacts,
   ExportFact,
 } from "../../domain/ports/CodeAnalyzer.js";
-import { loadTypeScript } from "./typescript.js";
+
 import {
   collectImports,
   describeFailure,
   lineOf,
   parseSource,
 } from "./typescript-source.js";
+import { loadTypeScript } from "./typescript.js";
 
 type Node = import("typescript").Node;
 type TypeScript = typeof import("typescript");

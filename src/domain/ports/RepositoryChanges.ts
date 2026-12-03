@@ -3,6 +3,8 @@ export interface FileChange {
   all: boolean;
   /** Added or modified line ranges (1-based, inclusive). */
   added: Array<[number, number]>;
+  /** 008: the path was deleted since the base; it has no lines and no findings of its own, but it touches its folders. */
+  deleted?: boolean;
 }
 
 export interface RepositoryChanges {
