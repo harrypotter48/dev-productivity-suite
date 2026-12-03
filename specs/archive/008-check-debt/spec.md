@@ -1,5 +1,5 @@
 # Spec 008 — Deuda técnica de DevBooster y de `check`
-> Status: approved · Tier: story · DoD: normal · Owner repo: dev-productivity-suite · Affected repos: none
+> Status: done · Tier: story · DoD: normal · Owner repo: dev-productivity-suite · Affected repos: none
 > Origin: HU-8 — bloque B de la deuda diferida: ESLint roto, acciones de commander inalcanzables (HW-01), las tres decisiones menores de 006, la etiqueta de capa de `config` y los borrados en `check --base`.
 Artifacts: spec+plan+tasks
 

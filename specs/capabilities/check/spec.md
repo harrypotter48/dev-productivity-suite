@@ -238,3 +238,25 @@ Archivo: `specs/archive/006-check-presets/`. Límites conocidos: `extends` de un
 ## Non-functional requirements
 - NFR-1: `check` sobre un monorepo con 20 paquetes y 2 000 archivos TypeScript en total termina en menos de 10 s en la máquina de desarrollo del dueño [umbral propuesto; se mide con una prueba de humo].
 - NFR-2: Los errores de config indican el archivo y la ruta del campo (por ejemplo `packages/api/.devbooster/config.yaml: rules[1].type`).
+
+---
+
+# Deuda de `check` (cambio 008-check-debt)
+Archivo: `specs/archive/008-check-debt/`. Cierra cuatro deudas diferidas de 005 y 006; los RF siguientes se suman a los anteriores.
+
+## Invariants
+- INV-1: Sin archivos borrados, `check` produce la misma salida y el mismo código de salida que antes.
+- INV-5: Un archivo borrado nunca tiene hallazgos propios; solo afecta a los hallazgos de su carpeta.
+
+## Functional requirements (EARS)
+### Borrados en `--base` y `--changed` (H5)
+- RF-10: EL SISTEMA DEBERÁ incluir en el resultado del puerto de cambios las rutas borradas desde el ancestro común (un renombrado es el borrado de la ruta vieja y el cambio de la nueva), marcadas como borradas y sin líneas añadidas.
+- RF-11: CUANDO un archivo borrado estaba bajo una carpeta con un hallazgo de carpeta o de archivo, EL SISTEMA DEBERÁ considerar introducido ese hallazgo; si es `blocker`, bloquea.
+- RF-12: MIENTRAS un archivo está borrado, EL SISTEMA DEBERÁ no generar hallazgos propios para él ni marcarlo introducido por línea.
+- RF-13: CUANDO se usa `--changed`, EL SISTEMA DEBERÁ contar como cambiada una carpeta cuando se borró algún archivo bajo ella.
+### `test-rules` y `config` (H3, H4)
+- RF-8: CUANDO `test-rules` encuentra una regla `off` con `tests`, EL SISTEMA DEBERÁ imprimir un aviso con su id y el número de casos, indicando que no se ejecutaron (en `--format json`, un campo `notices` solo cuando hay avisos), sin cambiar el código de salida.
+- RF-9: CUANDO `config` muestra una regla heredada rebajada, EL SISTEMA DEBERÁ etiquetarla con la capa que declaró la rebaja (`severity` o `reason`), no con la capa que la pisó después; los avisos `downgrade`, `expired` y `ready-to-raise` usan la misma etiqueta.
+### Herramientas (H1, H2)
+- El lint (`yarn lint`) corre en el CI antes del build; `code context` y `git compact` se declaran en commander solo para `--help` y los atiende `main` (HW-01 resuelto).
+Límites conocidos: `devbooster --opción code context`, si llegara a commander sin pasar por `main`, termina con 0 en silencio (el CLI no tiene opciones globales).
