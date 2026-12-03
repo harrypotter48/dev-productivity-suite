@@ -9,7 +9,7 @@ export function isChanged(
   changes: ReadonlyMap<string, FileChange>
 ): boolean {
   const own = changes.get(finding.file);
-  // 008: RF-12 — a deleted path has no findings of its own; it only touches the folders above it.
+  // 008: RF-12.H1, RF-13.H1 — a deleted path has no findings of its own; it only touches the folders above it.
   if (own && !own.deleted) return true;
   if (!isFileLevel(finding)) return false;
   const prefix = `${finding.file}/`;
@@ -24,6 +24,7 @@ export function isIntroduced(
 ): boolean {
   if (isFileLevel(finding)) return isChanged(finding, changes);
   const change = changes.get(finding.file);
+  // RF-12.H1, RF-12.F1: a deleted path is not introduced by line.
   if (!change || change.deleted) return false;
   return (
     change.all ||

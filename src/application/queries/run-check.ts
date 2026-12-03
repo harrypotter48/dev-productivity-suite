@@ -184,7 +184,7 @@ export async function runChecks(
       }
       // RF-10.H1: a notice of an inherited rule says which layer it comes from.
       for (const n of adoption.notices) {
-        // 008: RF-9 — a downgrade notice names the layer that declared the downgrade.
+        // 008: RF-9.H1, RF-9.E1 — a downgrade notice names the layer that declared the downgrade.
         const origin = ["downgrade", "expired", "ready-to-raise"].includes(
           n.kind
         )

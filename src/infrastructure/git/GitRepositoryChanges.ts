@@ -174,7 +174,7 @@ export class GitRepositoryChanges implements RepositoryChanges {
     // D7: if the two listings do not line up, every changed file counts as changed entirely (conservative).
     const aligned = blocks.length === entries.length;
     entries.forEach((entry, i) => {
-      // 008: RF-10 — a deleted file has no lines to report, but its folders were touched.
+      // 008: RF-10.H1, RF-10.E1 — a deleted file has no lines to report, but its folders were touched.
       if (entry.status === "D") {
         result.set(entry.path, { all: false, added: [], deleted: true });
         return;

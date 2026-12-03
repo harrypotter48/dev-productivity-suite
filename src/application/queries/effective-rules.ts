@@ -48,6 +48,7 @@ export function effectiveRulesFor(
         type: rule.type,
         severity: rule.off ? "off" : rule.severity,
         layer,
+        // RF-9.H1, RF-9.E1: the layer of the downgrade, only when it differs.
         ...(severityLayer !== undefined && severityLayer !== layer
           ? { severityLayer }
           : {}),

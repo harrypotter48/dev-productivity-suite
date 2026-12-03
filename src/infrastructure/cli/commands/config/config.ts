@@ -75,6 +75,7 @@ export async function executeConfig(
           : rule.reason !== undefined
             ? ` (rebajada: ${rule.reason}${rule.until ? `, hasta ${rule.until}` : ""})`
             : "";
+      // RF-9.H1, RF-9.E1: a downgraded rule is labelled with the layer that declared the downgrade.
       lines.push(
         `  ${rule.id}  ${rule.type}  ${rule.severity}  ${rule.reason !== undefined ? (rule.severityLayer ?? rule.layer) : rule.layer}${note}`
       );

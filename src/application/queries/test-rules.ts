@@ -17,7 +17,7 @@ export interface OffRuleWithCases {
   cases: number;
 }
 
-/** 008: RF-8 — an `off` rule keeps its cases, but they do not run; say so instead of omitting them in silence. */
+/** 008: RF-8.H1, RF-8.E1 — an `off` rule keeps its cases, but they do not run; say so instead of omitting them in silence. */
 export function offRulesWithCases(
   scopes: readonly ConfigScope[]
 ): OffRuleWithCases[] {

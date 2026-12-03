@@ -54,6 +54,7 @@ export async function executeTestRules(
               ...(diff === undefined ? {} : { diff }),
             })),
             summary: { passed, failed },
+            // RF-8.H1 (json): notices only when there is a warning (RF-8.E1).
             ...(skipped.length === 0
               ? {}
               : {

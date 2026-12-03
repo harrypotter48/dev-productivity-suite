@@ -104,7 +104,7 @@ export function mergeLayers(docs: readonly ConfigDocument[]): {
         mine.set(raw.id, {
           raw: previous ? mergeRaw(previous.raw, raw) : raw,
           layer: layer.origin,
-          // 008: RF-9 — the severity and its reason travel together, so does the layer that declared them.
+          // 008: RF-9.H1, RF-9.E1 — the severity and its reason travel together, so does the layer that declared them.
           severityLayer:
             "severity" in raw || !previous
               ? layer.origin
