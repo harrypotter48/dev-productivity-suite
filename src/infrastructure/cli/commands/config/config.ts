@@ -75,7 +75,7 @@ export async function executeConfig(
             ? ` (rebajada: ${rule.reason}${rule.until ? `, hasta ${rule.until}` : ""})`
             : "";
       lines.push(
-        `  ${rule.id}  ${rule.type}  ${rule.severity}  ${rule.layer}${note}`
+        `  ${rule.id}  ${rule.type}  ${rule.severity}  ${rule.reason !== undefined ? (rule.severityLayer ?? rule.layer) : rule.layer}${note}`
       );
     }
     io.stdout(lines.map(escapeControl).join("\n") + "\n");

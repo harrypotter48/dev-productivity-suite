@@ -10,6 +10,26 @@ export interface RuleTestOutcome {
   diff?: string;
 }
 
+export interface OffRuleWithCases {
+  rule: string;
+  layer: string;
+  cases: number;
+}
+
+/** 008: RF-8 — an `off` rule keeps its cases, but they do not run; say so instead of omitting them in silence. */
+export function offRulesWithCases(
+  scopes: readonly ConfigScope[]
+): OffRuleWithCases[] {
+  const found: OffRuleWithCases[] = [];
+  for (const scope of scopes) {
+    for (const { rule, layer } of scope.rules) {
+      const cases = rule.tests?.length ?? 0;
+      if (rule.off && cases > 0) found.push({ rule: rule.id, layer, cases });
+    }
+  }
+  return found;
+}
+
 export async function runRuleTests(
   scopes: readonly ConfigScope[],
   makePorts: (files: Record<string, string>) => CheckPorts

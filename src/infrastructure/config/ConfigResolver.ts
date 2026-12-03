@@ -132,6 +132,7 @@ export class ConfigResolver {
         rules: (result.config?.rules ?? []).map((rule, i) => ({
           rule,
           layer: scope.rules[i].layer,
+          severityLayer: scope.rules[i].severityLayer,
           shadowedDirs: scope.rules[i].shadowedDirs,
         })),
       });

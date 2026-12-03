@@ -144,6 +144,8 @@ export interface EffectiveRule {
   rule: Rule;
   /** `raíz`, a package directory or `preset <name>`. */
   layer: string;
+  /** 008: the layer that declared the severity and reason; absent when it is `layer`. */
+  severityLayer?: string;
   /** Descendant directories (relative to the scope) where another layer redefines this rule's id. */
   shadowedDirs: string[];
 }

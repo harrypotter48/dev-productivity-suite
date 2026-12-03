@@ -183,8 +183,11 @@ export async function runChecks(
       }
       // RF-10.H1: a notice of an inherited rule says which layer it comes from.
       for (const n of adoption.notices) {
-        const labeled =
-          effective.layer === "raíz" ? n : { ...n, layer: effective.layer };
+        // 008: RF-9 — a downgrade notice names the layer that declared the downgrade.
+        const origin = ["downgrade", "expired", "ready-to-raise"].includes(n.kind)
+          ? (effective.severityLayer ?? effective.layer)
+          : effective.layer;
+        const labeled = origin === "raíz" ? n : { ...n, layer: origin };
         // A rule inherited and overridden is evaluated per scope: one notice per origin.
         const key = JSON.stringify(
           n.kind === "ignore" || n.kind === "ignore-unused"
