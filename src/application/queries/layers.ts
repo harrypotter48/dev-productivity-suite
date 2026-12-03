@@ -106,7 +106,7 @@ export function mergeLayers(docs: readonly ConfigDocument[]): {
           layer: layer.origin,
           // 008: RF-9.H1, RF-9.E1 — the severity and its reason travel together, so does the layer that declared them.
           severityLayer:
-            "severity" in raw || !previous
+            "severity" in raw || "reason" in raw || !previous
               ? layer.origin
               : previous.severityLayer,
           file,
