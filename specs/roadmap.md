@@ -17,6 +17,7 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 | HU-5 | Reglas integradas `workspace-deps` y la división de `env-manifest` (portadas de qagate, con paridad de tests) | Permite migrar esos plugins de Scan de qagate | check | L | HU-2 | done | 004-check-integrated-rules |
 | HU-6 | Reglas de código: `forbidden-code` y `required-code` | Cubre directivas, `export *`, `default`, llamadas y miembros prohibidos o exigidos | check | L | HU-2 | done | 003-check-code-rules |
 | HU-7 | DevBooster listo para ser público | README en inglés con `check` y la instalación, CI de build y tests, y versión y tag automáticos con release-please a partir de commits semánticos | release | M | HU-1 a HU-6 | done | 007-public-ready |
+| HU-8 | Deuda técnica de DevBooster y de `check` | ESLint arreglado y en el CI, acciones muertas de commander (HW-01), decisiones menores de 006, etiqueta de capa de `config` y borrados en `check --base` | fix | M | HU-7 | wip | 008-check-debt |
 
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).
