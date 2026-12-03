@@ -88,8 +88,9 @@ describe("007-public-ready", () => {
       expect(String(pkg.bugs?.url ?? "")).toContain("harrypotter48/dev-productivity-suite");
     });
 
-    it("RF-7.F1: la versión, el bin y los scripts no cambian", () => {
-      expect(pkg.version).toBe("1.1.0");
+    // AMEND-007-A: release-please sube la versión en cada release; el test ya no la fija.
+    it("RF-7.F1: la versión es semver y el bin y los scripts no cambian", () => {
+      expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
       expect(pkg.bin).toBe("./dist/main.js");
       expect(pkg.scripts.build).toBe("tsc");
       expect(pkg.scripts.test).toBe('NODE_OPTIONS="--experimental-vm-modules" jest');
