@@ -51,7 +51,7 @@ Capa de la rebaja (layers.ts)
 
 test-rules
   offRulesWithCases(scopes) -> [{ rule, layer, cases }] de las reglas off con tests.length > 0
-  el comando imprime tras los resultados:  aviso: la regla <id> está apagada (off) y tiene <n> caso(s); no se ejecutaron
+  el comando imprime antes del resumen y, en `--format json`, añade `notices` solo si hay avisos:  aviso: la regla <id> está apagada (off) y tiene <n> caso(s); no se ejecutaron
   el código de salida no mira estos avisos
 ```
 
@@ -70,7 +70,7 @@ test-rules
 - D7. `FileChange.deleted` opcional frente a un puerto nuevo o una segunda lista: un solo mapa, sin llamada extra a Git (NFR-2).
 - D8. Tests del CI y del lint en `src/__tests__/` (camino de tests congelados) y tests de B2 a B4 junto al código; `describe("008-check-debt")` en todos para el verificador de escenarios.
 - D9. RF-2.E1 y RF-2.F1 se prueban con la API de ESLint sobre texto en memoria con la ruta de un archivo real del proyecto (hace falta para `parserOptions.project`); no corre el lint del repo.
-- D10. Enmiendas esperadas: dos tests congelados de la 005 (`GitRepositoryChanges.test.ts:56` e `introduced.test.ts:45`, RF-14.F1) afirman que un borrado no está en el resultado; se enmendarán con `test(amend)` aprobado por ti (AMEND-008-A y AMEND-008-B). `layers.test` no debería necesitar enmienda por D5; si algún test congelado falla por otra causa, se enmienda solo con tu aprobación.
+- D10. Enmienda esperada: un solo test congelado de la 005 contradice el cambio, `GitRepositoryChanges.test.ts:56` (RF-14.F1: un borrado no está en el resultado); se enmendará con `test(amend)` aprobado por ti (AMEND-008-A). `introduced.test.ts:45` (RF-14.F1) pasa un mapa vacío y sigue valiendo. `layers.test` no debería necesitar enmienda por D5; si algún test congelado falla por otra causa, se enmienda solo con tu aprobación.
 
 ## Constitución
 `specs/constitution.md` (español; capas dominio, aplicación e infraestructura; el CLI no importa fs desde el dominio). `FileChange` y su puerto viven en dominio; el cálculo con Git, en infraestructura; `introduced.ts` y `test-rules.ts`, en aplicación. Los tests quedan bajo los caminos congelados. El handshake `supports` no cambia.

@@ -65,7 +65,7 @@ Desde HU-1 el `yarn lint` del repo falla por configuración (~180 errores), por 
 | ID | Type | Given | When | Then |
 |---|---|---|---|---|
 | RF-2.H1 | happy | un `src/` con imports `./x.js` | se corre ESLint | no hay errores de `import/extensions` |
-| RF-2.E1 | edge | un import sin sufijo de un archivo `.ts` | se corre ESLint | se reporta como error (el sufijo `.js` es obligatorio en ESM) |
+| RF-2.E1 | edge | un import con sufijo `.ts` de un archivo `.ts` | se corre ESLint | se reporta como error de `import/extensions` (en ESM se escribe `.js`; el import sin sufijo lo detecta `tsc` o el runtime, no ESLint) |
 | RF-2.F1 | failure | un import a un archivo inexistente | se corre ESLint | se reporta como `import/no-unresolved` |
 | RF-2.S | n/a — configuración de herramienta | | | |
 ### RF-3
@@ -168,7 +168,7 @@ Desde HU-1 el `yarn lint` del repo falla por configuración (~180 errores), por 
 5. ¿Qué cuenta como "introducido" con un archivo borrado? → El borrado cuenta como tocado: el puerto devuelve las rutas borradas y un hallazgo de carpeta o de archivo causado por un borrado es introducido; los borrados no tienen hallazgos propios (dueño, 2026-12-02). Esto contradice el test congelado RF-14.F1 de la 005 y pasa por un `test(amend)` aprobado.
 6. ¿Una historia o dos? → Una historia con cuatro bloques y una aceptación al final (dueño, 2026-12-02).
 7. Decisiones de 006 ya aprobadas (dueño, 2026-12-02): `extends` se resuelve desde el directorio del config (se aclara el texto, no el código), se mantiene el formato `archivo: regla id (capa).campo` y `test-rules` avisa de las reglas `off` con casos.
-8. Interpretaciones del agente a confirmar con la aprobación de la spec: (a) el aviso de `test-rules` va por la salida estándar junto al resumen y solo existe en texto, porque `test-rules` no tiene `--format json`; (b) "la capa que declaró la rebaja" es la capa de la que viene el par `severity`+`reason` efectivo, aunque otra capa haya pisado otros campos de la regla; (c) el lint no se aplica a los tests (`**/*.test.ts` siguen ignorados, como hoy); (d) borrar un archivo toca su carpeta y todas las ancestras con hallazgo de carpeta, igual que modificarlo (regla de carpeta de 005 RF-13); (e) los tests de esta historia viven junto a su código (`*.test.ts`, `describe("008-check-debt")`) y los del CI y del lint en `src/__tests__/check-debt-*.test.ts`, por el camino de tests congelados de la constitución.
+8. Interpretaciones del agente a confirmar con la aprobación de la spec: (a) el aviso de `test-rules` va por la salida estándar: en texto como una línea antes del resumen y en `--format json` como un campo `notices` que solo existe cuando hay avisos (corregido al leer el código: `test-rules` sí tiene `--format json`); (b) "la capa que declaró la rebaja" es la capa de la que viene el par `severity`+`reason` efectivo, aunque otra capa haya pisado otros campos de la regla; (c) el lint no se aplica a los tests (`**/*.test.ts` siguen ignorados, como hoy); (d) borrar un archivo toca su carpeta y todas las ancestras con hallazgo de carpeta, igual que modificarlo (regla de carpeta de 005 RF-13); (e) los tests de esta historia viven junto a su código (`*.test.ts`, `describe("008-check-debt")`) y los del CI y del lint en `src/__tests__/check-debt-*.test.ts`, por el camino de tests congelados de la constitución.
 
 ## Open questions
 - Ninguna.
