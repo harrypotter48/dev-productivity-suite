@@ -1,100 +1,131 @@
-# 🚀 DevBooster
+# DevBooster
 
-Una CLI moderna para crear proyectos a partir de plantillas con configuraciones opcionales, construida con arquitectura hexagonal y TypeScript.
+DevBooster is a command line tool for TypeScript and JavaScript repositories. Its main command, `devbooster check`, runs the mechanical rules of a repository (file names, folder structure, import boundaries, forbidden or required code, workspace dependencies and environment variables) from a single versioned YAML file, with no language model involved. It also generates new projects from templates and ships two small query commands used by coding agents.
 
-## 🎯 Propósito
+## What is DevBooster
 
-DevBooster te permite crear nuevos proyectos de forma rápida y consistente, con configuraciones predefinidas para CI/CD, linting, testing y despliegue. Ideal para equipos que quieren estandarizar el setup de proyectos.
+- **A rule checker.** `devbooster check` reads `.devbooster/config.yaml` and reports every violation with its rule, file and line. It is built to run in a terminal, in CI, in a pre-commit hook or inside an agent workflow, and it can limit itself to what a branch introduced.
+- **A project generator.** `devbooster create project` builds a React project from a template, with optional CI, linting and testing add-ons.
+- **Helpers for coding agents.** `devbooster code context` and `devbooster git compact` print short, filtered answers about code references and Git changes. [rigorkit](https://github.com/harrypotter48/rigorkit) uses them and detects them with `devbooster supports <helper>`.
 
-## ✨ Características
+The code follows a hexagonal layout: ports in `src/domain/ports`, use cases in `src/application`, and adapters (CLI, file system, Git, configuration) in `src/infrastructure`.
 
-- 🏗️ **Arquitectura Hexagonal**: Separación clara entre dominio, aplicación e infraestructura
-- 📦 **Plantillas Modulares**: Sistema de plantillas extensible y configurable
-- ⚙️ **Configuración Interactiva**: Preguntas paso a paso o archivos de configuración
-- 🔧 **Configuraciones Automáticas**: CI/CD, linting, testing y despliegue
-- 📋 **Validación de Esquemas**: Validación JSON/YAML con Ajv
-- 🎨 **Interfaz Moderna**: CLI con colores y emojis para mejor UX
+## Installation
 
-## 🏗️ Arquitectura
+### With rigorkit
 
-```
-dev-productivity-suite/
-├── src/
-│   ├── domain/                  # Modelos y puertos
-│   ├── application/             # Crear proyectos y listar plantillas
-│   ├── infrastructure/          # CLI, catálogo y sistema de archivos
-│   └── main.ts                   # Conecta los adaptadores
-├── templates/                    # react, react-vite, react-next
-├── addons/                       # eslint, prettier, github-actions
-├── lib/commands/                 # code-context y git-compact
-└── booster.schema.json
-```
-
-## 🚀 Instalación
+If you use rigorkit, it installs and updates DevBooster for you. It takes the latest compatible release of the accepted major version (1.1.0 or newer) from this repository and checks that it works before replacing the one you have:
 
 ```bash
-# Clonar el repositorio
-git clone <repository-url>
-cd devbooster
+rigorkit install --with-devbooster --pack core --agent claude --project .
+rigorkit update --with-devbooster
+```
 
-# Instalar dependencias
+A new major version is only announced by `rigorkit update`; install it on purpose with `rigorkit update --devbooster-version X.Y.Z`. DevBooster is built on your machine, so it needs Node.js, Git and Yarn.
+
+### From the source code
+
+```bash
+git clone https://github.com/harrypotter48/dev-productivity-suite.git
+cd dev-productivity-suite
 yarn install --immutable
-
-# Construir el proyecto
 yarn build
-
-# Instalar globalmente (opcional)
-npm link
+node dist/main.js --help
 ```
 
-## 📖 Uso
+Run `npm link` in that folder if you want the `devbooster` command in your PATH. The repository declares Yarn 4 in `package.json` (`packageManager`); enable it with `corepack enable`.
 
-### Modo Interactivo
+## devbooster check
 
-Elige un directorio nuevo para el proyecto.
+`devbooster check` finds the rules in `.devbooster/config.yaml`, applies them to the files tracked by Git and prints the findings.
+
+```yaml
+# .devbooster/config.yaml
+schema: 1
+rules:
+  - id: naming-hooks
+    type: file-naming
+    include: ["src/**/hooks/**"]
+    patterns: ["use*.hook.ts", "index.ts"]
+  - id: domain-pure
+    type: import-boundaries
+    from: ["src/domain/**"]
+    to: ["src/infrastructure/**"]
+```
+
+```text
+blocker naming-hooks src/hooks/bad.ts:1 El nombre bad.ts no cumple la regla naming-hooks.
+Summary: 1 blocker, 0 warn, 0 info
+```
+
+The default messages and hints of the built-in rules are currently written in Spanish; `message` and `hint` in a rule replace them.
+
+### Rule types
+
+| Type | What it checks |
+|---|---|
+| `file-naming` | Files under `include` must have a name that matches one of `patterns`. |
+| `folder-structure` | Folders that match `folders` must contain the files or folders in `require`. |
+| `import-boundaries` | Files in `from` cannot import anything that matches `to` (repository paths or packages). |
+| `forbidden-code` | Forbids calls, `new`, member accesses, directives or exports in the files of `include`. |
+| `required-code` | Requires a directive, exports with a format, imports or calls in the files of `include`. |
+| `workspace-deps` | Each package declares the internal workspace packages it imports. |
+| `env-declared`, `env-mirror`, `env-delivery`, `env-secrets` | Environment variables: declared in a manifest, mirrored, delivered to the service and free of real-looking secrets. |
+
+`devbooster list rules` prints the catalog and `devbooster explain <type>` shows the keys and an example of one type. Every rule accepts `id`, `severity`, `reason`, `until`, `ignore`, `message`, `hint`, `adr` and `tests`.
+
+### Severity and adoption
+
+A rule is a `blocker` by default. To adopt a rule in an existing repository, lower it to `warn`, `info` or `off` and say why; lowering a rule requires a `reason`, and `until` (a date) makes the downgrade expire. `ignore` hides the findings of a rule in some files, also with a `reason`. Only a `blocker` makes the command fail.
+
+```yaml
+  - id: naming-stores
+    type: file-naming
+    severity: warn
+    reason: first measurement, existing files not renamed yet
+    include: ["src/**/stores/**"]
+    patterns: ["*.store.ts", "index.ts"]
+```
+
+### Monorepos and presets
+
+Each package can have its own `.devbooster/config.yaml`. A config can inherit rules with `extends`, which accepts a built-in preset (`devbooster:react`, `devbooster:react-next`, `devbooster:react-vite`) or the path of a versioned YAML file inside the repository; a rule with the same `id` in a closer layer replaces the inherited one. `devbooster config [path]` shows the effective rules of a directory and the layer each one comes from.
+
+### Options and output
+
+| Option | Effect |
+|---|---|
+| `--config <path>` | Use this config file instead of the discovery. |
+| `--format json` | Print JSON (`schema`, `findings` with `rule`, `severity`, `file`, `line`, `message` and `introduced`, and a `summary`) instead of text. |
+| `--base <ref>` | Mark what was introduced since `<ref>`; only introduced findings block. |
+| `--changed` | Report only the findings of files changed since `HEAD`. |
+| `--package <dir>` | Evaluate only that directory and the layers that apply to it. |
+
+`devbooster test-rules` runs in memory the `tests` cases written in the rules, without touching the repository.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No blocker finding. |
+| 1 | At least one blocker finding. |
+| 2 | The check could not run: missing or invalid config, or not a Git repository. |
+
+## Project generator
 
 ```bash
-# Crear proyecto con preguntas interactivas
-npx devbooster create project my-project
+# Interactive
+devbooster create project my-project
 
-# O simplemente
-npx devbooster create project
-```
+# From a configuration file, without questions
+devbooster create project my-app --config booster.config.yaml --yes
 
-### Modo Configuración
-
-```bash
-# Crear proyecto desde archivo de configuración
-npx devbooster create project --config booster.config.yaml
-
-# O especificar plantilla
-npx devbooster create project my-project --template react-next
-```
-
-### Uso sin preguntas
-
-```sh
-devbooster create project mi-app --config booster.config.yaml --yes
-devbooster git compact diff HEAD
-devbooster code context find createOrder src
-```
-
-`-y` y `--yes` aceptan la confirmación y requieren un archivo de configuración. `create project` rechaza destinos que ya tengan archivos y enlaces simbólicos. Los comandos de consulta usan Bash y Git o ripgrep, según el comando.
-
-### Ayuda y compatibilidad
-
-```bash
-# Ayuda general y listado de plantillas
-devbooster --help
+# List the templates and validate a configuration file
 devbooster create project --list-templates
-
-# Validar archivo de configuración
-npx devbooster validate booster.config.yaml
+devbooster validate booster.config.yaml
 ```
 
-`init` y `list` siguen disponibles como alias. Rigorkit usa `supports` para detectar los comandos de consulta.
-
-## 📄 Ejemplo de Configuración
+`--yes` accepts the confirmation and requires a configuration file. The generator refuses a destination that is not empty.
 
 ```yaml
 # booster.config.yaml
@@ -105,135 +136,46 @@ sections:
   cicd:
     enabled: true
     provider: github-actions
-    deployOnPush: true
-
   linting:
     enabled: true
     tools: [eslint, prettier]
-
   testing:
     enabled: true
     framework: jest
-
   git:
     init: true
     firstCommitMessage: "Initial commit from DevBooster"
-
-  deploy:
-    enabled: true
-    platform: vercel
 ```
 
-## 📦 Plantillas Disponibles
-
-| Plantilla | Base |
+| Template | Base |
 |---|---|
-| `react` | React con módulos del navegador y sin bundler. Carga React desde esm.sh. |
-| `react-vite` | React con JSX y Vite. |
-| `react-next` | React, Next.js App Router, TypeScript y Tailwind. |
+| `react` | React with browser modules and no bundler. |
+| `react-vite` | React with JSX and Vite. |
+| `react-next` | React, Next.js App Router, TypeScript and Tailwind. |
 
-`basic-web` sigue funcionando como alias de `react-next`. Las bases y los
-complementos se resuelven desde el paquete, incluso si se ejecuta desde otro
-directorio.
+Add-ons (`eslint`, `prettier`, `github-actions`) are chosen by the linting and CI options. Each `addons/<id>/addon.json` lists the compatible templates, the files it adds and the entries it adds to `package.json`; conflicts are detected before anything is written.
 
-Los complementos se seleccionan por las opciones de linting y CI del archivo
-de configuración o del modo interactivo. Cada `addons/<id>/addon.json` indica
-las plantillas compatibles, los archivos que aporta y las entradas que añade a
-`package.json`. ESLint usa una variante para Next.js. Los conflictos con los
-archivos de la plantilla o entre complementos se detectan antes de escribir.
-
-## 🛠️ Tecnologías
-
-- **TypeScript**: Tipado estático y mejor DX
-- **Commander**: Framework CLI robusto
-- **Prompts**: Interfaz interactiva elegante
-- **Ajv**: Validación de esquemas JSON
-- **fs-extra**: Operaciones de archivos mejoradas
-- **Chalk**: Colores en la terminal
-
-## 🔧 Desarrollo
+## Development
 
 ```bash
-# Instalar dependencias
-npm install
-
-# Modo desarrollo (watch)
-npm run dev
-
-# Construir
-npm run build
-
-# Linting
-npm run lint
-
-# Tests
-npm test
+yarn install --immutable   # dependencies
+yarn build                 # compile TypeScript to dist/
+yarn test                  # Jest (ESM)
 ```
 
-## 📋 Scripts Disponibles
+The tests live next to the code (`*.test.ts`) and the specifications of each change live in `specs/`. The repository follows spec driven development; the project rules are in `specs/constitution.md`.
 
-- `npm run build`: Compila TypeScript a JavaScript
-- `npm run dev`: Modo desarrollo con watch
-- `npm run start`: Ejecuta el CLI compilado
-- `npm run lint`: Ejecuta ESLint
-- `npm test`: Ejecuta tests
+## Contributing
 
-## 🏗️ Estructura de Plantillas
+Open a pull request against `main`. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`. The type decides the next version, which a bot proposes:
 
-Cada plantilla debe seguir esta estructura:
+- `fix` bumps the patch version (1.1.0 to 1.1.1).
+- `feat` bumps the minor version (1.1.0 to 1.2.0).
+- A `!` after the type (`feat!:`) or a `BREAKING CHANGE:` footer bumps the major version.
+- `docs`, `test`, `chore` and `refactor` do not change the version.
 
-```
-templates/
-└── template-name/
-    ├── template.json          # Metadata de la plantilla
-    └── files/                 # Archivos del proyecto
-        ├── package.json
-        ├── README.md
-        └── ... (otros archivos)
-```
+After changes reach `main`, release-please keeps one open release pull request with the new version and the changelog. The maintainer merges it when a release is wanted, and merging it creates the tag `vX.Y.Z` and the GitHub release.
 
-### Ejemplo de `template.json`:
+## License
 
-```json
-{
-  "name": "template-name",
-  "description": "Descripción de la plantilla",
-  "tech": ["nextjs", "typescript", "tailwind"],
-  "defaultSections": {
-    "cicd": { "enabled": true, "provider": "github-actions" },
-    "linting": { "enabled": true, "tools": ["eslint", "prettier"] },
-    "testing": { "enabled": false },
-    "git": { "init": true },
-    "deploy": { "enabled": false }
-  }
-}
-```
-
-## 🤝 Contribución
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
-
-## 🗺️ Roadmap
-
-- [ ] Más plantillas (NestJS, React, Vue)
-- [ ] Sistema de plugins
-- [ ] Configuración de bases de datos
-- [ ] Integración con servicios cloud
-- [ ] Plantillas personalizadas por usuario
-- [ ] Sistema de actualizaciones automáticas
-
-## 📞 Soporte
-
-Si tienes preguntas o problemas, por favor abre un issue en GitHub.
-
----
-
-**DevBooster** - Acelera tu desarrollo con plantillas inteligentes 🚀
+MIT. See [LICENSE](LICENSE).
