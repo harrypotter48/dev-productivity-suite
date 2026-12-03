@@ -1,0 +1,26 @@
+# Keeps one release pull request open on main and, when it is merged, creates the tag vX.Y.Z and the
+# GitHub release (007-public-ready, RF-5 and RF-6). It uses the token GitHub gives to each run, no secret.
+# The action is pinned by commit SHA.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
