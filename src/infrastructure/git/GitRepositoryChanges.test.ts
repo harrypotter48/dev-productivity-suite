@@ -53,13 +53,14 @@ describe("005-check-adoption", () => {
       expect(entry?.all || entry?.added.some(([from, to]) => from === 1 && to === 4)).toBe(true);
     });
 
-    it("RF-14.F1 (git): a deleted file is not in the result", async () => {
+    // AMEND-008-A: 008 RF-10.H1 — a deleted file now appears marked as deleted, with no added lines (it still has no findings of its own).
+    it("RF-14.F1 (git): a deleted file is in the result only as deleted, with no added lines", async () => {
       write("a.ts", lines(2));
       write("gone.ts", lines(2));
       commit("one");
       fs.rmSync(path.join(dir, "gone.ts"));
       const map = await changes.changedSince(dir);
-      expect(map.has("gone.ts")).toBe(false);
+      expect(map.get("gone.ts")).toEqual({ all: false, added: [], deleted: true });
     });
 
     it("RF-16.E1 (git): --base HEAD only counts uncommitted changes", async () => {
