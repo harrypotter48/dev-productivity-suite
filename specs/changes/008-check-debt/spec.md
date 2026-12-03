@@ -172,3 +172,11 @@ Desde HU-1 el `yarn lint` del repo falla por configuración (~180 errores), por 
 
 ## Open questions
 - Ninguna.
+
+## Delivery evidence
+- Base `93a78c6` (cierre de 007); test(red) `75aeace` (49 tests: 20 en rojo, 25 guardas, 4 `it.todo` de RF-3); frontera en freeze.md. Una enmienda aprobada, AMEND-008-A (`29c06cc`): el test RF-14.F1 de la 005 en `GitRepositoryChanges.test.ts` ahora espera el borrado marcado. `check-frozen-tests --base 93a78c6 --red 75aeace`: PASS (1 enmienda citada).
+- Implementación: B2 `830f90d` (sin `action` muertas; HW-01 resuelto en el baseline), B3 `8383da7` (aviso de `test-rules`, `severityLayer`) y `11319b6` (texto de la capability), B4 `9dd055b` (`FileChange.deleted`, `introduced.ts`), B1 `4e5e2e2` (config de ESLint y paso de lint en el CI) con la dependencia `cc43eb6` y el formato `3cfedd1` (solo orden de imports y corte de líneas, revisado ignorando espacios). Comentarios de trazabilidad `docs(008)` y la corrección de la revisión `89a4ef0`.
+- Verificación: `check-branch-trace --base 93a78c6` PASS; `check-scenarios --strict` 52 escenarios. El dueño corrió `yarn add -D eslint-import-resolver-typescript@^3`, `yarn lint`, `yarn lint:fix`, y `yarn build` y `yarn test` completos: todo en verde con 4 `it.todo` (2026-12-03).
+- Demo manual (2026-12-03, repo Git temporal, `dist` reconstruido): `git rm src/features/a/index.ts` y `check --base main` → hallazgo "falta index.ts" introducido, exit 1; sin borrado → 0 hallazgos y exit 0; `check --changed` reporta la carpeta. `test-rules` con una regla `off` con un caso imprime el aviso y sale 0; en JSON añade `notices`. `--help` lista `code` y `git`; `git compact --help` y `code context` sin argumentos (exit 2) como antes.
+- Revisión independiente (2026-12-03, solo lectura sobre 93a78c6..HEAD): sin hallazgos altos ni medios. Corregido (bajo): un paquete que solo reemplaza el `reason` de una rebaja heredada ahora es la capa de la rebaja; sin test propio porque exigiría un `test(amend)` (AMEND-008-B, no pedido). Aceptado sin cambio (bajo): `devbooster --opción code context`, si llegara a commander sin pasar por `main`, sale 0 en silencio en vez de 2; el CLI no tiene opciones globales y esa ruta hoy es "opción desconocida".
+- Pendiente: el primer CI en el PR con `yarn lint` y el primer PR de release (los commits `fix:` de B3 y B4 lo disparan, 1.1.1).
