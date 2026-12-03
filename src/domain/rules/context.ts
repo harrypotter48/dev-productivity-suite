@@ -1,12 +1,13 @@
 // 002: RF-13.H1, RF-13.E1, RF-13.F1 (one parse-error per file, unreadable files included), INV-5.
 import type { Finding } from "../entities/Finding.js";
 import type { AnalysisResult, CodeAnalyzer } from "../ports/CodeAnalyzer.js";
-import { markFileLevel } from "./finding.js";
 import type { ComposeParser, ComposeService } from "../ports/ComposeParser.js";
 import type { FileReader } from "../ports/FileReader.js";
 import type { ImportParser, ParseResult } from "../ports/ImportParser.js";
 import type { ModuleResolver } from "../ports/ModuleResolver.js";
 import type { PathMatcher } from "../ports/PathMatcher.js";
+
+import { markFileLevel } from "./finding.js";
 
 export interface RuleContextPorts {
   matcher: PathMatcher;

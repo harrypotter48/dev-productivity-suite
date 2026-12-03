@@ -1,5 +1,6 @@
 // 004: RF-12.E1 (map, merge, list and flow forms), RF-12.E2 (env_file forms), RF-14.F1, RF-14.S1 (malformed Compose never leaks its text), INV-6.
 import yaml from "yaml";
+
 import type {
   ComposeParser,
   ComposeService,

@@ -1,5 +1,6 @@
 // 006: RF-18.H1, RF-18.E1, RF-18.F1 (cases of a rule), RF-18.S1 (virtual files only), INV-3.
 import type { ConfigScope } from "../../domain/entities/CheckConfig.js";
+
 import { runCheck, type CheckPorts } from "./run-check.js";
 
 export interface RuleTestOutcome {

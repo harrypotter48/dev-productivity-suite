@@ -5,12 +5,12 @@ import { Command, CommanderError } from "commander";
 import type { ProjectCreationPorts } from "../../application/mutations/create-project.js";
 import type { ConfigValidator } from "../config/ConfigValidator.js";
 
-import { registerDiscoveryCommands } from "./commands/discovery.js";
 import {
   registerCheckCommand,
   type CheckCommandPorts,
 } from "./commands/check/check.js";
 import { registerCreateCommands } from "./commands/create/project.js";
+import { registerDiscoveryCommands } from "./commands/discovery.js";
 import type { InteractiveConfigService } from "./InteractiveConfigService.js";
 
 const { version } = createRequire(import.meta.url)("../../../package.json") as {

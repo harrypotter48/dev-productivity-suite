@@ -1,6 +1,7 @@
 // 003: RF-9.H1, RF-9.F1 (directive), RF-10.H1, RF-10.E1 (export convention), RF-11.H1, RF-11.F1 (import), RF-12.H1, RF-12.E1 (call), RF-13.E1 (every requirement), RF-14.H1.
 import type { RequiredCodeRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
+
 import { ANALYZABLE } from "./analyzable.js";
 import { exportMatches, nameMatches, wildcard } from "./code-names.js";
 import type { RuleContext } from "./context.js";

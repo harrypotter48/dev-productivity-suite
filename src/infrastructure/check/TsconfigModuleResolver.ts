@@ -1,10 +1,12 @@
 // 002: RF-9.H1 (relative), RF-9.E1 (aliases through paths), RF-9.F1 (unresolved = package), RF-9.S1 (never outside the repo), D1 (extends), INV-5 (an unreadable tsconfig is an error, never silent).
 import path from "node:path";
+
 import type { FileReader } from "../../domain/ports/FileReader.js";
 import type {
   ModuleResolver,
   Resolution,
 } from "../../domain/ports/ModuleResolver.js";
+
 import { loadTypeScript } from "./typescript.js";
 
 const EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"];

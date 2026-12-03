@@ -1,10 +1,10 @@
 // 006: RF-18.H1, RF-18.E1, RF-18.F1 (cases and exit codes), RF-18.S1 (only virtual files), INV-1, INV-3.
 // 008: RF-8 (warning for off rules with cases).
+import type { CheckPorts } from "../../../../application/queries/run-check.js";
 import {
   offRulesWithCases,
   runRuleTests,
 } from "../../../../application/queries/test-rules.js";
-import type { CheckPorts } from "../../../../application/queries/run-check.js";
 import type { ResolvedScopes } from "../../../../domain/entities/CheckConfig.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
 import { escapeControl, type CheckIO } from "../check/check.js";

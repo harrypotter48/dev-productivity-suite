@@ -2,6 +2,7 @@
 import type { EnvConfig } from "../../entities/CheckConfig.js";
 import { ANALYZABLE } from "../analyzable.js";
 import type { RuleContext } from "../context.js";
+
 import { parseManifest } from "./manifest.js";
 
 export async function loadManifest(rule: EnvConfig, ctx: RuleContext) {

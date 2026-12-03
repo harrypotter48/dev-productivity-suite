@@ -1,5 +1,6 @@
 // 006: RF-14.H1, RF-14.E1 (effective rules with their layer), RF-14.F1, RF-14.S1 (a directory inside the repository), INV-1.
 import path from "node:path";
+
 import { effectiveRulesFor } from "../../../../application/queries/effective-rules.js";
 import type { ResolvedScopes } from "../../../../domain/entities/CheckConfig.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";

@@ -2,6 +2,7 @@
 import type { FileNamingRule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 import type { PathMatcher } from "../ports/PathMatcher.js";
+
 import { buildFinding } from "./finding.js";
 
 export function evaluateFileNaming(
