@@ -153,6 +153,7 @@ export function createRuleContext(
     compose,
     hasDirectory: dir => files.some(file => file.startsWith(`${dir}/`)),
     show,
+    // 009: RF-5.H1 — the runner and the scope directory reach the rule.
     synth: ports.synth,
     scopeDir: ports.scopeDir ?? "",
     parseErrorFindings: () =>

@@ -1,4 +1,4 @@
-// 009-cdk-template: RF-5, RF-6 — synthesizes the app and turns every failure into a blocking finding, never a pass (INV-4).
+// 009-cdk-template: RF-5.H1, RF-5.E1, RF-6.H1, RF-6.E1, RF-6.F1, INV-4 — synthesizes the app and turns every failure into a blocking finding, never a pass (INV-4).
 import type { CdkTemplateRule } from "../../entities/CheckConfig.js";
 import type { Finding } from "../../entities/Finding.js";
 import type { RuleContext } from "../context.js";

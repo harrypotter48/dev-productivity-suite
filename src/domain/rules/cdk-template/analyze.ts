@@ -1,4 +1,4 @@
-// 009-cdk-template: RF-8..RF-12 — pure analysis of synthesized templates; no commands, no files.
+// 009-cdk-template: RF-8.H1, RF-8.E1, RF-8.E3, RF-9.H1, RF-9.E1, RF-9.E2, RF-10.H1, RF-11.H1, RF-11.E2, RF-12.H1, RF-12.E2, INV-3 — pure analysis of synthesized templates; no commands, no files.
 import type { CdkTemplateRule } from "../../entities/CheckConfig.js";
 import type { Finding, Severity } from "../../entities/Finding.js";
 import type { CfnResource, StackTemplate } from "../../ports/SynthRunner.js";

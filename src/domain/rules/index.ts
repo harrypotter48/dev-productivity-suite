@@ -42,7 +42,7 @@ export async function evaluateRule(
       return evaluateEnvDelivery(rule, ctx);
     case "env-secrets":
       return evaluateEnvSecrets(rule, ctx);
-    // 009: the first rule that runs a command (through a port).
+    // 009: RF-6.H1 — the first rule that runs a command (through a port).
     case "cdk-template":
       return evaluateCdkTemplate(rule, ctx);
   }
