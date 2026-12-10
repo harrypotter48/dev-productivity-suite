@@ -67,10 +67,10 @@ describe("006-check-presets", () => {
   });
 
   describe("list rules and explain", () => {
-    it("RF-15.H1: list rules prints the ten rule types with a description", () => {
+    it("RF-15.H1: list rules prints the eleven rule types with a description", () => {
       const t = io();
       expect(executeList(["rules"], t.io)).toBe(0);
-      expect(RULE_CATALOG).toHaveLength(10);
+      expect(RULE_CATALOG).toHaveLength(11);
       for (const entry of RULE_CATALOG) expect(t.out()).toContain(entry.type);
     });
 
@@ -78,7 +78,7 @@ describe("006-check-presets", () => {
       const t = io();
       executeList(["rules", "--format", "json"], t.io);
       const list = JSON.parse(t.out()) as Array<{ type: string; description: string }>;
-      expect(list).toHaveLength(10);
+      expect(list).toHaveLength(11);
       expect(list.every(e => typeof e.type === "string" && e.description.length > 0)).toBe(true);
     });
 
