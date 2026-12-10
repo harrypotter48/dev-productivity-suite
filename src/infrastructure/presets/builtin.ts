@@ -62,4 +62,17 @@ export const BUILTIN_PRESETS: Record<string, PresetDocument> = {
       ),
     ],
   },
+  // 009: RF-2.H1 — the CDK safety rule with the thresholds of the owner; it needs no test cases (the rule runs the synthesis).
+  cdk: {
+    schema: 1,
+    rules: [
+      {
+        id: "cdk-safety",
+        type: "cdk-template",
+        timeout: 180,
+        "stack-warn": 400,
+        "stack-block": 480,
+      },
+    ],
+  },
 };

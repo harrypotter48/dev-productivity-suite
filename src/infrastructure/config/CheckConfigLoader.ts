@@ -8,6 +8,7 @@ import picomatch from "picomatch";
 import yaml from "yaml";
 
 import type {
+  CdkAllowEntry,
   CheckConfig,
   EnvConfig,
   ForbidSpec,
@@ -334,6 +335,34 @@ function codeRuleErrors(
   return errors;
 }
 
+// 009: RF-3.F1 — an exception to the wildcard check always carries the reason it exists.
+function cdkRuleErrors(
+  record: Record<string, unknown>,
+  index: number
+): string[] {
+  if (record.type !== "cdk-template") return [];
+  const errors: string[] = [];
+  const id = typeof record.id === "string" ? record.id : String(index);
+  if (Array.isArray(record.allow)) {
+    record.allow.forEach((entry: unknown, at) => {
+      if (!isObject(entry)) return;
+      if (typeof entry.reason !== "string" || entry.reason.trim() === "") {
+        errors.push(
+          `rules[${index}].allow[${at}]: la regla ${id} exige un reason en la excepción de ${String(entry.action)}`
+        );
+      }
+    });
+  }
+  const warn = record["stack-warn"];
+  const block = record["stack-block"];
+  if (typeof warn === "number" && typeof block === "number" && warn > block) {
+    errors.push(
+      `rules[${index}].stack-warn: la regla ${id} no puede avisar (${warn}) después de bloquear (${block})`
+    );
+  }
+  return errors;
+}
+
 function semanticErrors(raw: unknown): string[] {
   const rules = (raw as { rules?: unknown } | null)?.rules;
   if (!Array.isArray(rules)) return [];
@@ -345,6 +374,7 @@ function semanticErrors(raw: unknown): string[] {
     errors.push(...codeRuleErrors(record, index));
     errors.push(...integratedRuleErrors(record, index));
     errors.push(...adoptionRuleErrors(record, index));
+    errors.push(...cdkRuleErrors(record, index));
     const { id } = record;
     // 005: RF-6.S1, RF-8.S1 — `parse-error` is produced by the tool itself and cannot be a rule id (it could then be ignored or downgraded).
     if (id === "parse-error")
@@ -590,6 +620,17 @@ export function validateConfigDocument(raw: unknown): LoadResult {
           ],
           excludeDirs:
             (rule.excludeDirs as string[] | undefined) ?? DEFAULT_EXCLUDES,
+        };
+      // 009: RF-1.H1 — the keys stack-warn and stack-block map to camelCase, with the defaults of the spec.
+      case "cdk-template":
+        return {
+          ...base,
+          type: "cdk-template" as const,
+          ...(rule.synth === undefined ? {} : { synth: rule.synth as string }),
+          timeout: (rule.timeout as number | undefined) ?? 180,
+          stackWarn: (rule["stack-warn"] as number | undefined) ?? 400,
+          stackBlock: (rule["stack-block"] as number | undefined) ?? 480,
+          allow: (rule.allow as CdkAllowEntry[] | undefined) ?? [],
         };
       case "env-declared":
       case "env-mirror":

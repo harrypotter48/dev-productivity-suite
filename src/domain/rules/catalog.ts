@@ -262,4 +262,35 @@ export const RULE_CATALOG: RuleTypeDoc[] = [
     keys: ENV_KEYS(false),
     example: ENV_EXAMPLE("env-secrets"),
   },
+  {
+    type: "cdk-template",
+    description:
+      "Sintetiza la app CDK del proyecto y revisa su template: comodines y administradores de IAM, y el tamaño de cada stack. Ejecuta el comando de síntesis del propio proyecto y no admite tests en memoria.",
+    defaultSeverity: "blocker",
+    keys: [
+      key(
+        "synth",
+        false,
+        "Comando de síntesis; por defecto `npx cdk synth --quiet` (se le añade --output a una carpeta temporal)."
+      ),
+      key("timeout", false, "Segundos máximos de la síntesis (180 por defecto)."),
+      key(
+        "stack-warn",
+        false,
+        "Recursos por stack desde los que avisa (400 por defecto)."
+      ),
+      key(
+        "stack-block",
+        false,
+        "Recursos por stack desde los que bloquea (480 por defecto)."
+      ),
+      key(
+        "allow",
+        false,
+        "Lista de { action, resource, reason } que exceptúa un permiso; el reason es obligatorio."
+      ),
+    ],
+    example:
+      '- id: cdk-safety\n  type: cdk-template\n  timeout: 180\n  stack-warn: 400\n  stack-block: 480\n  allow:\n    - action: "xray:PutTraceSegments"\n      resource: "*"\n      reason: X-Ray no admite recursos específicos',
+  },
 ];
