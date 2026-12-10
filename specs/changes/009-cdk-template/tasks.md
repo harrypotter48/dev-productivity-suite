@@ -1,12 +1,12 @@
 # Tasks — 009-cdk-template
 ## Resume state
-Stage: Build · Approvals: spec, plan, blocks and AMEND-009-A approved 2026-12-09.
-Authorized blocks: B1-B4 · Current block: none · Current task: T1 (red tests, waiting for the owner to start B1).
-Pending/blockers: none · Next step: red tests of B1, then owner approves the red hash.
+Stage: Verify · Approvals: spec, plan, blocks and AMEND-009-A approved 2026-12-09; implementation delegated to the agent ("sigue autonomo", 2026-12-09).
+Authorized blocks: B1-B4 · Current block: B4 · Current task: T11 (real run, owner).
+Pending/blockers: T11 real run in `apexedge-infra`, T13 full `yarn test`/`yarn lint`/`yarn build` (owner), T14 acceptance · Next step: owner runs T11 and T13, then accepts.
 Review stations: none yet · Approval decision: pending.
 References: specs/changes/009-cdk-template/spec.md, plan.md; base `main` at `cbd460d`, branch `feat/009-cdk-template`.
 Dependencies checked: `CheckConfig.ts`, `CheckConfigLoader.ts`, `check.schema.json`, `rules/index.ts`, `rules/context.ts`, `catalog.ts`, `presets/builtin.ts`, `run-check.ts`, `commands/check/check.ts`, `discovery.test.ts`.
-Freeze: see freeze.md (red commit, not created yet).
+Freeze: see freeze.md (red commit `8353b8f`).
 
 ## Functional blocks
 ### B1 — Template analysis (RF-7, RF-8, RF-9, RF-10, RF-11, RF-12)
@@ -16,9 +16,9 @@ Read: plan Modelo de datos and Contratos; `rules/finding.ts`; `rules/workspace-d
 Preserve: INV-3.
 Verify: tests of RF-7.H1, RF-8.*, RF-9.*, RF-10.H1, RF-11.*, RF-12.*.
 Reviewers: sdd-reviewer.
-- [ ] T1. Red tests in `src/domain/rules/cdk-template/cdk-template.test.ts`. (RF-7..RF-12) [test · dev-productivity-suite]
-- [ ] T2. `SynthRunner` port, `StackTemplate` and the `analyze` module. (RF-8..RF-12) [code · dev-productivity-suite]
-- [ ] T3. Owner: `yarn test src/domain/rules/cdk-template`; paste any error left. (RF-8..RF-12) [owner · dev-productivity-suite]
+- [x] T1. Red tests in `src/domain/rules/cdk-template/cdk-template.test.ts`. (RF-7..RF-12) [test · dev-productivity-suite]
+- [x] T2. `SynthRunner` port, `StackTemplate` and the `analyze` module. (RF-8..RF-12) [code · dev-productivity-suite]
+- [x] T3. `yarn test src/domain/rules/cdk-template` run by the agent under delegation: 18 pass. (RF-8..RF-12) [owner · dev-productivity-suite]
 
 ### B2 — Rule type, config, preset and catalog (RF-1, RF-2, RF-3, RF-4)
 Tasks: T4, T5, T6, T7 · Depends on: B1.
@@ -27,10 +27,10 @@ Read: plan Contratos; `CheckConfigLoader.ts` (workspace-deps case); `check.schem
 Preserve: INV-1, INV-2.
 Verify: tests of RF-1.*, RF-2.H1, RF-3.F1, RF-4.H1.
 Reviewers: sdd-reviewer.
-- [ ] T4. Red tests in `CheckConfigLoader.cdk.test.ts` and `cdk-discovery.test.ts`. (RF-1..RF-4) [test · dev-productivity-suite]
-- [ ] T5. Owner approves AMEND-009-A: `discovery.test.ts` expects 11 types; separate `test(amend)` commit citing it. (RF-4) [owner · dev-productivity-suite]
-- [ ] T6. Rule entity, loader case, schema block, preset and catalog entry. (RF-1..RF-4) [code · dev-productivity-suite]
-- [ ] T7. Owner: `yarn test src/infrastructure/config src/infrastructure/cli/commands/discovery`; paste any error left. (RF-1..RF-4) [owner · dev-productivity-suite]
+- [x] T4. Red tests in `CheckConfigLoader.cdk.test.ts` and `cdk-discovery.test.ts`. (RF-1..RF-4) [test · dev-productivity-suite]
+- [x] T5. Owner approves AMEND-009-A: `discovery.test.ts` expects 11 types; separate `test(amend)` commit citing it. (RF-4) [owner · dev-productivity-suite]
+- [x] T6. Rule entity, loader case, schema block, preset and catalog entry. (RF-1..RF-4) [code · dev-productivity-suite]
+- [x] T7. Config, preset and catalog tests run by the agent under delegation: 23 pass. (RF-1..RF-4) [owner · dev-productivity-suite]
 
 ### B3 — Synthesis and wiring (RF-5, RF-6, RF-7)
 Tasks: T8, T9, T10, T11 · Depends on: B1, B2.
@@ -39,9 +39,9 @@ Read: plan Contratos and Riesgos; `run-check.ts`; `commands/check/check.ts`; `vi
 Preserve: INV-4, INV-5, INV-6.
 Verify: tests of RF-5.*, RF-6.*.
 Reviewers: sdd-reviewer, security.
-- [ ] T8. Red tests in `ProcessSynthRunner.test.ts` (real script, failure, timeout, cleanup) and `run-check.cdk.test.ts` (fake runner, no `cdk.json`). (RF-5, RF-6) [test · dev-productivity-suite]
-- [ ] T9. `ProcessSynthRunner` and `evaluateCdkTemplate`, wired into `run-check.ts` and `check.ts`. (RF-5, RF-6) [code · dev-productivity-suite]
-- [ ] T10. Owner: `yarn test src/infrastructure/synth src/application/queries/run-check.cdk`; paste any error left. (RF-5, RF-6) [owner · dev-productivity-suite]
+- [x] T8. Red tests in `ProcessSynthRunner.test.ts` (real script, failure, timeout, cleanup) and `run-check.cdk.test.ts` (fake runner, no `cdk.json`). (RF-5, RF-6) [test · dev-productivity-suite]
+- [x] T9. `ProcessSynthRunner` and `evaluateCdkTemplate`, wired into `run-check.ts` and `check.ts`. (RF-5, RF-6) [code · dev-productivity-suite]
+- [x] T10. Synthesis and run-check tests run by the agent under delegation: 5 and 6 pass. (RF-5, RF-6) [owner · dev-productivity-suite]
 - [ ] T11. Owner: `yarn build` and a real run in `apexedge-infra` with `extends: devbooster:cdk`; paste the output. (RF-5, RF-6, RF-12) [owner · apexedge-infra]
 
 ### B4 — Documentation and acceptance (all RF)
@@ -51,6 +51,6 @@ Read: plan Decisiones técnicas; `README.md` rule table.
 Preserve: INV-1, INV-8.
 Verify: scoped suite per block, `check-scenarios --strict`, branch trace; owner runs the full `yarn test` and `yarn lint`.
 Reviewers: sdd-reviewer.
-- [ ] T12. README: rule row, preset and the warning that the project's synth command runs. (NFR) [docs · dev-productivity-suite]
+- [x] T12. README: rule row, preset and the warning that the project's synth command runs. (NFR) [docs · dev-productivity-suite]
 - [ ] T13. Owner: `yarn test` (full) and `yarn lint`; paste any error left. (all) [owner · dev-productivity-suite]
 - [ ] T14. Delivery evidence in the spec, then owner acceptance and archive. (all) [docs · dev-productivity-suite]
