@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.3.1...v1.3.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **010-run-test:** allow check configs without rules ([73d8da9](https://github.com/harrypotter48/dev-productivity-suite/commit/73d8da9aa60c336b73221de1d7723248e9284593))
+* lint issues ([47fb2b0](https://github.com/harrypotter48/dev-productivity-suite/commit/47fb2b0026cd5f87b38f912413dcd10d4ea142ee))
+
 ## [1.3.1](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.3.0...v1.3.1) (2026-12-20)
 
 
