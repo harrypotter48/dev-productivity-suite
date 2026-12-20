@@ -2,8 +2,8 @@
 import type { Rule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 
-import type { RuleContext } from "./context.js";
 import { evaluateCdkTemplate } from "./cdk-template/index.js";
+import type { RuleContext } from "./context.js";
 import { evaluateEnvDeclared } from "./env-declared.js";
 import { evaluateEnvDelivery } from "./env-delivery.js";
 import { evaluateEnvMirror } from "./env-mirror.js";

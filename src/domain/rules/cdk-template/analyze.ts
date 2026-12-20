@@ -23,7 +23,9 @@ interface Located {
   id: string;
 }
 
-function policyStatements(resource: CfnResource): Array<Record<string, unknown>> {
+function policyStatements(
+  resource: CfnResource
+): Array<Record<string, unknown>> {
   const props = resource.Properties ?? {};
   const documents: unknown[] = [];
   if (resource.Type === "AWS::IAM::Role") {
@@ -37,9 +39,7 @@ function policyStatements(resource: CfnResource): Array<Record<string, unknown>>
     documents.push(props.PolicyDocument);
   }
   return documents.flatMap(document =>
-    isObject(document)
-      ? asList(document.Statement).filter(isObject)
-      : []
+    isObject(document) ? asList(document.Statement).filter(isObject) : []
   );
 }
 

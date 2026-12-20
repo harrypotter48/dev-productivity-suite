@@ -9,12 +9,18 @@ let ajv: Ajv | undefined;
 export function projectSchema(fragment = ""): ValidateFunction {
   if (!ajv) {
     const schema = JSON.parse(
-      readFileSync(new URL("../../../check.schema.json", import.meta.url), "utf8")
+      readFileSync(
+        new URL("../../../check.schema.json", import.meta.url),
+        "utf8"
+      )
     );
     // The first item names the executable. The tuple intentionally permits more arguments.
     ajv = new Ajv({ allErrors: true, strictTuples: false }).addSchema(schema);
   }
   const validate = ajv.getSchema(`${schemaId}${fragment}`);
-  if (!validate) throw new Error(`Esquema de DevBooster no disponible: ${fragment || schemaId}`);
+  if (!validate)
+    throw new Error(
+      `Esquema de DevBooster no disponible: ${fragment || schemaId}`
+    );
   return validate;
 }

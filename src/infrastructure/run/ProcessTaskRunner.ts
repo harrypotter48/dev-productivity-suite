@@ -4,33 +4,59 @@ import { mkdtemp, open } from "node:fs/promises";
 import { constants, tmpdir } from "node:os";
 import path from "node:path";
 
-import type { RunTask, TaskResult, TaskRunner } from "../../domain/ports/TaskRunner.js";
+import type {
+  RunTask,
+  TaskResult,
+  TaskRunner,
+} from "../../domain/ports/TaskRunner.js";
 
 type Exit = Pick<TaskResult, "code" | "error">;
 
 // 010: RF-1.F1, INV-1, INV-2, INV-3. Invocación directa y captura íntegra en disco.
 function spawnFailure(error: NodeJS.ErrnoException): Exit {
-  const code = error.code === "ENOENT" ? 127 : error.code === "EACCES" || error.code === "EPERM" ? 126 : 1;
+  const code =
+    error.code === "ENOENT"
+      ? 127
+      : error.code === "EACCES" || error.code === "EPERM"
+        ? 126
+        : 1;
   return { code, error: error.message };
 }
 
-function runProcess(cwd: string, command: string, args: readonly string[], logFd: number): Promise<Exit> {
+function runProcess(
+  cwd: string,
+  command: string,
+  args: readonly string[],
+  logFd: number
+): Promise<Exit> {
   return new Promise(resolve => {
-    const child = spawn(command, args, { cwd, stdio: ["ignore", logFd, logFd] });
+    const child = spawn(command, args, {
+      cwd,
+      stdio: ["ignore", logFd, logFd],
+    });
     let failure: Exit | undefined;
     child.once("error", (error: NodeJS.ErrnoException) => {
       failure = spawnFailure(error);
     });
     child.once("close", (code, signal) => {
       if (failure) resolve(failure);
-      else if (signal) resolve({ code: 128 + constants.signals[signal], error: `señal ${signal}` });
+      else if (signal)
+        resolve({
+          code: 128 + constants.signals[signal],
+          error: `señal ${signal}`,
+        });
       else resolve({ code: code ?? 1 });
     });
   });
 }
 
 export class ProcessTaskRunner implements TaskRunner {
-  async execute(task: RunTask, cwd: string, command: string, args: readonly string[]): Promise<TaskResult> {
+  async execute(
+    task: RunTask,
+    cwd: string,
+    command: string,
+    args: readonly string[]
+  ): Promise<TaskResult> {
     const start = performance.now();
     const seconds = () => (performance.now() - start) / 1000;
     let logPath: string | undefined;

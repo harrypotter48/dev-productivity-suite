@@ -17,9 +17,9 @@ import type { FileReader } from "../../../../domain/ports/FileReader.js";
 import type { ImportParser } from "../../../../domain/ports/ImportParser.js";
 import type { ModuleResolver } from "../../../../domain/ports/ModuleResolver.js";
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
-import type { SynthRunner } from "../../../../domain/ports/SynthRunner.js";
 import type { RepositoryChanges } from "../../../../domain/ports/RepositoryChanges.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
+import type { SynthRunner } from "../../../../domain/ports/SynthRunner.js";
 import type { LoadResult } from "../../../config/CheckConfigLoader.js";
 
 export interface CheckOptions {

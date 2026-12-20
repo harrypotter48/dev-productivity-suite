@@ -273,7 +273,11 @@ export const RULE_CATALOG: RuleTypeDoc[] = [
         false,
         "Comando de síntesis; por defecto `npx cdk synth --quiet` (se le añade --output a una carpeta temporal)."
       ),
-      key("timeout", false, "Segundos máximos de la síntesis (180 por defecto)."),
+      key(
+        "timeout",
+        false,
+        "Segundos máximos de la síntesis (180 por defecto)."
+      ),
       key(
         "stack-warn",
         false,

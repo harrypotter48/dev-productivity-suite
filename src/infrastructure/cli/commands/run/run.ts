@@ -17,7 +17,9 @@ export function registerRunCommand(program: Command): void {
       // 011: RF-1.F2. Valida el nombre de tarea antes de cargar el YAML.
       const task = runTasks.find(name => name === requestedTask);
       if (!task) {
-        process.stderr.write(`Tarea desconocida: ${requestedTask}. Tareas válidas: ${runTasks.join(", ")}.\n`);
+        process.stderr.write(
+          `Tarea desconocida: ${requestedTask}. Tareas válidas: ${runTasks.join(", ")}.\n`
+        );
         process.exitCode = 2;
         return;
       }
@@ -26,11 +28,16 @@ export function registerRunCommand(program: Command): void {
       try {
         command = await loadRunCommand(cwd, task);
       } catch (error) {
-        process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        process.stderr.write(
+          `${error instanceof Error ? error.message : String(error)}\n`
+        );
         process.exitCode = 2;
         return;
       }
-      const result = await runTask(new ProcessTaskRunner(), task, cwd, [...command, ...args]);
+      const result = await runTask(new ProcessTaskRunner(), task, cwd, [
+        ...command,
+        ...args,
+      ]);
       process.exitCode = result.code;
       const stream = result.code === 0 ? process.stdout : process.stderr;
       stream.write(result.text);

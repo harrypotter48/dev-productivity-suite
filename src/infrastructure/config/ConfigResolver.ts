@@ -22,7 +22,10 @@ import {
 import { BUILTIN_PRESETS } from "../presets/builtin.js";
 
 import { validateConfigDocument } from "./CheckConfigLoader.js";
-import { projectConfigPath as CONFIG, validateRunDocument } from "./load-run-config.js";
+import {
+  projectConfigPath as CONFIG,
+  validateRunDocument,
+} from "./load-run-config.js";
 
 const MAX_EXTENDS_DEPTH = 5;
 const posix = path.posix;
