@@ -19,6 +19,7 @@ import type { ModuleResolver } from "../../../../domain/ports/ModuleResolver.js"
 import type { PathMatcher } from "../../../../domain/ports/PathMatcher.js";
 import type { RepositoryChanges } from "../../../../domain/ports/RepositoryChanges.js";
 import type { RepositoryFiles } from "../../../../domain/ports/RepositoryFiles.js";
+import type { SynthRunner } from "../../../../domain/ports/SynthRunner.js";
 import type { LoadResult } from "../../../config/CheckConfigLoader.js";
 
 export interface CheckOptions {
@@ -45,6 +46,8 @@ export interface CheckCommandPorts {
   analyzer?: CodeAnalyzer;
   compose?: ComposeParser;
   resolver?: ModuleResolver;
+  /** 009: runs the synthesis of the `cdk-template` rule. */
+  synth?: SynthRunner;
   changes?: RepositoryChanges;
   /** 005: today as YYYY-MM-DD; injectable for tests. */
   today?: () => string;

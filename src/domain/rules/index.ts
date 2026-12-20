@@ -2,6 +2,7 @@
 import type { Rule } from "../entities/CheckConfig.js";
 import type { Finding } from "../entities/Finding.js";
 
+import { evaluateCdkTemplate } from "./cdk-template/index.js";
 import type { RuleContext } from "./context.js";
 import { evaluateEnvDeclared } from "./env-declared.js";
 import { evaluateEnvDelivery } from "./env-delivery.js";
@@ -41,5 +42,8 @@ export async function evaluateRule(
       return evaluateEnvDelivery(rule, ctx);
     case "env-secrets":
       return evaluateEnvSecrets(rule, ctx);
+    // 009: RF-6.H1 — the first rule that runs a command (through a port).
+    case "cdk-template":
+      return evaluateCdkTemplate(rule, ctx);
   }
 }

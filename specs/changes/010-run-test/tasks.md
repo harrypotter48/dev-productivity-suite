@@ -1,0 +1,33 @@
+# Tareas — `devbooster run test`
+
+## Estado
+
+- Departamento: Verify. Especificación, plan y tareas aprobados por el owner. Implementación local y comprobaciones mecánicas completas para el alcance ejecutado.
+- Revisión independiente cerrada sin bloqueos tras una ronda de corrección. El owner aceptó la entrega y autorizó el commit verde.
+- Referencias: `spec.md`, `plan.md`, `specs/constitution.md` y `specs/baselines/cli.md`.
+- Base confirmada para la corrida roja: `d0d05d5ec85fc3b34eb5555cd4aab4ebabe91a06`.
+- Rojo aprobado: `88d52e4d94b30f60134fe34d9c5f5120d502597d`. Prueba congelada: `src/infrastructure/cli/commands/run/run.test.ts`, blob `220c3c450f6b01a367b1495f313473f8e6ecb13a`.
+- Evidencia: `yarn test src/infrastructure/cli/commands/run/run.test.ts --runInBand --no-watchman` dio exit 1 y 22 fallos de aserción. La CLI carece del comando y del handshake, y el lector directo rechaza la clave `run`. `--no-watchman` evitó el error de permisos al iniciar Watchman en el sandbox.
+
+## Bloque de entrega
+
+Hecho cuando `run test` ejecuta la declaración local, devuelve la salida y el código esperados, deja el log completo y se detecta por `supports run`.
+
+- [x] Preparar y ejecutar pruebas rojas acotadas para RF-1 a RF-4. El owner autorizó el commit de las pruebas observadas.
+- [x] Construir la carga y validación de configuración, el ejecutor con log y los extractores, y conectarlos a Commander y `supports`. El chequeo de congelación confirma que las pruebas aprobadas se preservaron.
+- [x] Ejecutar checks mecánicos aplicables y pruebas acotadas. Registrar resultados y checks pendientes antes de la revisión independiente combinada.
+- [x] Presentar evidencia y veredicto al owner. Aceptación de la entrega y autorización explícita del commit verde registradas.
+
+## Evidencia de verificación
+
+- `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/cli src/infrastructure/config src/application/queries --runInBand --no-watchman` dio exit 0, con 421 pruebas aprobadas en 31 suites. Incluye las 22 pruebas congeladas.
+- `env NODE_NO_WARNINGS=1 yarn test src/__tests__/check-debt-cli.test.ts --runInBand --no-watchman` dio exit 0, con seis pruebas aprobadas de compatibilidad de la CLI. `NODE_NO_WARNINGS=1` silencia la advertencia experimental de Jest que contaminaba la captura del stream en las pruebas.
+- `check-scenarios --strict`, `check-branch-trace`, `check-frozen-tests` y `git diff --check` dieron exit 0. El chequeo de escenarios encontró 16 filas y una comprobación manual. La versión instalada devolvió exit 1 sin salida para `supports run`. El fallback sigue siendo responsabilidad de Rigorkit.
+- Cobertura compartida: las pruebas recorren el cargador directo y el resolver con `run` y reglas en el mismo documento. Los comandos existentes `check`, `config` y `test-rules` tienen pruebas propias. El fixture compartido verifica la creación de logs distintos en ejecuciones sucesivas.
+- Pendientes: compilación e instalación del binario nuevo, lint y typecheck. Estos comandos requieren autorización explícita. La verificación de logs cubre ejecuciones sucesivas. La concurrencia y el fallback integrado de Rigorkit quedan sin verificar.
+
+## Revisión independiente y corrección
+
+- RF-2: el extractor ahora reconoce conteos de `pytest -q` sin separadores `=`. RF-3: los errores de inicio `go:` y los avisos de ESLint sobre configuración faltante se consideran diagnósticos.
+- Después de la corrección, `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/cli src/infrastructure/config src/application/queries src/__tests__/check-debt-cli.test.ts --runInBand --no-watchman` dio exit 0, con 427 pruebas aprobadas en 32 suites. Escenarios estrictos, trazabilidad, congelación y `git diff --check` dieron exit 0. Los formatos adicionales se comprobaron por inspección de los extractores, sin alterar las pruebas congeladas.
+- El revisor revalidó ambas correcciones. El commit verde contiene la implementación y la evidencia de verificación.

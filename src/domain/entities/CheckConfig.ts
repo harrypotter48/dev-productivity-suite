@@ -122,6 +122,24 @@ export interface EnvSecretsRule extends RuleBase, EnvConfig {
   type: "env-secrets";
 }
 
+/** 009: a permission that is allowed on purpose, with the reason it must carry. */
+export interface CdkAllowEntry {
+  action: string;
+  resource: string;
+  reason: string;
+}
+
+/** 009: RF-1 — checks the template that `cdk synth` produces for the project. */
+export interface CdkTemplateRule extends RuleBase {
+  type: "cdk-template";
+  synth?: string;
+  /** Seconds the synthesis may take. */
+  timeout: number;
+  stackWarn: number;
+  stackBlock: number;
+  allow: CdkAllowEntry[];
+}
+
 export type Rule =
   | FileNamingRule
   | FolderStructureRule
@@ -132,7 +150,8 @@ export type Rule =
   | EnvDeclaredRule
   | EnvMirrorRule
   | EnvDeliveryRule
-  | EnvSecretsRule;
+  | EnvSecretsRule
+  | CdkTemplateRule;
 
 export interface CheckConfig {
   schema: 1;

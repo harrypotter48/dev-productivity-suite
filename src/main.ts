@@ -65,6 +65,9 @@ async function main(args: string[]): Promise<void> {
   const { GitRepositoryChanges } = await import(
     "./infrastructure/git/GitRepositoryChanges.js"
   );
+  const { ProcessSynthRunner } = await import(
+    "./infrastructure/synth/ProcessSynthRunner.js"
+  );
   const { YamlComposeParser } = await import(
     "./infrastructure/check/YamlComposeParser.js"
   );
@@ -105,6 +108,7 @@ async function main(args: string[]): Promise<void> {
       parser: new TypeScriptImportParser(),
       analyzer: new TypeScriptCodeAnalyzer(),
       compose: new YamlComposeParser(),
+      synth: new ProcessSynthRunner(),
       changes: new GitRepositoryChanges(),
       resolver: new TsconfigModuleResolver(reader),
       loadConfig: loadCheckConfig,

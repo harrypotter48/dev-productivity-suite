@@ -10,6 +10,23 @@ DevBooster is a command line tool for TypeScript and JavaScript repositories. It
 
 The code follows a hexagonal layout: ports in `src/domain/ports`, use cases in `src/application`, and adapters (CLI, file system, Git, configuration) in `src/infrastructure`.
 
+## Run project tasks
+
+Declare the commands you want to run in `.devbooster/config.yaml`:
+
+```yaml
+schema: 1
+run:
+  test: [yarn, test]
+  build: [yarn, build]
+  lint: [yarn, lint]
+  typecheck: [yarn, tsc, --noEmit]
+```
+
+Run `devbooster run build`, `devbooster run lint`, or `devbooster run typecheck` from the project directory. Arguments after `--` are passed through, as in `devbooster run test -- src/example.test.ts`. An undeclared task exits with a configuration error.
+
+Success prints one line such as `ok build · 3.1s`. Successful test runs include a passed count when the runner reports one. Failure prints up to 40 unique diagnostics, the full log path, and the original exit code. Every execution saves stdout and stderr together in a separate temporary log. Agents can detect the command with `devbooster supports run`.
+
 ## Installation
 
 ### With rigorkit
@@ -71,8 +88,37 @@ The default messages and hints of the built-in rules are currently written in Sp
 | `required-code` | Requires a directive, exports with a format, imports or calls in the files of `include`. |
 | `workspace-deps` | Each package declares the internal workspace packages it imports. |
 | `env-declared`, `env-mirror`, `env-delivery`, `env-secrets` | Environment variables: declared in a manifest, mirrored, delivered to the service and free of real-looking secrets. |
+| `cdk-template` | Synthesizes the CDK app of the project and checks its CloudFormation templates: wildcard IAM actions and resources, administrator roles and stack size. |
 
 `devbooster list rules` prints the catalog and `devbooster explain <type>` shows the keys and an example of one type. Every rule accepts `id`, `severity`, `reason`, `until`, `ignore`, `message`, `hint`, `adr` and `tests`.
+
+### CDK safety (`cdk-template`)
+
+`cdk-template` runs `cdk synth` for you and reads the templates it produces, so the check always looks at the current code. **It executes the synth command that your own project declares**, in a temporary output folder; it needs no AWS credentials of its own and does not touch `cdk.out/`.
+
+```yaml
+# .devbooster/config.yaml
+schema: 1
+extends: devbooster:cdk
+```
+
+The preset declares the rule `cdk-safety`. To tune it, declare a rule with that `id`:
+
+```yaml
+rules:
+  - id: cdk-safety
+    type: cdk-template
+    synth: npx cdk synth --quiet   # default; `--output <temporary folder>` is appended
+    timeout: 180                   # seconds
+    stack-warn: 400                # resources per stack
+    stack-block: 480
+    allow:
+      - action: "xray:PutTraceSegments"
+        resource: "*"
+        reason: X-Ray does not accept specific resources
+```
+
+It blocks an allowed IAM action `*` or `service:*`, a resource `*`, the `AdministratorAccess` managed policy and a stack (nested stacks count on their own) with `stack-block` resources or more; it warns from `stack-warn`. Every `allow` entry needs a `reason`. A finding names the stack, the logical ID and the construct path. If the synthesis fails, runs out of time or the project has no `cdk.json`, the result is a blocker that says why, never a success. This version checks absolute facts only: widened permissions and removed resources are not compared with a previous state.
 
 ### Severity and adoption
 
@@ -89,7 +135,7 @@ A rule is a `blocker` by default. To adopt a rule in an existing repository, low
 
 ### Monorepos and presets
 
-Each package can have its own `.devbooster/config.yaml`. A config can inherit rules with `extends`, which accepts a built-in preset (`devbooster:react`, `devbooster:react-next`, `devbooster:react-vite`) or the path of a versioned YAML file inside the repository; a rule with the same `id` in a closer layer replaces the inherited one. `devbooster config [path]` shows the effective rules of a directory and the layer each one comes from.
+Each package can have its own `.devbooster/config.yaml`. A config can inherit rules with `extends`, which accepts a built-in preset (`devbooster:react`, `devbooster:react-next`, `devbooster:react-vite`, `devbooster:cdk`) or the path of a versioned YAML file inside the repository; a rule with the same `id` in a closer layer replaces the inherited one. `devbooster config [path]` shows the effective rules of a directory and the layer each one comes from.
 
 ### Options and output
 

@@ -22,8 +22,11 @@ import {
 import { BUILTIN_PRESETS } from "../presets/builtin.js";
 
 import { validateConfigDocument } from "./CheckConfigLoader.js";
+import {
+  projectConfigPath as CONFIG,
+  validateRunDocument,
+} from "./load-run-config.js";
 
-const CONFIG = ".devbooster/config.yaml";
 const MAX_EXTENDS_DEPTH = 5;
 const posix = path.posix;
 
@@ -203,11 +206,17 @@ export class ConfigResolver {
       return undefined;
     }
     const before = run.errors.length;
+    // 010: RF-1.H1. El archivo puede declarar tareas junto con las reglas.
     for (const key of Object.keys(raw)) {
-      if (!["schema", "version", "extends", "rules"].includes(key))
+      if (!["schema", "version", "extends", "rules", "run"].includes(key))
         run.errors.push(`${file}: ${key}: clave desconocida`);
     }
     if (raw.schema !== 1) run.errors.push(`${file}: schema: debe ser 1`);
+    // 010: INV-1. Valida el comando local sin llevarlo a las capas de reglas.
+    if (raw.run !== undefined) {
+      const problem = validateRunDocument({ schema: 1, run: raw.run });
+      if (problem) run.errors.push(`${file}: ${problem}`);
+    }
     if (raw.version !== undefined) {
       if (dir !== "")
         run.errors.push(

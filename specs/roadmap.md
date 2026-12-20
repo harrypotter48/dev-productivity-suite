@@ -18,6 +18,9 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 | HU-6 | Reglas de código: `forbidden-code` y `required-code` | Cubre directivas, `export *`, `default`, llamadas y miembros prohibidos o exigidos | check | L | HU-2 | done | 003-check-code-rules |
 | HU-7 | DevBooster listo para ser público | README en inglés con `check` y la instalación, CI de build y tests, y versión y tag automáticos con release-please a partir de commits semánticos | release | M | HU-1 a HU-6 | done | 007-public-ready |
 | HU-8 | Deuda técnica de DevBooster y de `check` | ESLint arreglado y en el CI, acciones muertas de commander (HW-01), decisiones menores de 006, etiqueta de capa de `config` y borrados en `check --base` | fix | M | HU-7 | done | 008-check-debt |
+| HU-9 | Regla `cdk-template` | Una regla de `check` que sintetiza la app CDK y bloquea comodines y administradores de IAM y stacks al borde del límite de recursos, con preset `devbooster:cdk` y sin estado anterior (fase 1) | check | M | HU-8 | proposed | 009-cdk-template |
+| HU-10 | Ejecutar `devbooster run test` | Dar a Rigorkit una salida breve de pruebas con el código real y el log completo | run | M | — | wip | 010-run-test |
+| HU-11 | Ejecutar `devbooster run build\|lint\|typecheck` | Dar a Rigorkit el mismo contrato para compilación, lint y tipos | run | M | HU-10 | next | 011-run-basic-tasks |
 
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).

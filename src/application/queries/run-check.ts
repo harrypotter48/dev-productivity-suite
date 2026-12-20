@@ -151,6 +151,7 @@ export async function runChecks(
               read: (r: string, f: string) => base.read(r, prefix(f)),
             },
             displayPath: prefix,
+            scopeDir: dir,
           };
     const ctx = createRuleContext(scoped, root, scopeFiles);
     for (const effective of scope.rules) {

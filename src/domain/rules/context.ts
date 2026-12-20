@@ -6,6 +6,7 @@ import type { FileReader } from "../ports/FileReader.js";
 import type { ImportParser, ParseResult } from "../ports/ImportParser.js";
 import type { ModuleResolver } from "../ports/ModuleResolver.js";
 import type { PathMatcher } from "../ports/PathMatcher.js";
+import type { SynthRunner } from "../ports/SynthRunner.js";
 
 import { markFileLevel } from "./finding.js";
 
@@ -18,6 +19,10 @@ export interface RuleContextPorts {
   compose?: ComposeParser;
   /** 006: how a file is named in messages (a scope prefixes its directory so errors show the path from the root). */
   displayPath?: (file: string) => string;
+  /** 009: synthesizes the CDK app for the `cdk-template` rule. */
+  synth?: SynthRunner;
+  /** 009: directory of the scope that owns the rules, relative to the root (empty at the root). */
+  scopeDir?: string;
 }
 
 export interface RuleContext {
@@ -38,6 +43,9 @@ export interface RuleContext {
   compose(file: string): Promise<Record<string, ComposeService>>;
   /** 004: true when Git lists at least one file under `dir`. */
   hasDirectory(dir: string): boolean;
+  /** 009: the runner of the synthesis and the directory of the scope. */
+  synth?: SynthRunner;
+  scopeDir: string;
   /** 006: RF-2.F1 — names a file with its path from the root, for messages. */
   show?(file: string): string;
   parseErrorFindings(): Finding[];
@@ -145,6 +153,9 @@ export function createRuleContext(
     compose,
     hasDirectory: dir => files.some(file => file.startsWith(`${dir}/`)),
     show,
+    // 009: RF-5.H1 — the runner and the scope directory reach the rule.
+    synth: ports.synth,
+    scopeDir: ports.scopeDir ?? "",
     parseErrorFindings: () =>
       [...failures].map(([file, reason]) =>
         markFileLevel({

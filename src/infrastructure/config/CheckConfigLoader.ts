@@ -1,13 +1,13 @@
 // 001: RF-2.H1, RF-2.F1, RF-3.F1 (config location), RF-4.E1, RF-4.F1, RF-4.S1, RF-7.F1, RF-8.F1, RF-9.E1, RF-9.F1, INV-1.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
+import type { ErrorObject } from "ajv";
 import picomatch from "picomatch";
 import yaml from "yaml";
 
 import type {
+  CdkAllowEntry,
   CheckConfig,
   EnvConfig,
   ForbidSpec,
@@ -19,24 +19,11 @@ import type {
 import type { Severity } from "../../domain/entities/Finding.js";
 import { CONVENTION_NAMES } from "../../domain/rules/code-names.js";
 
+import { projectSchema } from "./project-schema.js";
+
 export type LoadResult =
   | { config: CheckConfig; errors?: undefined }
   | { config?: undefined; errors: string[] };
-
-let validator: ValidateFunction | undefined;
-
-function schemaValidator(): ValidateFunction {
-  // No fallback schema: if the schema cannot be loaded the check must fail, never pass.
-  if (!validator) {
-    const schemaPath = fileURLToPath(
-      new URL("../../../check.schema.json", import.meta.url)
-    );
-    validator = new Ajv({ allErrors: true }).compile(
-      JSON.parse(fs.readFileSync(schemaPath, "utf8"))
-    );
-  }
-  return validator;
-}
 
 const toPath = (instancePath: string): string =>
   instancePath
@@ -334,6 +321,34 @@ function codeRuleErrors(
   return errors;
 }
 
+// 009: RF-3.F1 — an exception to the wildcard check always carries the reason it exists.
+function cdkRuleErrors(
+  record: Record<string, unknown>,
+  index: number
+): string[] {
+  if (record.type !== "cdk-template") return [];
+  const errors: string[] = [];
+  const id = typeof record.id === "string" ? record.id : String(index);
+  if (Array.isArray(record.allow)) {
+    record.allow.forEach((entry: unknown, at) => {
+      if (!isObject(entry)) return;
+      if (typeof entry.reason !== "string" || entry.reason.trim() === "") {
+        errors.push(
+          `rules[${index}].allow[${at}]: la regla ${id} exige un reason en la excepción de ${String(entry.action)}`
+        );
+      }
+    });
+  }
+  const warn = record["stack-warn"];
+  const block = record["stack-block"];
+  if (typeof warn === "number" && typeof block === "number" && warn > block) {
+    errors.push(
+      `rules[${index}].stack-warn: la regla ${id} no puede avisar (${warn}) después de bloquear (${block})`
+    );
+  }
+  return errors;
+}
+
 function semanticErrors(raw: unknown): string[] {
   const rules = (raw as { rules?: unknown } | null)?.rules;
   if (!Array.isArray(rules)) return [];
@@ -345,6 +360,7 @@ function semanticErrors(raw: unknown): string[] {
     errors.push(...codeRuleErrors(record, index));
     errors.push(...integratedRuleErrors(record, index));
     errors.push(...adoptionRuleErrors(record, index));
+    errors.push(...cdkRuleErrors(record, index));
     const { id } = record;
     // 005: RF-6.S1, RF-8.S1 — `parse-error` is produced by the tool itself and cannot be a rule id (it could then be ignored or downgraded).
     if (id === "parse-error")
@@ -521,7 +537,7 @@ export async function loadCheckConfig(
 /** 006: validates and normalizes an already-parsed document (used by the single-config loader and by the resolver). */
 export function validateConfigDocument(raw: unknown): LoadResult {
   // RF-14.E1: all schema errors are listed; the `if` wrapper error adds no information and is dropped.
-  const validate = schemaValidator();
+  const validate = projectSchema();
   const errors = [
     ...(validate(raw)
       ? []
@@ -590,6 +606,17 @@ export function validateConfigDocument(raw: unknown): LoadResult {
           ],
           excludeDirs:
             (rule.excludeDirs as string[] | undefined) ?? DEFAULT_EXCLUDES,
+        };
+      // 009: RF-1.H1 — the keys stack-warn and stack-block map to camelCase, with the defaults of the spec.
+      case "cdk-template":
+        return {
+          ...base,
+          type: "cdk-template" as const,
+          ...(rule.synth === undefined ? {} : { synth: rule.synth as string }),
+          timeout: (rule.timeout as number | undefined) ?? 180,
+          stackWarn: (rule["stack-warn"] as number | undefined) ?? 400,
+          stackBlock: (rule["stack-block"] as number | undefined) ?? 480,
+          allow: (rule.allow as CdkAllowEntry[] | undefined) ?? [],
         };
       case "env-declared":
       case "env-mirror":
