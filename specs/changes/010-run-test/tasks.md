@@ -37,3 +37,9 @@ Hecho cuando `run test` ejecuta la declaración local, devuelve la salida y el c
 - Departamento Verify. Base `e3c2074`, configuración Rigorkit `631c3a0709b5e8fb26ca19507f16fafcf861e9ad`. El owner autorizó corregir RF-3.H1 para incluir el nombre de cada fallo del reporter `spec` de Node.js.
 - La regresión nueva en `src/application/queries/run-task.test.ts` falló antes del ajuste y pasó después. `env NODE_NO_WARNINGS=1 yarn test src/application/queries/run-task.test.ts src/infrastructure/cli/commands/run --runInBand --no-watchman` mediante `test-summary`: exit 0, 37 pruebas en 3 suites.
 - Node.js 24 con un fallo real de aserción confirmó nombre único, aserción, exit 1 y referencia al log. Trazabilidad y diff pasan. Las suites congeladas previas siguen intactas. El owner autorizó registrar la corrección y la regresión juntas.
+
+## Seguimiento AMEND-CHECK-NO-RULES
+
+- Departamento Build. Enmienda y plan aprobados. Base comprobada `de656ab15e8c60df907548323cbf5d8280889a1d`, configuración Rigorkit `631c3a0709b5e8fb26ca19507f16fafcf861e9ad`. Pendiente de autorización del commit de pruebas.
+- Las expectativas del cargador y del resolver aceptan explícitamente `rules: []`. La suite `src/infrastructure/cli/commands/check/check.no-rules.test.ts` cubre ambos formatos, herencia, alcance por paquete y errores de configuración.
+- `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/cli/commands/check/check.no-rules.test.ts src/infrastructure/config/CheckConfigLoader.test.ts src/infrastructure/config/ConfigResolver.test.ts --runInBand --no-watchman` mediante `test-summary`: exit 1, 8 pruebas rojas y 43 verdes. La implementación actual exige reglas locales.

@@ -146,9 +146,11 @@ rules:
       expect(text).toContain("blocker, warn, info");
     });
 
-    it("D5: an empty rules list is a config error", async () => {
+    it("D5 / AMEND-CHECK-NO-RULES: an empty rules list is valid", async () => {
       write(".devbooster/config.yaml", "schema: 1\nrules: []\n");
-      expect((await loadCheckConfig(root, root)).errors?.length).toBeGreaterThan(0);
+      expect(await loadCheckConfig(root, root)).toEqual({
+        config: { schema: 1, rules: [] },
+      });
     });
   });
 });

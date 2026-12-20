@@ -45,6 +45,22 @@ Como dueño del proyecto quiero declarar el comando de pruebas en `.devbooster/c
 
 `build`, `lint`, `typecheck` y cambios en Rigorkit.
 
+## Enmiendas
+
+### AMEND-CHECK-NO-RULES
+
+> Departamento Build · Enmienda y plan aprobados por el owner · Configuración Rigorkit `631c3a0709b5e8fb26ca19507f16fafcf861e9ad`.
+
+Esta enmienda reemplaza la expectativa de error por lista vacía del escenario [006 RF-7.F1](../../archive/006-check-presets/spec.md#test-scenarios) y el caso D5 del cargador de 001.
+
+- Un archivo de proyecto válido con `schema: 1` puede omitir `rules` o declarar `rules: []`. Esto incluye configuraciones que solo declaran tareas en `run`.
+- Si el conjunto de ámbitos evaluados carece de reglas tras resolver los presets, `check` sale con código 0. La salida de texto indica `Sin reglas configuradas.` y el JSON conserva el formato de hallazgos vacíos y resumen en cero.
+- Si hay reglas heredadas o definidas en otro ámbito evaluado, se aplican normalmente. Un archivo ausente, un valor de `rules` que no sea lista y un preset inválido siguen siendo errores.
+
+**Plan.** Cambiar el esquema del documento de proyecto, normalizar listas omitidas en el cargador directo y en el resolver y conservar las restricciones del lector de presets. En la consulta de `check`, identificar si los ámbitos evaluados carecen de reglas y usar ese dato en la salida de texto.
+
+**Verificación.** Enmendar solo las dos expectativas congeladas que exigían error con `rules: []`, en un commit `test(amend)` autorizado aparte. Cubrir archivo de solo `run`, lista vacía, preset heredado, reglas de tipo inválido y salida de texto y JSON. Ejecutar las suites acotadas de configuración y `check`.
+
 ## Decisiones y pendientes
 
 - Confirmado por el owner: los comandos se declaran en `.devbooster/config.yaml`.
