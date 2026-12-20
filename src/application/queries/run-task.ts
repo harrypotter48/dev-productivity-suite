@@ -4,9 +4,11 @@ import type { RunTask, TaskRunner } from "../../domain/ports/TaskRunner.js";
 
 const maxDiagnostics = 40;
 const eslintDiagnostic = /^\d+:\d+\s+error\s/;
-// Jest/Vitest, pytest, Go, Cargo, tsc, ESLint and Vite/Rollup.
+// Jest/Vitest, Node.js, pytest, Go, Cargo, tsc, ESLint and Vite/Rollup.
 const runnerDiagnostics = [
   /^(?:FAIL\s|[●×✕✗]\s|❯\s[^()]+\([^)]*\bfailed\b|AssertionError\b|Cannot find (?:module|package)\b|Expected:|Received:)/,
+  // 010: RF-3.H1. Keep named Node.js failures and skip the section heading.
+  /^✖\s(?!failing tests:$)\S/,
   /^(?:FAILED\s|ERROR\s+at\s|E\s{2,}\S)/,
   /^(?:--- FAIL:|FAIL\s|panic:|go:\s|[^:]+\.go:\d+:\d+:)/,
   /^(?:test\s.*\s\.\.\. FAILED$|thread\s.*\bpanicked at\b|error\[E\d+\]:)/,

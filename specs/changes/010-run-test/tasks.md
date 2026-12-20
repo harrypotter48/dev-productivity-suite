@@ -31,3 +31,9 @@ Hecho cuando `run test` ejecuta la declaración local, devuelve la salida y el c
 - RF-2: el extractor ahora reconoce conteos de `pytest -q` sin separadores `=`. RF-3: los errores de inicio `go:` y los avisos de ESLint sobre configuración faltante se consideran diagnósticos.
 - Después de la corrección, `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/cli src/infrastructure/config src/application/queries src/__tests__/check-debt-cli.test.ts --runInBand --no-watchman` dio exit 0, con 427 pruebas aprobadas en 32 suites. Escenarios estrictos, trazabilidad, congelación y `git diff --check` dieron exit 0. Los formatos adicionales se comprobaron por inspección de los extractores, sin alterar las pruebas congeladas.
 - El revisor revalidó ambas correcciones. El commit verde contiene la implementación y la evidencia de verificación.
+
+## Seguimiento de node:test
+
+- Departamento Verify. Base `e3c2074`, configuración Rigorkit `631c3a0709b5e8fb26ca19507f16fafcf861e9ad`. El owner autorizó corregir RF-3.H1 para incluir el nombre de cada fallo del reporter `spec` de Node.js.
+- La regresión nueva en `src/application/queries/run-task.test.ts` falló antes del ajuste y pasó después. `env NODE_NO_WARNINGS=1 yarn test src/application/queries/run-task.test.ts src/infrastructure/cli/commands/run --runInBand --no-watchman` mediante `test-summary`: exit 0, 37 pruebas en 3 suites.
+- Node.js 24 con un fallo real de aserción confirmó nombre único, aserción, exit 1 y referencia al log. Trazabilidad y diff pasan. Las suites congeladas previas siguen intactas. El owner autorizó registrar la corrección y la regresión juntas.
