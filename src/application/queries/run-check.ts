@@ -30,6 +30,7 @@ export interface CheckPorts extends RuleContextPorts {
 
 export interface CheckResult {
   findings: Finding[];
+  hasRules: boolean;
   summary: CheckSummary;
   exitCode: 0 | 1;
   /** 005: downgrades, ignores and ready-to-raise rules; never counted and never change the exit. */
@@ -128,6 +129,7 @@ export async function runChecks(
   const notices: Notice[] = [];
   const noticeKeys = new Set<string>();
   const failureKeys = new Set<string>();
+  let hasRules = false;
 
   for (const scope of scopes) {
     if (packageDir !== undefined && !related(scope.dir, packageDir)) continue;
@@ -155,6 +157,7 @@ export async function runChecks(
           };
     const ctx = createRuleContext(scoped, root, scopeFiles);
     for (const effective of scope.rules) {
+      hasRules = true;
       // RF-4.H1: a root rule does not evaluate the directories where another layer replaces it.
       let view: RuleContext = ctx;
       if (effective.shadowedDirs.length > 0) {
@@ -248,6 +251,7 @@ export async function runChecks(
   if (!options.introduce) {
     return {
       findings: shown,
+      hasRules,
       summary,
       exitCode: summary.blocker > 0 ? 1 : 0,
       notices: finalNotices,
@@ -260,6 +264,7 @@ export async function runChecks(
     (finding.introduced ? introduced : preexisting)[finding.severity] += 1;
   return {
     findings: shown,
+    hasRules,
     summary,
     exitCode: introduced.blocker > 0 ? 1 : 0,
     notices: finalNotices,

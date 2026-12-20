@@ -481,7 +481,7 @@ export async function loadCheckConfig(
   } catch {
     return {
       errors: [
-        `No se encontró el config: ${target}. Créalo con \`schema: 1\` y una lista \`rules\`.`,
+        `No se encontró el config: ${target}. Créalo con \`schema: 1\`.`,
       ],
     };
   }
@@ -549,9 +549,11 @@ export function validateConfigDocument(raw: unknown): LoadResult {
   if (errors.length > 0) return { errors };
 
   // RF-15.E1: severity defaults to blocker; RF-1.H1, RF-2.H1, RF-3.H1: message, hint and adr pass through only when declared.
-  const rules: Rule[] = (
-    raw as { rules: Array<Record<string, unknown>> }
-  ).rules.map(rule => {
+  // AMEND-CHECK-NO-RULES (006 RF-7.F1): an omitted project list is empty.
+  const { rules: rawRules = [] } = raw as {
+    rules?: Array<Record<string, unknown>>;
+  };
+  const rules: Rule[] = rawRules.map(rule => {
     const base = {
       id: rule.id as string,
       // RF-5.H1 (loader), RF-17.H1: tests pass through only when declared.

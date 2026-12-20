@@ -40,6 +40,8 @@ Hecho cuando `run test` ejecuta la declaración local, devuelve la salida y el c
 
 ## Seguimiento AMEND-CHECK-NO-RULES
 
-- Departamento Build. Enmienda y plan aprobados. Base comprobada `de656ab15e8c60df907548323cbf5d8280889a1d`, configuración Rigorkit `631c3a0709b5e8fb26ca19507f16fafcf861e9ad`. Pendiente de autorización del commit de pruebas.
+- Departamento Verify. Enmienda y plan aprobados. Base comprobada `de656ab15e8c60df907548323cbf5d8280889a1d`, configuración Rigorkit `631c3a0709b5e8fb26ca19507f16fafcf861e9ad`. Commit de enmienda aprobado `23b915b8fffbc72f5f232ae688bfe8c4e50f938d`.
 - Las expectativas del cargador y del resolver aceptan explícitamente `rules: []`. La suite `src/infrastructure/cli/commands/check/check.no-rules.test.ts` cubre ambos formatos, herencia, alcance por paquete y errores de configuración.
 - `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/cli/commands/check/check.no-rules.test.ts src/infrastructure/config/CheckConfigLoader.test.ts src/infrastructure/config/ConfigResolver.test.ts --runInBand --no-watchman` mediante `test-summary`: exit 1, 8 pruebas rojas y 43 verdes. La implementación actual exige reglas locales.
+- `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/config src/infrastructure/cli src/application/queries src/__tests__/check-debt-cli.test.ts --runInBand --no-watchman` mediante `test-summary`: exit 0, 448 pruebas en 35 suites. Trazabilidad desde `de656ab` y `git diff --check` pasan. Los tres archivos de pruebas son idénticos a los de `23b915b`.
+- `check-frozen-tests --base fe1dede --red bdc988e` reconoce los tres archivos enmendados y falla con un hallazgo histórico: `de656ab` añadió `src/application/queries/run-task.test.ts` sin un commit `test(amend)` que cite la enmienda. El owner pidió registrar los cambios pendientes para limpiar el worktree. La revisión independiente sigue pendiente.

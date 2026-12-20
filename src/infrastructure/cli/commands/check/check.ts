@@ -110,6 +110,8 @@ function renderText(result: CheckResult): string {
   const split = result.introducedSummary
     ? ` (introducidos: ${fmt(result.introducedSummary.introduced)}; preexistentes: ${fmt(result.introducedSummary.preexisting)})`
     : "";
+  // AMEND-CHECK-NO-RULES (006 RF-7.F1): report an empty check in text output.
+  if (!result.hasRules) lines.push("Sin reglas configuradas.");
   lines.push(`Resumen: ${fmt(result.summary)}${split}`);
   return lines.join("\n") + "\n";
 }
