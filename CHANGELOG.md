@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.3.0...v1.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **010-run-test:** include failing Node.js test names ([4a5f7e9](https://github.com/harrypotter48/dev-productivity-suite/commit/4a5f7e98314e674443f7e58f8330410f8e2255b3))
+* **010-run-test:** include failing Node.js test names ([de656ab](https://github.com/harrypotter48/dev-productivity-suite/commit/de656ab15e8c60df907548323cbf5d8280889a1d))
+
 ## [1.3.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.2.0...v1.3.0) (2026-12-20)
 
 
