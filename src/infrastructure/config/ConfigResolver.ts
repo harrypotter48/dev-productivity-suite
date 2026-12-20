@@ -200,9 +200,7 @@ export class ConfigResolver {
       return undefined;
     }
     if (!isObject(raw)) {
-      run.errors.push(
-        `${file}: el config debe ser un objeto con schema`
-      );
+      run.errors.push(`${file}: el config debe ser un objeto con schema`);
       return undefined;
     }
     const before = run.errors.length;
