@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+
+### Features
+
+* **009-cdk-template:** the cdk-template rule checks the synthesized CDK app ([7c4bce1](https://github.com/harrypotter48/dev-productivity-suite/commit/7c4bce1676e60fa7af5831bb036b3a0bf23908c8))
+* **010-run-test:** add configurable test runner ([fe1dede](https://github.com/harrypotter48/dev-productivity-suite/commit/fe1dede7d58f777f824f5c196b1079315f7c62cf))
+* **011-run-basic-tasks:** add build, lint and typecheck runners ([462afaf](https://github.com/harrypotter48/dev-productivity-suite/commit/462afaf773b7ff7b9a1cd2f9da5aafd3c6844c76))
+
+
+### Bug Fixes
+
+* **009-cdk-template:** cite the RF scenarios and invariants next to the new branches ([36b8fc3](https://github.com/harrypotter48/dev-productivity-suite/commit/36b8fc332c6840aff9a7b212de621071fa6fffe2))
+* lint issues ([e3c2074](https://github.com/harrypotter48/dev-productivity-suite/commit/e3c20745012dcc1c1b02563449ca69a2c132d254))
+
 ## [1.2.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 
