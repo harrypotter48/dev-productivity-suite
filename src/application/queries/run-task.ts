@@ -1,10 +1,10 @@
 import { stripVTControlCharacters } from "node:util";
 
-import type { TaskRunner } from "../../domain/ports/TaskRunner.js";
+import type { RunTask, TaskRunner } from "../../domain/ports/TaskRunner.js";
 
 const maxDiagnostics = 40;
 const eslintDiagnostic = /^\d+:\d+\s+error\s/;
-// Jest/Vitest, pytest, Go, Cargo, tsc and ESLint. Each expression matches one log line.
+// Jest/Vitest, pytest, Go, Cargo, tsc, ESLint and Vite/Rollup.
 const runnerDiagnostics = [
   /^(?:FAIL\s|[●×✕✗]\s|❯\s[^()]+\([^)]*\bfailed\b|AssertionError\b|Cannot find (?:module|package)\b|Expected:|Received:)/,
   /^(?:FAILED\s|ERROR\s+at\s|E\s{2,}\S)/,
@@ -12,6 +12,8 @@ const runnerDiagnostics = [
   /^(?:test\s.*\s\.\.\. FAILED$|thread\s.*\bpanicked at\b|error\[E\d+\]:)/,
   /\berror TS\d+:/,
   /^ESLint (?:couldn't|could not|was unable to) find\b/,
+  // 011: RF-3.F1. Keep the resolution error alongside the build failure banner.
+  /^Could not (?:resolve|load)\b/,
 ];
 const genericDiagnostic = /(?:^ERROR\b|\b(?:error|exception|assertionerror|fatal|panic):|\bfailed\b)/i;
 
@@ -47,18 +49,20 @@ async function summarize(lines: AsyncIterable<string>, failed: boolean) {
   return { passed: passed ?? cargoPassed ?? goPassed, diagnostics: [...(specific.size > 0 ? specific : generic)] };
 }
 
-// 010: RF-2.F1, INV-2. La salida del runner no cambia su código de salida.
-export async function runTest(
+// 010: RF-2.F1, INV-2. 011: RF-2.H1, RF-3.F1.
+export async function runTask(
   runner: TaskRunner,
+  task: RunTask,
   cwd: string,
   [command, ...args]: readonly [string, ...string[]]
 ): Promise<{ code: number; text: string }> {
-  const result = await runner.execute(cwd, command, args);
+  const result = await runner.execute(task, cwd, command, args);
   let code = result.code;
   let problem = result.error;
   let passed: number | undefined;
   let diagnostics: string[] = [];
-  if (result.logPath) {
+  // 011: RF-2.H1, RF-3.F1. Other successful tasks need no log analysis.
+  if (result.logPath && (task === "test" || code !== 0)) {
     try {
       ({ passed, diagnostics } = await summarize(runner.readLog(result.logPath), code !== 0));
     } catch (error) {
@@ -68,7 +72,7 @@ export async function runTest(
   }
   if (code === 0) {
     const count = passed === undefined ? "" : ` · ${passed} passed`;
-    return { code, text: `ok test${count} · ${result.durationSeconds.toFixed(1)}s\n` };
+    return { code, text: `ok ${task}${count} · ${result.durationSeconds.toFixed(1)}s\n` };
   }
   const log = result.logPath ? ` · log: ${result.logPath}` : "";
   const lines = problem ? [clean(problem.split("\n")[0]), ...diagnostics] : diagnostics;

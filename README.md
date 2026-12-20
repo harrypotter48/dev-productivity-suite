@@ -10,6 +10,23 @@ DevBooster is a command line tool for TypeScript and JavaScript repositories. It
 
 The code follows a hexagonal layout: ports in `src/domain/ports`, use cases in `src/application`, and adapters (CLI, file system, Git, configuration) in `src/infrastructure`.
 
+## Run project tasks
+
+Declare the commands you want to run in `.devbooster/config.yaml`:
+
+```yaml
+schema: 1
+run:
+  test: [yarn, test]
+  build: [yarn, build]
+  lint: [yarn, lint]
+  typecheck: [yarn, tsc, --noEmit]
+```
+
+Run `devbooster run build`, `devbooster run lint`, or `devbooster run typecheck` from the project directory. Arguments after `--` are passed through, as in `devbooster run test -- src/example.test.ts`. An undeclared task exits with a configuration error.
+
+Success prints one line such as `ok build · 3.1s`. Successful test runs include a passed count when the runner reports one. Failure prints up to 40 unique diagnostics, the full log path, and the original exit code. Every execution saves stdout and stderr together in a separate temporary log. Agents can detect the command with `devbooster supports run`.
+
 ## Installation
 
 ### With rigorkit

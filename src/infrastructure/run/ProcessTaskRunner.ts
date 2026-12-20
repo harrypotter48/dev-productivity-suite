@@ -4,7 +4,7 @@ import { mkdtemp, open } from "node:fs/promises";
 import { constants, tmpdir } from "node:os";
 import path from "node:path";
 
-import type { TaskResult, TaskRunner } from "../../domain/ports/TaskRunner.js";
+import type { RunTask, TaskResult, TaskRunner } from "../../domain/ports/TaskRunner.js";
 
 type Exit = Pick<TaskResult, "code" | "error">;
 
@@ -30,7 +30,7 @@ function runProcess(cwd: string, command: string, args: readonly string[], logFd
 }
 
 export class ProcessTaskRunner implements TaskRunner {
-  async execute(cwd: string, command: string, args: readonly string[]): Promise<TaskResult> {
+  async execute(task: RunTask, cwd: string, command: string, args: readonly string[]): Promise<TaskResult> {
     const start = performance.now();
     const seconds = () => (performance.now() - start) / 1000;
     let logPath: string | undefined;
@@ -38,7 +38,7 @@ export class ProcessTaskRunner implements TaskRunner {
     try {
       const tempRoot = process.env.TMPDIR || tmpdir();
       const dir = await mkdtemp(path.resolve(tempRoot, "devbooster-run-"));
-      const target = path.join(dir, "test.log");
+      const target = path.join(dir, `${task}.log`);
       const log = await open(target, "wx", 0o600);
       logPath = target;
       try {
