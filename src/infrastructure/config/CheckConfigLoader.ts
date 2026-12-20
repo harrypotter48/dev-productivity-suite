@@ -1,9 +1,7 @@
 // 001: RF-2.H1, RF-2.F1, RF-3.F1 (config location), RF-4.E1, RF-4.F1, RF-4.S1, RF-7.F1, RF-8.F1, RF-9.E1, RF-9.F1, INV-1.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
+import type { ErrorObject } from "ajv";
 import picomatch from "picomatch";
 import yaml from "yaml";
 
@@ -20,24 +18,11 @@ import type {
 import type { Severity } from "../../domain/entities/Finding.js";
 import { CONVENTION_NAMES } from "../../domain/rules/code-names.js";
 
+import { projectSchema } from "./project-schema.js";
+
 export type LoadResult =
   | { config: CheckConfig; errors?: undefined }
   | { config?: undefined; errors: string[] };
-
-let validator: ValidateFunction | undefined;
-
-function schemaValidator(): ValidateFunction {
-  // No fallback schema: if the schema cannot be loaded the check must fail, never pass.
-  if (!validator) {
-    const schemaPath = fileURLToPath(
-      new URL("../../../check.schema.json", import.meta.url)
-    );
-    validator = new Ajv({ allErrors: true }).compile(
-      JSON.parse(fs.readFileSync(schemaPath, "utf8"))
-    );
-  }
-  return validator;
-}
 
 const toPath = (instancePath: string): string =>
   instancePath
@@ -551,7 +536,7 @@ export async function loadCheckConfig(
 /** 006: validates and normalizes an already-parsed document (used by the single-config loader and by the resolver). */
 export function validateConfigDocument(raw: unknown): LoadResult {
   // RF-14.E1: all schema errors are listed; the `if` wrapper error adds no information and is dropped.
-  const validate = schemaValidator();
+  const validate = projectSchema();
   const errors = [
     ...(validate(raw)
       ? []

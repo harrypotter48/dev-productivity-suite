@@ -7,5 +7,6 @@ export function isSupportsRequest(
   rest: string[]
 ): boolean {
   if (rest.length > 0 || name === undefined) return false;
-  return name === "check" || supportsHelper(name);
+  // 010: RF-4.H1, RF-4.E1. El handshake no requiere configuración del proyecto.
+  return name === "check" || name === "run" || supportsHelper(name);
 }

@@ -20,7 +20,7 @@ Como dueño del proyecto quiero declarar el comando de pruebas en `.devbooster/c
 - RF-3: Si el comando sale con un código distinto de 0, DevBooster imprime hasta 40 líneas de los primeros errores, sin ANSI ni duplicados, seguidas de la ruta del log y `exit <código>`. Reconoce diagnósticos de Jest, Vitest, pytest, Go, Cargo, tsc y ESLint cuando aparecen en la salida de `test`. Aplica un filtro genérico por líneas de error a la salida sin formato reconocido.
 - RF-4: Cuando el usuario invoca `devbooster supports run`, DevBooster devuelve `devbooster-supports-v1` y exit 0, aun en un proyecto sin `test` configurado. Rigorkit puede recurrir a su `test-summary` si la versión instalada carece de `run`.
 
-## Escenarios
+## Escenarios de prueba
 
 | ID | Tipo | Dado | Al invocar | Resultado |
 |---|---|---|---|---|
@@ -36,9 +36,10 @@ Como dueño del proyecto quiero declarar el comando de pruebas en `.devbooster/c
 | RF-3.F1 | fallo | Un runner desconocido emite líneas de error y sale con 3 | `run test` | Resumen genérico, ruta del log y `exit 3` |
 | RF-4.H1 | éxito | Una versión incluye `run` | `supports run` | Handshake exacto y exit 0 |
 | RF-4.E1 | borde | El proyecto carece de configuración de `test` | `supports run` | El mismo handshake y exit 0 |
-| RF-4.F1 | fallo | La versión instalada carece de `run` | `supports run` | Sin handshake, queda disponible el fallback de Rigorkit |
-
-RF-2 a RF-4 no agregan una superficie de ejecución distinta de RF-1. El escenario RF-1.S1 cubre el acceso a tareas fuera del alcance.
+| RF-2.S | n/a — RF-1.S1 cubre el acceso a tareas | | | |
+| RF-3.S | n/a — RF-3.E1 cubre el filtrado ANSI y el límite de la salida | | | |
+| RF-4.F1 | fallo [manual] | La versión instalada carece de `run` | `supports run` | Sin handshake, queda disponible el fallback de Rigorkit |
+| RF-4.S | n/a — el handshake consulta una constante sin ejecutar tareas | | | |
 
 ## Fuera de alcance
 

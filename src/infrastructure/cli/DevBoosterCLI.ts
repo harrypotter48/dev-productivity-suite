@@ -11,6 +11,7 @@ import {
 } from "./commands/check/check.js";
 import { registerCreateCommands } from "./commands/create/project.js";
 import { registerDiscoveryCommands } from "./commands/discovery.js";
+import { registerRunCommand } from "./commands/run/run.js";
 import type { InteractiveConfigService } from "./InteractiveConfigService.js";
 
 const { version } = createRequire(import.meta.url)("../../../package.json") as {
@@ -32,6 +33,7 @@ export async function runCLI(
   registerCreateCommands(program, ports, interactive, validator);
   registerCheckCommand(program, checkPorts);
   registerDiscoveryCommands(program, checkPorts);
+  registerRunCommand(program);
   // 008: RF-5 — declared only so they show in --help; `main` attends `code context` and `git compact` before commander (RF-6).
   program
     .command("code")
@@ -51,10 +53,11 @@ export async function runCLI(
     if (!(error instanceof CommanderError)) throw error;
     // INV-4: usage errors of `check` are exit 2 (RF-15.F1); every other command keeps commander's code.
     // INV-4: usage errors of check, config, explain and test-rules are exit 2 (RF-15.F1).
+    // 010: RF-1.S1. `run` también usa exit 2 para errores de invocación.
     process.exitCode =
       error.exitCode === 0
         ? 0
-        : ["check", "config", "explain", "test-rules"].includes(argv[0])
+        : ["check", "config", "explain", "test-rules", "run"].includes(argv[0])
           ? 2
           : error.exitCode;
   }

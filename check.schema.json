@@ -8,10 +8,34 @@
     "rules"
   ],
   "additionalProperties": false,
+  "definitions": {
+    "runDocument": {
+      "type": "object",
+      "required": ["schema", "run"],
+      "properties": {
+        "schema": { "const": 1 },
+        "run": { "$ref": "#/definitions/run" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["test"],
+      "additionalProperties": false,
+      "properties": {
+        "test": {
+          "type": "array",
+          "minItems": 1,
+          "items": [{ "type": "string", "allOf": [{ "pattern": "^[^\\u0000]*$" }, { "pattern": "\\S" }] }],
+          "additionalItems": { "type": "string", "pattern": "^[^\\u0000]*$" }
+        }
+      }
+    }
+  },
   "properties": {
     "schema": {
       "const": 1
     },
+    "run": { "$ref": "#/definitions/run" },
     "rules": {
       "type": "array",
       "minItems": 1,
