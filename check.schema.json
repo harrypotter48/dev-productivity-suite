@@ -4,8 +4,7 @@
   "title": "DevBooster check config",
   "type": "object",
   "required": [
-    "schema",
-    "rules"
+    "schema"
   ],
   "additionalProperties": false,
   "definitions": {
@@ -42,7 +41,6 @@
     "run": { "$ref": "#/definitions/run" },
     "rules": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "required": [

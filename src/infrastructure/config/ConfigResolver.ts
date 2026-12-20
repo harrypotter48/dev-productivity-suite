@@ -89,7 +89,7 @@ export class ConfigResolver {
     if (configs.length === 0) {
       return {
         errors: [
-          `No se encontró el config: ${CONFIG}. Créalo con \`schema: 1\` y una lista \`rules\`.`,
+          `No se encontró el config: ${CONFIG}. Créalo con \`schema: 1\`.`,
         ],
       };
     }
@@ -160,7 +160,7 @@ export class ConfigResolver {
       return fs.readFileSync(target, "utf8");
     } catch {
       run.errors.push(
-        `No se encontró el config: ${target}. Créalo con \`schema: 1\` y una lista \`rules\`.`
+        `No se encontró el config: ${target}. Créalo con \`schema: 1\`.`
       );
       return undefined;
     }
@@ -200,9 +200,7 @@ export class ConfigResolver {
       return undefined;
     }
     if (!isObject(raw)) {
-      run.errors.push(
-        `${file}: el config debe ser un objeto con schema y rules`
-      );
+      run.errors.push(`${file}: el config debe ser un objeto con schema`);
       return undefined;
     }
     const before = run.errors.length;
@@ -235,11 +233,10 @@ export class ConfigResolver {
         );
       }
     }
-    const rules = raw.rules;
-    if (!Array.isArray(rules) || rules.length === 0)
-      run.errors.push(
-        `${file}: rules: debe ser una lista con al menos una regla`
-      );
+    // AMEND-CHECK-NO-RULES (006 RF-7.F1): presets can supply all project rules.
+    const { rules = [] } = raw;
+    if (!Array.isArray(rules))
+      run.errors.push(`${file}: rules: debe ser una lista`);
     else {
       rules.forEach((rule: unknown, index) => {
         if (!isObject(rule) || typeof rule.id !== "string" || rule.id === "")

@@ -68,8 +68,10 @@ describe("006-check-presets", () => {
       expect(result.scopes?.map(s => s.dir)).toEqual(["packages/api"]);
     });
 
-    it("RF-7.F1: a root config with an empty rules list is an error", async () => {
-      expect(await errors({ [CFG]: "schema: 1\nrules: []\n" })).toContain("rules");
+    it("RF-7.F1 / AMEND-CHECK-NO-RULES: a root config can have an empty rules list", async () => {
+      expect(await resolve({ [CFG]: "schema: 1\nrules: []\n" })).toEqual({
+        scopes: [{ dir: "", rules: [] }],
+      });
     });
 
     it("RF-8.H1: extends are applied in order and the own rules replace them all", async () => {
