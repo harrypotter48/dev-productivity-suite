@@ -47,6 +47,11 @@ export async function runCLI(
     .command("compact")
     .description("Resumir la salida de Git")
     .usage("<log|diff|status> [args]");
+  // 012: declared only so it shows in --help; `main` attends `brain` before commander.
+  program
+    .command("brain")
+    .description("Buscar y leer las notas del vault")
+    .usage("<search|read> [opciones]");
   try {
     await program.parseAsync(argv, { from: "user" });
   } catch (error) {

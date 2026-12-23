@@ -157,6 +157,32 @@ Each package can have its own `.devbooster/config.yaml`. A config can inherit ru
 | 1 | At least one blocker finding. |
 | 2 | The check could not run: missing or invalid config, or not a Git repository. |
 
+## devbooster brain
+
+Search and read the notes of an Obsidian vault without a language model. It never writes to the vault.
+
+```bash
+devbooster brain search "build once promote" --scope trabajo
+```
+
+```bash
+devbooster brain read "Build once, promote"
+```
+
+`search` returns the most relevant notes with their type, status and lead (the quote that opens the note). `read` prints the lead, when the note applies and does not apply, and the ids of the other sections.
+
+**Vault.** The first declared source wins, and no later one is tried: `--vault <absolute path>`, the `DEVBOOSTER_VAULT` variable, or `vault:` in `~/.config/devbooster/brain.yaml`. The folder must contain `.obsidian/`. Repository configuration is never read.
+
+**What can be read.** By default only the common notes. `--scope trabajo` adds `productos/trabajo/`; `--scope personal` adds `productos/personal/` and `projects/personal/`. The root `personal/` folder needs `--include-personal` on every call. `templates/`, hidden files, `AGENTS.md`, `CLAUDE.md`, drawings and symlinks are never read. The filter works by folder: a readable note that mentions a product is returned with that text.
+
+| Command | Options |
+|---|---|
+| `search "<text>"` | `--tags a,b`, `--type <type>` (`inbox` for captures, left out otherwise), `--limit 5`, `--max-chars 2000` |
+| `read <ref>...` | `--section <id>`, `--full`. A reference is a path, a title or an alias |
+| both | `--vault`, `--scope`, `--include-personal`, `--format text\|json` |
+
+Exit codes: `0` answered (also with no results), `1` a reference or section could not be read, `2` invalid call or no vault.
+
 ## Project generator
 
 ```bash
