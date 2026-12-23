@@ -227,4 +227,10 @@ Ninguna.
 
 ## Delivery evidence
 - Clarificación 2026-12-22: dos rondas de revisión independiente. Los hallazgos altos y medios quedaron resueltos con decisiones del dueño. Los dos últimos cambios no pasaron una tercera ronda. Aprobada por el dueño el 2026-12-22.
-- Pruebas y código pendientes.
+- 2026-12-22 · `yarn test src`: 70 suites, 802 tests en verde y 4 `todo`. `check-scenarios` cubre los 111 escenarios; `check-branch-trace --base 6e744d3` pasa.
+- Acceptance, medición provisional desde Jest sobre el vault del dueño: fuente esperada entre las tres primeras en 23 de 25 (primera en 21). El ámbito de cada pregunta se dedujo de la carpeta de su fuente. Falta la corrida del dueño con el binario compilado.
+- Revisiones independientes de calidad, seguridad y arquitectura: sin hallazgos altos. Una ronda de correcciones con tests en `brain-review.test.ts`; la segunda revisión de calidad no dejó altos ni medios.
+- Freeze: los tests de B1 siguen como en `bbfef2e`. Los de B2 y B3 no tienen commit rojo; se fallaron antes de implementar (53 y 30 fallos por aserción). Al escribir `read` se corrigieron tres expectativas propias de `brain-read.test.ts` (dos referencias que no eran título ni ruta y una lista de secciones que contradecía RF-12).
+- `yarn lint` (2026-12-23): 0 errores, 29 avisos, tras corregir la supresión mal colocada en `format.ts`; tests de `commands/brain`: 91/91.
+- Tests congelados: `check-frozen-tests --base 6e744d3 --red a60f34c` PASS, 0 incidencias. Contra `bbfef2e` solo señala los cinco tests que añade `a60f34c`, el segundo red (commit posterior a la implementación); los tests de `bbfef2e` no cambiaron.
+- Pendiente: NFR-1, demo, build y la aceptación del dueño.

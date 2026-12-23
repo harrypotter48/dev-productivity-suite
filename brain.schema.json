@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Configuración de usuario de devbooster brain (~/.config/devbooster/brain.yaml)",
+  "type": "object",
+  "required": ["vault"],
+  "properties": {
+    "vault": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Ruta absoluta del vault (directorio que contiene .obsidian/)."
+    }
+  }
+}

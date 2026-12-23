@@ -11,7 +11,8 @@
 		"templates",
 		"addons",
 		"booster.schema.json",
-		"check.schema.json"
+		"check.schema.json",
+		"brain.schema.json"
 	],
 	"scripts": {
 		"build": "tsc",

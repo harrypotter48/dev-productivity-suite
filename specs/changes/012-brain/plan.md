@@ -19,10 +19,10 @@
 | `src/domain/ports/VaultSource.ts` | Listar rutas consultables y leer una | RF-22, 23 |
 | `src/infrastructure/brain/FileSystemVault.ts` | Recorrido sin enlaces simbólicos; lectura con `ConfinedFileReader` | RF-22, 23; NFR-2 |
 | `src/infrastructure/brain/vault-location.ts` | Precedencia, comprobación de raíz y config de usuario | RF-1, 2; INV-5 |
-| `src/infrastructure/brain/frontmatter.ts` | YAML a metadatos | RF-18 |
+| `src/infrastructure/brain/yaml-document.ts` | YAML sin mensajes; el paso a metadatos está en `note.ts`. Un frontmatter de más de 64 KiB no se interpreta | RF-18 |
 | `src/application/queries/brain-search.ts`, `brain-read.ts` | Casos de uso sobre el puerto | RF-6 a 18 |
 | `src/infrastructure/cli/commands/brain/` | Comandos, validación de opciones, texto y JSON | RF-10, 11, 19, 21 |
-| `supports.ts`, `DevBoosterCLI.ts`, `main.ts` | Handshake, registro y códigos de uso | RF-20, 21 |
+| `supports.ts`, `DevBoosterCLI.ts`, `main.ts` | Handshake, ayuda y atención de `brain` antes de componer lo demás (como `list rules`); los códigos de uso los resuelve el propio comando | RF-20, 21 |
 | `brain.schema.json`, `package.json` (`files`) | Esquema del config de usuario | RF-2 |
 
 ## Modelo de datos
@@ -75,7 +75,7 @@ JSON: `{ "schema": 1, "results": [{ref, path, type, status, lead}], "omitted": n
 - `brain.schema.json` aparte, sobre ampliar `booster.schema.json`, que describe proyectos generados (principio 6: validación con AJV).
 
 ## Constitución
-Cumple 1, 2, 3, 6, 8 y 9. No toca el generador (ruta crítica declarada).
+Cumple 1, 2, 6, 8 y 9. Del 3 se desvía: `brain` se atiende en `main.ts` antes de commander, como ya hace `list rules`; el texto del principio no lo lista. No toca el generador (ruta crítica declarada).
 
 ## Seguridad (frontera nueva: repo y agente hacia el vault)
 | Requisito verificable | Prueba |

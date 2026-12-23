@@ -8,5 +8,11 @@ export function isSupportsRequest(
 ): boolean {
   if (rest.length > 0 || name === undefined) return false;
   // 010: RF-4.H1, RF-4.E1. El handshake no requiere configuración del proyecto.
-  return name === "check" || name === "run" || supportsHelper(name);
+  // 012: RF-20.H1, RF-20.E1. Sin leer el vault.
+  return (
+    name === "check" ||
+    name === "run" ||
+    name === "brain" ||
+    supportsHelper(name)
+  );
 }

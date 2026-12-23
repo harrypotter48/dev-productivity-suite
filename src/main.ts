@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { createRequire } from "node:module";
+import { homedir } from "node:os";
 
 import { runContext } from "./infrastructure/cli/commands/code/context.js";
 import { runCompact } from "./infrastructure/cli/commands/git/compact.js";
@@ -27,6 +28,20 @@ async function main(args: string[]): Promise<void> {
   }
   if (group === "code" && action === "context") return runContext(rest);
   if (group === "git" && action === "compact") return runCompact(rest);
+  // 012: RF-21.H1 — loaded only for `brain`, so the other commands do not pay for it.
+  if (group === "brain") {
+    const { executeBrain, ignoreBrokenPipe } = await import(
+      "./infrastructure/cli/commands/brain/brain.js"
+    );
+    ignoreBrokenPipe(process.stdout);
+    process.exitCode = await executeBrain(args.slice(1), {
+      stdout: text => void process.stdout.write(text),
+      stderr: text => void process.stderr.write(text),
+      env: process.env,
+      homeDir: homedir(),
+    });
+    return;
+  }
 
   const { runCLI } = await import("./infrastructure/cli/DevBoosterCLI.js");
   const { ConfigValidator } = await import(
