@@ -45,3 +45,8 @@ Hecho cuando `run test` ejecuta la declaración local, devuelve la salida y el c
 - `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/cli/commands/check/check.no-rules.test.ts src/infrastructure/config/CheckConfigLoader.test.ts src/infrastructure/config/ConfigResolver.test.ts --runInBand --no-watchman` mediante `test-summary`: exit 1, 8 pruebas rojas y 43 verdes. La implementación actual exige reglas locales.
 - `env NODE_NO_WARNINGS=1 yarn test src/infrastructure/config src/infrastructure/cli src/application/queries src/__tests__/check-debt-cli.test.ts --runInBand --no-watchman` mediante `test-summary`: exit 0, 448 pruebas en 35 suites. Trazabilidad desde `de656ab` y `git diff --check` pasan. Los tres archivos de pruebas son idénticos a los de `23b915b`.
 - `check-frozen-tests --base fe1dede --red bdc988e` reconoce los tres archivos enmendados y falla con un hallazgo histórico: `de656ab` añadió `src/application/queries/run-task.test.ts` sin un commit `test(amend)` que cite la enmienda. El owner pidió registrar los cambios pendientes para limpiar el worktree. La revisión independiente sigue pendiente.
+
+## Archivo
+
+- Archivado el 2026-12-22 por orden del owner.
+- Pendiente al archivar: revisión independiente de AMEND-CHECK-NO-RULES; hallazgo de `check-frozen-tests` por `de656ab` sin `test(amend)`; lint, typecheck, build e instalación del binario sin evidencia registrada aquí.
