@@ -27,3 +27,8 @@ Se entrega cuando las tres tareas pasan por la CLI con el contrato aprobado y `t
 - Revisión independiente: un hallazgo medio en RF-3. En errores de resolución de Vite, el resumen mostraba el aviso de fallo y omitía la causa. Se añadieron las líneas `Could not resolve` y `Could not load` al extractor y el revisor cerró el hallazgo sin otros bloqueos.
 - Tras la corrección se repitieron las 441 pruebas y las comprobaciones mecánicas con exit 0. Una comprobación directa con el log de Vite verificó el diagnóstico de resolución, el exit 7 y la ruta. Pruebas congeladas intactas.
 - El owner aceptó la entrega y autorizó el commit de implementación. Prueba manual con la CLI compilada y las tareas reales del proyecto a cargo del owner.
+
+## Archivo
+
+- Archivado el 2026-12-22 por orden del owner.
+- Pendiente al archivar: prueba manual con el CLI compilado y las tareas reales del proyecto (owner).
