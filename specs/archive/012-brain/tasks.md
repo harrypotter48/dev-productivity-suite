@@ -1,8 +1,8 @@
 # Tasks — 012-brain
 ## Resume state
 Stage: Build · Approvals: spec aprobada por el dueño el 2026-12-22; plan y bloques aprobados el 2026-12-22 («continua»).
-Authorized blocks: B1 a B4 («sigue hasta que todo esté listo», 2026-12-22) · Current block: B4 · Current task: T9.
-Pending/blockers: T5 y T9 (dueño), commits, contrato de plantillas con B1 de Second Brain · Next step: decisiones del dueño (abajo) y T9.
+Authorized blocks: B1 a B4 («sigue hasta que todo esté listo», 2026-12-22) · Current block: B4 · Current task: ninguna (cerrado).
+Pending/blockers: ninguno; corte aceptado el 2026-12-23 y archivado. Contrato de plantillas con B1: seguimiento.
 Review stations: clarificación, dos rondas de sdd-reviewer; código: sdd-reviewer (dos pasadas), security, architecture · Approval decision: pending.
 Decisiones del dueño: (a) sucesora enlazada por nombre de archivo (`[[build-once]]` con otro título) hoy es «no disponible»; (b) la desviación del principio 3 (`brain` se atiende en `main.ts`); (c) el ranking usa raíces de 6 letras, palabras vacías y pesos por tipo y estado, que RF-6 no describe.
 Hallazgos bajos sin corregir (segunda revisión): wikilink sin comillas con coma, `|` o `#`; `reemplazada_por: []` cuenta como declarada; tags y alias sin el límite de marcas combinantes; el error al listar la raíz no indica las tres formas de configurar.
@@ -36,7 +36,7 @@ Verify: escenarios de RF-6 a 11 y 18 a 21 para `search`; regresión de `supports
 Reviewers: sdd-reviewer, architecture-reviewer, security.
 - [x] T3. Tests rojos de nota, ranking y CLI de `search`. (RF-6..11, 18..21) [test · dev-productivity-suite]
 - [x] T4. Parser, ranking, consulta, comando, formato y registro. (RF-6..11, 18..21) [code · dev-productivity-suite]
-- [ ] T5. Dueño: compilar y correr las 25 preguntas de B0 antes de B3. (Acceptance) [owner · vault]
+- [x] T5. Dueño: compilar y correr las 25 preguntas de B0 antes de B3. (Acceptance) [owner · vault]
 
 ### B3 — Leer (RF-12 a RF-17, y RF-19, RF-21, RF-22 para `read`)
 Tasks: T6, T7 · Depends on: B2.
@@ -56,5 +56,5 @@ Preserve: fixtures sintéticos (NFR-3).
 Verify: comprobaciones mecánicas; revisión combinada; NFR-1 y demo.
 Reviewers: sdd-reviewer, architecture-reviewer, security.
 - [x] T8. README y ayuda del comando. [docs · dev-productivity-suite]
-- [ ] T9. Dueño: NFR-1, demo, B0 final, lint y build. [owner · dev-productivity-suite]
-- [ ] T10. Evidencia en la spec, aceptación y archivo. [docs · dev-productivity-suite]
+- [x] T9. Dueño: NFR-1, demo, B0 final, lint y build. [owner · dev-productivity-suite]
+- [x] T10. Evidencia en la spec, aceptación y archivo. [docs · dev-productivity-suite]

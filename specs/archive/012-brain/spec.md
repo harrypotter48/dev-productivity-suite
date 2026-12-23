@@ -233,4 +233,8 @@ Ninguna.
 - Freeze: los tests de B1 siguen como en `bbfef2e`. Los de B2 y B3 no tienen commit rojo; se fallaron antes de implementar (53 y 30 fallos por aserción). Al escribir `read` se corrigieron tres expectativas propias de `brain-read.test.ts` (dos referencias que no eran título ni ruta y una lista de secciones que contradecía RF-12).
 - `yarn lint` (2026-12-23): 0 errores, 29 avisos, tras corregir la supresión mal colocada en `format.ts`; tests de `commands/brain`: 91/91.
 - Tests congelados: `check-frozen-tests --base 6e744d3 --red a60f34c` PASS, 0 incidencias. Contra `bbfef2e` solo señala los cinco tests que añade `a60f34c`, el segundo red (commit posterior a la implementación); los tests de `bbfef2e` no cambiaron.
-- Pendiente: NFR-1, demo, build y la aceptación del dueño.
+- Corridas a pedido del dueño (2026-12-23), con `node dist/main.js`: `yarn build` exit 0; `yarn test src` 70 suites, 802 en verde, 4 todo.
+- NFR-1: 1 000 notas sintéticas de ~4,7 KB, 7 corridas, mediana 387 ms y máximo 406 ms.
+- B0: 25 preguntas con nota objetivo, 23 entre las tres primeras y 21 primeras (meta 20); fallan la 13 y la 15. Las 29 y 30, que apuntan a `AGENTS.md`, no cuentan porque ese archivo está excluido.
+- Demo: `search "escenarios de un spec"` la devuelve primera y `read --section tipos` imprime solo esa sección.
+- Aceptado por el dueño el 2026-12-23, con la desviación de arquitectura y el ranking como están; las sucesoras por nombre de archivo quedan diferidas.
