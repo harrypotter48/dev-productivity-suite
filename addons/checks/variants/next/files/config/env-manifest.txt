@@ -1,0 +1,2 @@
+# name|required|phase|secret|placeholders|service
+NEXT_PUBLIC_APP_NAME|-|build|no|-|-

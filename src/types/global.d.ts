@@ -37,7 +37,13 @@ declare module "prompts" {
     validate?: (value: string) => boolean | string;
   };
 
-  export default function prompts(
-    questions: Question | Question[]
-  ): Promise<Record<string, any>>;
+  const prompts: {
+    (
+      questions: Question | Question[],
+      options?: { onCancel?: () => unknown }
+    ): Promise<Record<string, any>>;
+    /** Answers used instead of asking, for tests. */
+    inject(answers: unknown[]): void;
+  };
+  export default prompts;
 }

@@ -1,0 +1,19 @@
+{
+  "templates": [
+    "next",
+    "react",
+    "nest"
+  ],
+  "files": [],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "variants": {
+    "next": {
+      "files": [],
+      "scripts": {
+        "typecheck": "next typegen && tsc --noEmit"
+      }
+    }
+  }
+}

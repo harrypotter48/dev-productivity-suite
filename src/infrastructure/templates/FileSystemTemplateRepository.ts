@@ -43,9 +43,9 @@ export class FileSystemTemplateRepository implements TemplateRepository {
   }
 
   async findByName(name: string): Promise<Template | null> {
-    const id = name === "basic-web" ? "react-next" : name;
-    if (!/^[a-z0-9-]+$/.test(id)) return null;
-    const templatePath = path.join(this.templatesPath, id);
+    // RF-1.S1: a name is never a path out of the templates folder.
+    if (!/^[a-z0-9-]+$/.test(name)) return null;
+    const templatePath = path.join(this.templatesPath, name);
 
     try {
       const exists = await fs.pathExists(templatePath);
@@ -53,7 +53,7 @@ export class FileSystemTemplateRepository implements TemplateRepository {
         return null;
       }
 
-      return await this.loadTemplate(id, templatePath);
+      return await this.loadTemplate(name, templatePath);
     } catch (error) {
       console.error(`Error loading template ${name}:`, error);
       return null;

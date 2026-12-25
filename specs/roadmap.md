@@ -22,6 +22,7 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 | HU-10 | Ejecutar `devbooster run test` | Dar a Rigorkit una salida breve de pruebas con el código real y el log completo | run | M | — | done | 010-run-test |
 | HU-11 | Ejecutar `devbooster run build\|lint\|typecheck` | Dar a Rigorkit el mismo contrato para compilación, lint y tipos | run | M | HU-10 | done | 011-run-basic-tasks |
 | HU-12 | `devbooster brain search` y `read` | Encontrar y leer la nota del vault con menos tokens, tiempo y llamadas | brain | M | — | done | 012-brain |
+| HU-13 | Crear proyectos Next, React y Nest que funcionen | Empezar un proyecto con ESLint, Prettier, Jest y typecheck sin configurarlo a mano | create | L | — | wip | 013-plantillas-minimas |
 
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).

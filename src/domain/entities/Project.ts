@@ -15,6 +15,8 @@ export interface ProjectConfig {
       enabled: boolean;
       framework?: "jest" | "vitest" | "cypress";
     };
+    typecheck?: { enabled: boolean };
+    checks?: { enabled: boolean };
     git: {
       init: boolean;
       firstCommitMessage?: string;
@@ -42,6 +44,8 @@ export class Project {
 
   hasSection(section: keyof ProjectConfig["sections"]): boolean {
     const sectionConfig = this.config.sections[section];
+    // RF-9.H1: an absent optional section is off.
+    if (!sectionConfig) return false;
 
     // Para secciones que tienen propiedad 'enabled'
     if ("enabled" in sectionConfig) {

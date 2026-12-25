@@ -1,0 +1,62 @@
+{
+  "templates": [
+    "next",
+    "react",
+    "nest"
+  ],
+  "files": [],
+  "scripts": {
+    "test": "jest"
+  },
+  "variants": {
+    "next": {
+      "files": [
+        "jest.config.mjs",
+        "jest.setup.ts",
+        "src/components/Welcome.test.tsx"
+      ],
+      "devDependencies": {
+        "@testing-library/dom": "^10.4.0",
+        "@testing-library/jest-dom": "^6.6.0",
+        "@testing-library/react": "^16.3.0",
+        "@types/jest": "^30.0.0",
+        "jest": "^30.0.0",
+        "jest-environment-jsdom": "^30.0.0"
+      }
+    },
+    "react": {
+      "files": [
+        "jest.config.mjs",
+        "jest.setup.ts",
+        "jest.style.cjs",
+        "src/components/Welcome.test.tsx"
+      ],
+      "devDependencies": {
+        "@testing-library/dom": "^10.4.0",
+        "@testing-library/jest-dom": "^6.6.0",
+        "@testing-library/react": "^16.3.0",
+        "@types/jest": "^30.0.0",
+        "jest": "^30.0.0",
+        "jest-environment-jsdom": "^30.0.0",
+        "@swc/core": "^1.13.0",
+        "@swc/jest": "^0.2.39"
+      }
+    },
+    "nest": {
+      "files": [
+        "jest.config.mjs",
+        "src/config/env.spec.ts",
+        "src/health/health.controller.spec.ts"
+      ],
+      "devDependencies": {
+        "@nestjs/testing": "^11.0.0",
+        "@swc/core": "^1.13.0",
+        "@swc/jest": "^0.2.39",
+        "@types/jest": "^30.0.0",
+        "@types/supertest": "^6.0.0",
+        "jest": "^30.0.0",
+        "supertest": "^7.1.0"
+      }
+    }
+  }
+}

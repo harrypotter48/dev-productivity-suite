@@ -22,7 +22,7 @@ export async function runCLI(
   argv: string[],
   ports: ProjectCreationPorts,
   interactive: InteractiveConfigService,
-  validator: ConfigValidator,
+  _validator: ConfigValidator,
   checkPorts: CheckCommandPorts
 ): Promise<void> {
   const program = new Command()
@@ -30,7 +30,7 @@ export async function runCLI(
     .description("Crea proyectos, busca referencias y resume cambios de Git")
     .version(version)
     .exitOverride();
-  registerCreateCommands(program, ports, interactive, validator);
+  registerCreateCommands(program, ports, interactive);
   registerCheckCommand(program, checkPorts);
   registerDiscoveryCommands(program, checkPorts);
   registerRunCommand(program);

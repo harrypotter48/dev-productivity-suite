@@ -1,24 +1,30 @@
 {
-	"name": "react",
-	"description": "React con módulos del navegador, sin bundler",
-	"tech": [
-		"react"
-	],
-	"defaultSections": {
-		"cicd": {
-			"enabled": false
-		},
-		"linting": {
-			"enabled": false
-		},
-		"testing": {
-			"enabled": false
-		},
-		"deploy": {
-			"enabled": false
-		},
-		"git": {
-			"init": false
-		}
-	}
+  "name": "react",
+  "description": "React con Vite y TypeScript",
+  "tech": [
+    "react",
+    "vite",
+    "typescript"
+  ],
+  "defaultSections": {
+    "cicd": {
+      "enabled": false
+    },
+    "linting": {
+      "enabled": true,
+      "tools": [
+        "eslint",
+        "prettier"
+      ]
+    },
+    "testing": {
+      "enabled": true
+    },
+    "git": {
+      "init": true
+    },
+    "deploy": {
+      "enabled": false
+    }
+  }
 }

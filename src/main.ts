@@ -62,6 +62,9 @@ async function main(args: string[]): Promise<void> {
   const { GitRepositoryFiles } = await import(
     "./infrastructure/git/GitRepositoryFiles.js"
   );
+  const { GitProjectInitializer } = await import(
+    "./infrastructure/git/GitProjectInitializer.js"
+  );
   const { PicomatchMatcher } = await import(
     "./infrastructure/check/PicomatchMatcher.js"
   );
@@ -112,7 +115,10 @@ async function main(args: string[]): Promise<void> {
       templates: new FileSystemTemplateRepository(),
       addons: new FileSystemAddonRepository(),
       generator: new FileSystemProjectGenerator(),
-      validateConfig: config => validator.validate(config),
+      git: new GitProjectInitializer(),
+      // RF-11.S1: schema errors stop the creation before writing.
+      schemaErrors: async config =>
+        validator.validate(config) ? [] : validator.getValidationErrors(),
     },
     new InteractiveConfigService(),
     validator,

@@ -1,0 +1,30 @@
+{
+  "name": "next",
+  "description": "Next.js (App Router), TypeScript y Tailwind",
+  "tech": [
+    "nextjs",
+    "typescript",
+    "tailwind"
+  ],
+  "defaultSections": {
+    "cicd": {
+      "enabled": false
+    },
+    "linting": {
+      "enabled": true,
+      "tools": [
+        "eslint",
+        "prettier"
+      ]
+    },
+    "testing": {
+      "enabled": true
+    },
+    "git": {
+      "init": true
+    },
+    "deploy": {
+      "enabled": false
+    }
+  }
+}

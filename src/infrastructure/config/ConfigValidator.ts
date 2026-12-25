@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 import Ajv, { type ValidateFunction } from "ajv";
 import fs from "fs-extra";
 
-import type { ProjectConfig } from "../../domain/entities/Project.js";
-
 export class ConfigValidator {
   private ajv: Ajv;
   private validateFunction: ValidateFunction;
@@ -33,17 +31,8 @@ export class ConfigValidator {
     }
   }
 
-  async validate(config: ProjectConfig): Promise<boolean> {
-    const isValid = this.validateFunction(config);
-
-    if (!isValid) {
-      console.error(
-        "Configuration validation errors:",
-        this.validateFunction.errors
-      );
-    }
-
-    return isValid;
+  validate(config: unknown): boolean {
+    return this.validateFunction(config);
   }
 
   getValidationErrors(): string[] {
@@ -51,7 +40,9 @@ export class ConfigValidator {
 
     return this.validateFunction.errors.map(error => {
       const path = error.instancePath || "root";
-      return `${path}: ${error.message}`;
+      // RF-11.S1: name the unknown key.
+      const key = error.params.additionalProperty;
+      return `${path}: ${error.message}${key ? ` (${key})` : ""}`;
     });
   }
 }
