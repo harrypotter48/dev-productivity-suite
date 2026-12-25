@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.3.2...v1.4.0) (2026-12-25)
+
+
+### Features
+
+* **013-brain-find:** brain find, buscar y leer el vault en una llamada [close] ([4d5a0e8](https://github.com/harrypotter48/dev-productivity-suite/commit/4d5a0e8b56c12c532ba86b2803df6a5d1626dec7))
+
 ## [1.3.2](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.3.1...v1.3.2) (2026-12-20)
 
 
