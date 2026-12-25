@@ -108,6 +108,7 @@ export function errorText(error: ReadError): string {
   return `${oneLine(`«${error.ref}»: ${detail}`)}\n`;
 }
 
+// 013: RF-2.H1, RF-5.H1, RF-5.E1, RF-6.E1, RF-6.E2.
 const BODY_CHARS = 3000;
 const EXCLUSION_CHARS = 600;
 const LEAD_CHARS = 600;

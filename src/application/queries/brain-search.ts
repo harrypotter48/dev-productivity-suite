@@ -54,6 +54,7 @@ export function searchNotices(
   unreadable: Loaded["unreadable"]
 ): string[] {
   const notices = scopeNotices(access);
+  // 013: RF-1.F1.
   for (const item of unreadable.slice(0, NAMED_UNREADABLE)) {
     notices.push(`no se pudo leer ${item.path} (${item.reason})`);
   }

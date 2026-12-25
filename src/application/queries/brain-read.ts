@@ -82,6 +82,7 @@ export function successorInfo(
   notes: Note[],
   reference: (note: Note) => string
 ): ReadNote["successor"] {
+  // 013: RF-3.E1, RF-3.S1.
   const chain = successorsOf(note, notes);
   const [next] = chain.successors;
   if (!next && !chain.unavailable && !chain.cycle) return undefined;
@@ -161,6 +162,7 @@ export async function readNotes(
       ...(note.meta ? {} : { noMetadata: true as const }),
       lead: note.lead ?? null,
     };
+    // 013: RF-3.E1.
     if (successor) read.successor = successor;
 
     if (request.full) {

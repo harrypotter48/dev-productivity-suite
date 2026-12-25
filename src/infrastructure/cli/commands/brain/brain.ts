@@ -125,15 +125,18 @@ function queryCommand(
 }
 
 function parseQuery(query: string, options: SearchOptions) {
+  // 013: RF-8.E1, RF-6.F1.
   if (query.trim() === "") {
     throw new UsageError("El texto de búsqueda está vacío.");
   }
   const limit = positive(options.limit, "--limit");
   const maxChars = positive(options.maxChars, "--max-chars");
   const tags = options.tags?.split(",").map(t => t.trim().normalize("NFC"));
+  // 013: RF-8.E1.
   if (tags?.some(t => t === "")) {
     throw new UsageError("--tags no admite valores vacíos.");
   }
+  // 013: RF-8.E1.
   if (options.type !== undefined && options.type.trim() === "") {
     throw new UsageError("--type no admite un valor vacío.");
   }
@@ -182,6 +185,7 @@ function buildProgram(io: BrainIO, setCode: (code: number) => void): Command {
         limit,
       });
       io.stdout(
+        // 013: RF-7.H1.
         context.format === "json"
           ? toJson({ schema: 1, ...result })
           : findText(result, maxChars)
