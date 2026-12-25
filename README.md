@@ -169,7 +169,13 @@ devbooster brain search "build once promote" --scope trabajo
 devbooster brain read "Build once, promote"
 ```
 
+```bash
+devbooster brain find "build once promote"
+```
+
 `search` returns the most relevant notes with their type, status and lead (the quote that opens the note). `read` prints the lead, when the note applies and does not apply, and the ids of the other sections.
+
+`find` does both in one call, to spend fewer tokens: the most relevant note with the line numbers of the file, and a summary of the next four. In its text output every line taken from a note starts with `<line>|`.
 
 **Vault.** The first declared source wins, and no later one is tried: `--vault <absolute path>`, the `DEVBOOSTER_VAULT` variable, or `vault:` in `~/.config/devbooster/brain.yaml`. The folder must contain `.obsidian/`. Repository configuration is never read.
 
@@ -178,8 +184,9 @@ devbooster brain read "Build once, promote"
 | Command | Options |
 |---|---|
 | `search "<text>"` | `--tags a,b`, `--type <type>` (`inbox` for captures, left out otherwise), `--limit 5`, `--max-chars 2000` |
+| `find "<text>"` | `--tags`, `--type`, `--limit 5`, `--max-chars 6000` |
 | `read <ref>...` | `--section <id>`, `--full`. A reference is a path, a title or an alias |
-| both | `--vault`, `--scope`, `--include-personal`, `--format text\|json` |
+| all | `--vault`, `--scope`, `--include-personal`, `--format text\|json` |
 
 Exit codes: `0` answered (also with no results), `1` a reference or section could not be read, `2` invalid call or no vault.
 

@@ -1,5 +1,5 @@
 # Capability — brain (consulta del vault)
-Estado actual de `devbooster brain search` y `read` tras el cambio 012-brain (`specs/archive/012-brain/`).
+Estado actual de `devbooster brain search`, `read` y `find` tras los cambios 012-brain y 013-brain-find (`specs/archive/`).
 
 ## Definiciones
 - **Lo común**: toda nota del vault que no pertenezca a un ámbito ni esté excluida. Los archivos sueltos en `productos/` y `projects/` son comunes.
@@ -52,6 +52,16 @@ INV-2 e INV-3 protegen las notas de esas carpetas: contenido, título, ruta, con
 - RF-22: SI una nota no puede leerse o supera 2 MiB, ENTONCES EL SISTEMA DEBERÁ omitirla de la búsqueda con un aviso, y terminar con código 1 si era la pedida.
 - RF-23: EL SISTEMA DEBERÁ ignorar los enlaces simbólicos dentro del vault.
 
+### Buscar y leer en una llamada (`find`, 013)
+- RF-24: CUANDO se ejecuta `find "<texto>"`, EL SISTEMA DEBERÁ entregar de la nota más relevante su texto sin frontmatter ni líneas en blanco.
+- RF-25: CUANDO hay más resultados, EL SISTEMA DEBERÁ entregar de cada uno su conclusión, y del segundo y tercero además «cuándo no aplica» y sus secciones.
+- RF-26: EL SISTEMA DEBERÁ encabezar cada resultado con referencia, tipo, estado, ruta, total de líneas y sucesora si la hay.
+- RF-27: EL SISTEMA DEBERÁ seleccionar y ordenar como `search`, con las mismas opciones de ámbito y filtro.
+- RF-28: SI el texto de la primera nota, con números, supera 3 000 caracteres, ENTONCES DEBERÁ cortarlo en líneas enteras, avisar y listar las secciones con su rango.
+- RF-29: EL SISTEMA DEBERÁ limitar el texto a 5 resultados y 6 000 caracteres (`--limit`, `--max-chars`), descartando desde el último; el primero se acorta. Cabecera y pie se imprimen aunque el límite sea menor.
+- RF-30: CUANDO se indica `--format json`, EL SISTEMA DEBERÁ dar la misma información sin recortes de texto, con `schema: 1`.
+- INV-7: en la salida de texto de `find`, toda línea tomada del texto de una nota empieza con `<línea>|`.
+
 ## Non-functional requirements
 - NFR-1: `search` sobre 1 000 notas sintéticas termina en menos de 1 s en la máquina del dueño.
 - NFR-2: El vault puede no ser un repositorio Git.
@@ -74,3 +84,4 @@ El filtro es por carpeta: una nota consultable que mencione un producto o un dat
 - El ranking usa BM25 con raíces de 6 letras y palabras vacías, y baja índices, borradores y obsoletas.
 - Una sucesora enlazada por nombre de archivo que difiere de su título se muestra como «sucesora no disponible».
 - `brain` se atiende en `src/main.ts` antes de commander, como `list rules` (desviación del principio 3 aceptada el 2026-12-23).
+- `find`: los campos de cabecera pueden imitar los separadores « · »; los caracteres invisibles no se eliminan; los avisos del pie no quitan U+2028/2029.

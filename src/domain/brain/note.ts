@@ -20,6 +20,10 @@ export interface Note {
   title: string;
   meta?: NoteMeta;
   lead?: string;
+  /** 1-based file lines of the lead quote. */
+  leadLines?: number[];
+  /** First line after the frontmatter, 1-based. */
+  bodyFrom?: number;
   sections: Section[];
   body: string;
 }
@@ -156,6 +160,7 @@ export function parseNote(
   let open: Section | undefined;
   let fence: Fence | undefined;
   const lead: string[] = [];
+  const leadLines: number[] = [];
   // The lead is the quote that opens the note: right after the title, or first if there is none.
   let leadState: "waiting" | "reading" | "done" = "waiting";
 
@@ -177,6 +182,7 @@ export function parseNote(
         title = found.text;
         // The lead follows the title: a quote found before it does not count.
         lead.length = 0;
+        leadLines.length = 0;
         leadState = "waiting";
         continue;
       }
@@ -200,6 +206,7 @@ export function parseNote(
     if (line.startsWith(">")) {
       leadState = "reading";
       lead.push(line.slice(1).trim());
+      leadLines.push(i + 1);
     } else if (leadState === "reading" || line.trim() !== "") {
       leadState = "done";
     }
@@ -211,6 +218,8 @@ export function parseNote(
     title: boundMarks(title ?? name).normalize("NFC"),
     meta,
     lead: lead.filter(Boolean).join(" ") || undefined,
+    leadLines,
+    bodyFrom: start + 1,
     sections,
     body: lines.slice(start).join("\n"),
   };

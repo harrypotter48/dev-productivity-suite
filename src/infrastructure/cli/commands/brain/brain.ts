@@ -1,6 +1,7 @@
 // 012: RF-3.F1, RF-19.F1, RF-21.E1, RF-21.F1, RF-21.S1.
 import { Command, CommanderError } from "commander";
 
+import { findNotes } from "../../../../application/queries/brain-find.js";
 import { readNotes } from "../../../../application/queries/brain-read.js";
 import { searchNotes } from "../../../../application/queries/brain-search.js";
 import type { Access, Scope } from "../../../../domain/brain/access.js";
@@ -10,6 +11,7 @@ import { locateVault, VaultError } from "../../../brain/vault-location.js";
 import { parseYaml } from "../../../brain/yaml-document.js";
 
 import {
+  findText,
   errorText,
   noticeText,
   readText,
@@ -98,6 +100,49 @@ function withAccess(command: Command): Command {
     .option("--format <formato>", "text o json", "text");
 }
 
+function queryCommand(
+  program: Command,
+  name: string,
+  description: string,
+  maxChars: string
+): Command {
+  return (
+    withAccess(
+      program.command(name).description(description).argument("<texto>")
+    )
+      // The query is one argument: unquoted extra words must not be dropped.
+      .allowExcessArguments(false)
+      .option(
+        "--tags <tags>",
+        "solo notas con todos estos tags, separados por comas",
+        (value: string, previous?: string) =>
+          previous === undefined ? value : `${previous},${value}`
+      )
+      .option("--type <tipo>", "solo notas de este tipo (inbox = capturas)")
+      .option("--limit <n>", "máximo de resultados", "5")
+      .option("--max-chars <n>", "máximo de caracteres en texto", maxChars)
+  );
+}
+
+function parseQuery(query: string, options: SearchOptions) {
+  // 013: RF-8.E1, RF-6.F1.
+  if (query.trim() === "") {
+    throw new UsageError("El texto de búsqueda está vacío.");
+  }
+  const limit = positive(options.limit, "--limit");
+  const maxChars = positive(options.maxChars, "--max-chars");
+  const tags = options.tags?.split(",").map(t => t.trim().normalize("NFC"));
+  // 013: RF-8.E1.
+  if (tags?.some(t => t === "")) {
+    throw new UsageError("--tags no admite valores vacíos.");
+  }
+  // 013: RF-8.E1.
+  if (options.type !== undefined && options.type.trim() === "") {
+    throw new UsageError("--type no admite un valor vacío.");
+  }
+  return { request: { query, tags, type: options.type }, limit, maxChars };
+}
+
 /** `setCode` receives the exit code of a command that ran but could not answer everything. */
 function buildProgram(io: BrainIO, setCode: (code: number) => void): Command {
   const program = new Command()
@@ -109,39 +154,13 @@ function buildProgram(io: BrainIO, setCode: (code: number) => void): Command {
       writeErr: text => io.stderr(text),
     });
 
-  withAccess(
-    program.command("search").description("Buscar notas").argument("<texto>")
-  )
-    // The query is one argument: unquoted extra words must not be dropped.
-    .allowExcessArguments(false)
-    .option(
-      "--tags <tags>",
-      "solo notas con todos estos tags, separados por comas",
-      (value: string, previous?: string) =>
-        previous === undefined ? value : `${previous},${value}`
-    )
-    .option("--type <tipo>", "solo notas de este tipo (inbox = capturas)")
-    .option("--limit <n>", "máximo de resultados", "5")
-    .option("--max-chars <n>", "máximo de caracteres en texto", "2000")
-    .action(async (query: string, options: SearchOptions) => {
-      if (query.trim() === "") {
-        throw new UsageError("El texto de búsqueda está vacío.");
-      }
-      const limit = positive(options.limit, "--limit");
-      const maxChars = positive(options.maxChars, "--max-chars");
-      const tags = options.tags?.split(",").map(t => t.trim().normalize("NFC"));
-      if (tags?.some(t => t === "")) {
-        throw new UsageError("--tags no admite valores vacíos.");
-      }
-      if (options.type !== undefined && options.type.trim() === "") {
-        throw new UsageError("--type no admite un valor vacío.");
-      }
+  queryCommand(program, "search", "Buscar notas", "2000").action(
+    async (query: string, options: SearchOptions) => {
+      const { request, limit, maxChars } = parseQuery(query, options);
       const context = await open(options, io);
       const result = await searchNotes(context.deps, await context.locate(), {
-        query,
+        ...request,
         access: context.access,
-        tags,
-        type: options.type,
       });
       io.stdout(
         context.format === "json"
@@ -153,7 +172,26 @@ function buildProgram(io: BrainIO, setCode: (code: number) => void): Command {
             })
           : searchText(result, limit, maxChars)
       );
-    });
+    }
+  );
+
+  queryCommand(program, "find", "Buscar y leer en una llamada", "6000").action(
+    async (query: string, options: SearchOptions) => {
+      const { request, limit, maxChars } = parseQuery(query, options);
+      const context = await open(options, io);
+      const result = await findNotes(context.deps, await context.locate(), {
+        ...request,
+        access: context.access,
+        limit,
+      });
+      io.stdout(
+        // 013: RF-7.H1.
+        context.format === "json"
+          ? toJson({ schema: 1, ...result })
+          : findText(result, maxChars)
+      );
+    }
+  );
 
   withAccess(
     program
