@@ -76,8 +76,8 @@ describe("006-check-presets", () => {
 
     it("RF-8.H1: extends are applied in order and the own rules replace them all", async () => {
       const files = {
-        [CFG]: doc('extends: ["devbooster:react-next", "./presets/team.yaml"]\n', rule("naming")),
-        "presets/team.yaml": preset("", `  - id: react-next-structure
+        [CFG]: doc('extends: ["devbooster:next", "./presets/team.yaml"]\n', rule("naming")),
+        "presets/team.yaml": preset("", `  - id: next-app
     type: folder-structure
     folders: ["app"]
     require: ["layout.tsx"]
@@ -85,7 +85,7 @@ describe("006-check-presets", () => {
       };
       const result = await resolve(files);
       const rules = result.scopes?.[0].rules ?? [];
-      const structure = rules.find(r => r.rule.id === "react-next-structure");
+      const structure = rules.find(r => r.rule.id === "next-app");
       expect(structure?.layer).toBe("preset ./presets/team.yaml");
       expect(structure?.rule).toMatchObject({ require: ["layout.tsx"] });
       expect(rules.find(r => r.rule.id === "naming")?.layer).toBe("raíz");
@@ -94,7 +94,7 @@ describe("006-check-presets", () => {
     it("RF-8.E1: extends as a single text is accepted", async () => {
       const result = await resolve({ [CFG]: doc("extends: devbooster:react\n", rule("naming")) });
       expect(result.errors).toBeUndefined();
-      expect(result.scopes?.[0].rules.map(r => r.rule.id)).toContain("react-structure");
+      expect(result.scopes?.[0].rules.map(r => r.rule.id)).toContain("react-src");
     });
 
     it("RF-8.F1: presets that extend each other are a cycle error with the path", async () => {
@@ -170,7 +170,7 @@ describe("006-check-presets", () => {
     });
 
     it("RF-11.E1 (names): the three built-in presets each declare their structure rule", async () => {
-      for (const [name, id] of [["react", "react-structure"], ["react-next", "react-next-structure"], ["react-vite", "react-vite-structure"]]) {
+      for (const [name, id] of [["next", "next-app"], ["react", "react-src"], ["nest", "nest-src"]]) {
         const result = await resolve({ [CFG]: doc(`extends: devbooster:${name}\n`, rule("naming")) });
         expect(result.scopes?.[0].rules.some(r => r.rule.id === id && r.layer === `preset devbooster:${name}`)).toBe(true);
       }
@@ -178,11 +178,11 @@ describe("006-check-presets", () => {
 
     it("RF-12.H1: an unknown built-in preset is an error listing the available ones", async () => {
       const text = await errors({ [CFG]: doc("extends: devbooster:no-existe\n", rule("naming")) });
-      for (const name of ["react", "react-next", "react-vite"]) expect(text).toContain(name);
+      for (const name of ["next", "react", "nest"]) expect(text).toContain(name);
     });
 
     it("RF-12.E1: built-in preset names are case sensitive", async () => {
-      expect(await errors({ [CFG]: doc("extends: devbooster:React-Next\n", rule("naming")) })).toContain("react-next");
+      expect(await errors({ [CFG]: doc("extends: devbooster:React\n", rule("naming")) })).toContain("react");
     });
 
     it("RF-12.F1: a built-in reference without a name is an error", async () => {
