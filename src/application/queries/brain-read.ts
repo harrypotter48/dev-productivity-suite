@@ -76,6 +76,25 @@ function unreadableFor(
 
 const CONDITIONS = ["cuando_aplica", "cuando_no_aplica"];
 
+/** What to say about the notes that replace this one; nothing when none does. */
+export function successorInfo(
+  note: Note,
+  notes: Note[],
+  reference: (note: Note) => string
+): ReadNote["successor"] {
+  const chain = successorsOf(note, notes);
+  const [next] = chain.successors;
+  if (!next && !chain.unavailable && !chain.cycle) return undefined;
+  return {
+    ...(next ? { next: reference(next) } : {}),
+    ...(chain.successors.length > 1
+      ? { last: reference(chain.successors[chain.successors.length - 1]) }
+      : {}),
+    ...(chain.unavailable ? { unavailable: true as const } : {}),
+    ...(chain.cycle ? { cycle: true as const } : {}),
+  };
+}
+
 /** Lines of a section, heading included, without trailing blank lines. */
 function sectionText(lines: string[], section: Section): SectionText {
   let to = section.to;
@@ -132,8 +151,7 @@ export async function readNotes(
     const note = resolution.note;
     const content = loaded.contents.get(note.path)!;
     const lines = content.split(/\r?\n/);
-    const chain = successorsOf(note, loaded.notes);
-    const [next] = chain.successors;
+    const successor = successorInfo(note, loaded.notes, reference);
     const read: ReadNote = {
       ref,
       path: note.path,
@@ -143,16 +161,7 @@ export async function readNotes(
       ...(note.meta ? {} : { noMetadata: true as const }),
       lead: note.lead ?? null,
     };
-    if (next || chain.unavailable || chain.cycle) {
-      read.successor = {
-        ...(next ? { next: reference(next) } : {}),
-        ...(chain.successors.length > 1
-          ? { last: reference(chain.successors[chain.successors.length - 1]) }
-          : {}),
-        ...(chain.unavailable ? { unavailable: true as const } : {}),
-        ...(chain.cycle ? { cycle: true as const } : {}),
-      };
-    }
+    if (successor) read.successor = successor;
 
     if (request.full) {
       read.content = content;

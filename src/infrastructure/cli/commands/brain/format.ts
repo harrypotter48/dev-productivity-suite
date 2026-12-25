@@ -1,4 +1,9 @@
 // 012: RF-10.H1, RF-10.E1, RF-10.F1, RF-19.H1, RF-13.F1.
+import {
+  WITH_EXCLUSIONS,
+  type FindResult,
+  type Line,
+} from "../../../../application/queries/brain-find.js";
 import type {
   ReadError,
   ReadNote,
@@ -101,4 +106,116 @@ export function errorText(error: ReadError): string {
     "sin-seccion": `no tiene esa sección; disponibles: ${list || "ninguna"}`,
   }[error.kind];
   return `${oneLine(`«${error.ref}»: ${detail}`)}\n`;
+}
+
+const BODY_CHARS = 3000;
+const EXCLUSION_CHARS = 600;
+const LEAD_CHARS = 600;
+const LIST_CHARS = 600;
+const FIELD_CHARS = 200;
+const CUT_MARK = " […]";
+
+/** One output line: no controls nor Unicode line separators. */
+const single = (text: string): string =>
+  oneLine(text).replace(/[\u2028\u2029]/g, " ");
+
+const capped = (text: string, limit: number): string =>
+  text.length > limit
+    ? text.slice(0, limit - CUT_MARK.length) + CUT_MARK
+    : text;
+
+const field = (text: string): string => capped(single(text), FIELD_CHARS);
+
+/** Tabs stay: indentation is part of the quoted text. */
+const numbered = ({ line, text }: Line): string =>
+  `${line}|${clean(text).replace(/[\n\u2028\u2029]/g, " ")}`;
+
+/** Whole lines up to `budget`; a line that could never fit is shortened. */
+function cutLines(
+  lines: Line[],
+  budget: number
+): { text: string; cut: boolean } {
+  const kept: string[] = [];
+  let used = 0;
+  for (const item of lines) {
+    const row = numbered(item);
+    if (used + row.length + 1 > budget) {
+      const room = budget - used - CUT_MARK.length - 1;
+      // A shortened line keeps its whole number: without it, it would cite another one.
+      const prefix = `${item.line}|`.length;
+      if ((kept.length === 0 || row.length >= budget) && room > prefix) {
+        kept.push(row.slice(0, room) + CUT_MARK);
+      }
+      return { text: kept.map(r => `${r}\n`).join(""), cut: true };
+    }
+    kept.push(row);
+    used += row.length + 1;
+  }
+  return { text: kept.map(r => `${r}\n`).join(""), cut: false };
+}
+
+function findEntry(
+  hit: FindResult["results"][number],
+  index: number,
+  budget: number
+): string {
+  const data = hit.noMetadata
+    ? ["sin metadatos"]
+    : [hit.type, hit.status].filter((v): v is string => v !== null);
+  let out = `## ${[hit.ref, ...data, hit.path].map(field).join(" · ")} (${hit.totalLines} líneas)\n`;
+  if (hit.successor?.next) out += `Sucesora: ${field(hit.successor.next)}\n`;
+  if (hit.successor?.last) {
+    out += `Última de la cadena: ${field(hit.successor.last)}\n`;
+  }
+  if (hit.successor?.unavailable) out += "sucesora no disponible\n";
+  if (hit.successor?.cycle) out += "aviso: ciclo de sucesoras\n";
+  const list = (items: string[]): string =>
+    `Secciones: ${capped(single(items.join(", ") || "ninguna"), LIST_CHARS)}\n`;
+
+  if (hit.body) {
+    const body = cutLines(hit.body, budget);
+    out += body.text;
+    if (body.cut) {
+      out += `[recortada]\n${list(hit.sections.map(s => `${s.id} ${s.from}-${s.to}`))}`;
+    }
+    return out;
+  }
+  const lead = cutLines(hit.lead, LEAD_CHARS);
+  out += hit.lead.length ? lead.text : "Sin conclusión\n";
+  if (lead.cut) out += "[recortado]\n";
+  if (index < WITH_EXCLUSIONS) {
+    if (hit.cuandoNoAplica?.length) {
+      const exclusion = cutLines(hit.cuandoNoAplica, EXCLUSION_CHARS);
+      out += `Cuándo no aplica:\n${exclusion.text}${exclusion.cut ? "[recortado]\n" : ""}`;
+    }
+    out += list(hit.sections.map(s => s.id));
+  }
+  return out;
+}
+
+/** Whole results are dropped from the last one; the first one is shortened instead. */
+export function findText(result: FindResult, maxChars: number): string {
+  const total = result.results.length + result.omitted;
+  const render = (shown: number, budget: number): string => {
+    const omitted = total - shown;
+    const footer = [
+      ...(omitted > 0 ? [`${omitted} más sin mostrar`] : []),
+      ...result.notices,
+    ].map(line => `— ${oneLine(line)}\n`);
+    const entries = result.results
+      .slice(0, shown)
+      .map((hit, i) => findEntry(hit, i, budget));
+    const head = total === 0 ? "Sin resultados.\n" : "";
+    return head + entries.join("\n") + footer.join("");
+  };
+
+  let shown = result.results.length;
+  let budget = BODY_CHARS;
+  let out = render(shown, budget);
+  while (shown > 1 && out.length > maxChars) out = render(--shown, budget);
+  while (budget > 0 && out.length > maxChars) {
+    budget = Math.max(budget - (out.length - maxChars), 0);
+    out = render(shown, budget);
+  }
+  return out;
 }
