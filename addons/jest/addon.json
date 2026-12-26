@@ -13,7 +13,7 @@
       "files": [
         "jest.config.mjs",
         "jest.setup.ts",
-        "src/components/Welcome.test.tsx"
+        "src/presentation/components/Welcome/index.test.tsx"
       ],
       "devDependencies": {
         "@testing-library/dom": "^10.4.0",
@@ -29,7 +29,7 @@
         "jest.config.mjs",
         "jest.setup.ts",
         "jest.style.cjs",
-        "src/components/Welcome.test.tsx"
+        "src/presentation/components/Welcome/index.test.tsx"
       ],
       "devDependencies": {
         "@testing-library/dom": "^10.4.0",

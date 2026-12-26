@@ -1,4 +1,6 @@
 // 006: RF-11.H1, RF-11.E1, RF-11.F1 (structure of each template), RF-12.H1 (names) — built-in presets are data, never code.
+import path from "node:path";
+
 export interface PresetDocument {
   schema: 1;
   rules: Array<Record<string, unknown>>;
@@ -145,6 +147,173 @@ const imports = (id: string, include: string, file: string, module: string) =>
     { [file]: `import "${module}";` }
   );
 
+// 014: RF-3..RF-9 — the frontend layout, shared by `next` and `react`. INV-3: only existing rule types.
+const UI = "src/presentation";
+const TEST_DIRS = ["**/__tests__", "**/__mocks__"];
+const IN_TEST_DIRS = TEST_DIRS.map(dir => `${dir}/**`);
+// Files the system leaves behind, such as `.DS_Store`, are never out of place.
+const HIDDEN = "**/.*";
+// A name pattern no file has: every file the rule includes is out of place.
+const NOWHERE = ["ningún archivo va aquí"];
+const MODULE = "export {};";
+
+/** No file may live in `include`: a forbidden folder, or a folder with a forbidden name. */
+const closed = (
+  id: string,
+  include: string[],
+  bad: string,
+  good: string,
+  exclude: string[] = []
+) =>
+  rule(
+    {
+      id,
+      type: "file-naming",
+      include,
+      exclude: [HIDDEN, ...exclude],
+      patterns: NOWHERE,
+    },
+    { [bad]: MODULE },
+    bad,
+    { [good]: MODULE, [`${path.posix.dirname(good)}/.DS_Store`]: "" }
+  );
+
+const named = (
+  id: string,
+  include: string,
+  patterns: string[],
+  bad: string,
+  good: string
+) =>
+  rule(
+    {
+      id,
+      type: "file-naming",
+      include: [include],
+      exclude: [HIDDEN, ...TESTS],
+      patterns,
+    },
+    { [bad]: MODULE },
+    bad,
+    { [good]: MODULE }
+  );
+
+const withIndex = (id: string, folders: string, folder: string) =>
+  rule(
+    {
+      id,
+      type: "folder-structure",
+      folders: [folders],
+      exclude: TEST_DIRS,
+      require: ["index.tsx"],
+    },
+    { [`${folder}/other.ts`]: MODULE },
+    folder,
+    { [`${folder}/index.tsx`]: MODULE }
+  );
+
+// RF-6.H1, RF-6.F1: each shared-code folder has its suffix; RF-6.E1: `index.ts` and tests are admitted.
+const suffixed = (suffix: string, extensions: string[] = ["ts"]) =>
+  named(
+    `${suffix}-names`,
+    `${UI}/**/${suffix}s/**`,
+    [...extensions.map(ext => `*.${suffix}.${ext}`), "index.ts"],
+    `${UI}/shared/${suffix}s/card.ts`,
+    `${UI}/shared/${suffix}s/card.${suffix}.ts`
+  );
+
+const layout = [
+  // RF-3.H1, RF-3.F1.
+  closed(
+    "legacy-folders",
+    ["src/{components,pages,hooks,stores}/**"],
+    "src/components/Card.tsx",
+    `${UI}/components/Card/index.tsx`
+  ),
+  // RF-4.F1.
+  closed(
+    "page-names",
+    [`${UI}/pages/**`],
+    `${UI}/pages/Login/index.tsx`,
+    `${UI}/pages/LoginPage/index.tsx`,
+    [`${UI}/pages/[A-Z]*Page/**`, ...IN_TEST_DIRS]
+  ),
+  withIndex("page-folders", `${UI}/pages/*`, `${UI}/pages/LoginPage`),
+  // RF-5.F1: a name is PascalCase when it starts with a capital and has no separator.
+  closed(
+    "component-names",
+    [`${UI}/**/components/[^A-Z]*/**`, `${UI}/**/components/*[-_. ]*/**`],
+    `${UI}/components/card/index.tsx`,
+    `${UI}/components/Card/index.tsx`,
+    IN_TEST_DIRS
+  ),
+  withIndex(
+    "component-folders",
+    `${UI}/**/components/*`,
+    `${UI}/components/Card`
+  ),
+  closed(
+    "component-files",
+    [`${UI}/**/components/*.tsx`],
+    `${UI}/components/Card.tsx`,
+    `${UI}/components/Card/index.tsx`
+  ),
+  suffixed("hook", ["ts", "tsx"]),
+  suffixed("type"),
+  suffixed("constant"),
+  suffixed("helper"),
+  suffixed("store"),
+  // RF-7.F1; RF-7.E1: `user.type.ts` has no capital after `use`.
+  named(
+    "use-names",
+    `${UI}/**/use[A-Z]*`,
+    ["*.hook.ts", "*.hook.tsx"],
+    `${UI}/shared/useCard.ts`,
+    `${UI}/shared/useCard.hook.ts`
+  ),
+  // RF-8.E1, RF-8.F1.
+  closed(
+    "no-entities",
+    [`${UI}/**/entities/**`],
+    `${UI}/entities/user.ts`,
+    "src/domain/entities/user.ts"
+  ),
+];
+
+// RF-9.H1, RF-9.F1: a Next route renders its page and imports nothing else of the presentation.
+const LOGIN_PAGE = `${UI}/pages/LoginPage/index.tsx`;
+const CARD = `${UI}/components/Card/index.tsx`;
+const route = (specifier: string) => `import "../${specifier}";`;
+const nextRoutes = [
+  rule(
+    {
+      id: "page-imports",
+      type: "required-code",
+      include: ["app/**/page.tsx"],
+      require: { import: ["*presentation/pages/*"] },
+    },
+    { "app/page.tsx": MODULE },
+    "app/page.tsx",
+    { "app/page.tsx": route(LOGIN_PAGE), [LOGIN_PAGE]: MODULE }
+  ),
+  rule(
+    {
+      id: "page-composes",
+      type: "import-boundaries",
+      from: ["app/**/page.tsx"],
+      to: [
+        `${UI}/**/components/**`,
+        `${UI}/**/hooks/**`,
+        `${UI}/**/stores/**`,
+        `${UI}/**/shared/**`,
+      ],
+    },
+    { "app/page.tsx": route(CARD), [CARD]: MODULE },
+    "app/page.tsx",
+    { "app/page.tsx": route(LOGIN_PAGE), [LOGIN_PAGE]: MODULE }
+  ),
+];
+
 export const BUILTIN_PRESETS: Record<string, PresetDocument> = {
   next: {
     schema: 1,
@@ -163,13 +332,9 @@ export const BUILTIN_PRESETS: Record<string, PresetDocument> = {
         { "src/config/env.ts": "export {};" },
         { "src/a.ts": "export {};" }
       ),
-      naming(
-        "component-names",
-        "src/components/**",
-        ["[A-Z]*.tsx", "index.ts"],
-        "Card.tsx"
-      ),
-      layers("layers", ["app/**", "src/components/**"], "../components/Card"),
+      ...layout,
+      ...nextRoutes,
+      layers("layers", ["app/**", `${UI}/**`], "../presentation/a"),
       configOnly("process.env.*", ["app", "src"], "process.env.A;"),
       imports(
         "layout-styles",
@@ -194,17 +359,8 @@ export const BUILTIN_PRESETS: Record<string, PresetDocument> = {
         { "src/main.tsx": "export {};", "src/config/env.ts": "export {};" },
         { "src/main.tsx": "export {};" }
       ),
-      naming(
-        "component-names",
-        "src/components/**",
-        ["[A-Z]*.tsx", "index.ts"],
-        "Card.tsx"
-      ),
-      layers(
-        "layers",
-        ["src/App.tsx", "src/components/**"],
-        "../components/Card"
-      ),
+      ...layout,
+      layers("layers", ["src/App.tsx", `${UI}/**`], "../presentation/a"),
       configOnly("import.meta.env.*", "src", "import.meta.env.VITE_A;"),
       imports("main-styles", "src/main.tsx", "src/main.tsx", "./index.css"),
       ...environment(["src"], "VITE_APP_TITLE", 'env("VITE_APP_TITLE");', [

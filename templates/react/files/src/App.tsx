@@ -1,9 +1,5 @@
-import Welcome from "./components/Welcome";
+import HomePage from "./presentation/pages/HomePage";
 
 export default function App({ title }: { title: string }) {
-  return (
-    <main>
-      <Welcome title={title} />
-    </main>
-  );
+  return <HomePage title={title} />;
 }
