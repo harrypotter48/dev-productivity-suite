@@ -2,12 +2,12 @@
 ## Resume state
 Stage: review · Approvals: spec aprobada 2026-12-25 (ver `spec.md`, Approval y Clarification 2).
 Authorized blocks: B1, B2, B3 · Current block: B3 · Current task: revisiones.
-Pending/blockers: revisiones de seguridad y QA; aceptación del dueño · Next step: corregir hallazgos.
-Review stations: pendiente (QA y seguridad) · Approval decision: pendiente.
+Pending/blockers: decisión del dueño sobre `014-review.test.ts` (sin commitear) y sobre una verificación más de QA; aceptación del dueño · Next step: esas dos decisiones.
+Review stations: seguridad, ronda 2: sin altos ni medios de la 014. QA, ronda 2: un medio (M2), corregido después y sin verificar por QA · Approval decision: needs human.
 References: `spec.md`, `plan.md`.
 Dependencies checked: pendiente.
 Freeze: base `b577d3d`; red `cbca001`; tests en `src/__tests__/014-*.test.ts`. Enmiendas: dos casos de la 013 (ruta nueva) y su helper (versión real), esta última aprobada por el dueño el 2026-12-25.
-Evidence (2026-12-25): `yarn test src` 1025 pasan, 5 omitidos · `yarn build` sin errores · `yarn lint` 0 errores, 20 avisos · `check-scenarios --strict` 64 escenarios · `check-branch-trace --base b577d3d` PASS · `check-frozen-tests` PASS · `rules-check`: el proyecto no tiene reglas mecánicas · e2e `next` y `react` (variante all, CLI compilada): instalan, pasan tareas y `check` · delegación real 2.0.0 → 1.4.0 instalada: añade 71 ms; sin delegar, 1 ms.
+Evidence (2026-12-25): `yarn test src` 1036 pasan, 5 omitidos, con `014-review.test.ts` presente · `yarn build` sin errores · `yarn lint` 0 errores, 20 avisos · `check-scenarios --strict` 64 escenarios · `check-branch-trace --base b577d3d` PASS · `check-frozen-tests` PASS antes de añadir `014-review.test.ts`; con él sin commitear, falla · `rules-check`: el proyecto no tiene reglas mecánicas · e2e `next` y `react` (variante all, CLI compilada): instalan, pasan tareas y `check` · delegación real 2.0.0 → 1.4.0 instalada: añade 71 ms; sin delegar, 1 ms.
 
 ## Functional blocks
 ### B1 — Un proyecto Next o React nace y se mantiene con la disposición acordada (RF-1..RF-9)
@@ -47,4 +47,10 @@ Reviewers: sdd-reviewer, security-reviewer.
 - `jest.setup.js` nuevo: el aviso de VM Modules de Node caía en un test que lee `stderr` (fallaba igual antes del cambio al correr solo `commands/run`).
 - Lint: se corrigieron dos errores de formato que dejó la traza de la 013.
 - Solo se probó la variante `all` de los proyectos generados; la matriz completa corre en CI al subir.
+
+## Reviews
+- Corregido (seguridad): release dentro del proyecto con `HOME` en él; `run` ignoraba un pin ilegible; `.tsx` con sufijo se bloqueaba.
+- Corregido (QA): `check` fallaba en un paquete sin `tsconfig.json` en la raíz; `__tests__`/`__mocks__` en sufijos; carpeta `..x` contada como fuera. Después de la ronda 2: paquete que extiende la raíz (M2) y regla de paquete escrita por nombre.
+- Abiertos, bajos: frontera del proyecto cuando Git falla y `HOME` es el repo; YAML que `run` lee y el lector del pin no; el mensaje de instalación puede proponer una versión anterior (reapunta el lanzador global); dos releases con la misma versión; Git caído al crear un proyecto anidado; `page-imports` acepta cualquier archivo bajo `pages/`; la llamada en `main.ts` no tiene test automático.
+- Fuera de la 014, alto y anterior (009): una regla `cdk-template` con `synth` propio ejecuta por shell un comando que declara el proyecto.
 
