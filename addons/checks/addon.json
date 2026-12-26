@@ -1,0 +1,25 @@
+{
+  "templates": [
+    "next",
+    "react",
+    "nest"
+  ],
+  "files": [],
+  "variants": {
+    "next": {
+      "files": [
+        "config/env-manifest.txt"
+      ]
+    },
+    "react": {
+      "files": [
+        "config/env-manifest.txt"
+      ]
+    },
+    "nest": {
+      "files": [
+        "config/env-manifest.txt"
+      ]
+    }
+  }
+}

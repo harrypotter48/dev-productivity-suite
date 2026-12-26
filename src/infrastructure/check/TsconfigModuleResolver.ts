@@ -6,6 +6,7 @@ import type {
   ModuleResolver,
   Resolution,
 } from "../../domain/ports/ModuleResolver.js";
+import { packageName } from "../../domain/rules/package-name.js";
 
 import { loadTypeScript } from "./typescript.js";
 
@@ -21,11 +22,6 @@ interface Aliases {
 
 const posix = path.posix;
 const outside = (p: string): boolean => p === ".." || p.startsWith("../");
-
-function packageName(specifier: string): string {
-  const parts = specifier.split("/");
-  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
-}
 
 function candidates(base: string): string[] {
   const list = [

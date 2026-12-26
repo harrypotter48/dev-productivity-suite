@@ -5,7 +5,7 @@ DevBooster is a command line tool for TypeScript and JavaScript repositories. It
 ## What is DevBooster
 
 - **A rule checker.** `devbooster check` reads `.devbooster/config.yaml` and reports every violation with its rule, file and line. It is built to run in a terminal, in CI, in a pre-commit hook or inside an agent workflow, and it can limit itself to what a branch introduced.
-- **A project generator.** `devbooster create project` builds a React project from a template, with optional CI, linting and testing add-ons.
+- **A project generator.** `devbooster create project` builds a Next.js, React or NestJS project from a template, with ESLint, Prettier, Jest, type checking and DevBooster checks.
 - **Helpers for coding agents.** `devbooster code context` and `devbooster git compact` print short, filtered answers about code references and Git changes. [rigorkit](https://github.com/harrypotter48/rigorkit) uses them and detects them with `devbooster supports <helper>`.
 
 The code follows a hexagonal layout: ports in `src/domain/ports`, use cases in `src/application`, and adapters (CLI, file system, Git, configuration) in `src/infrastructure`.
@@ -135,7 +135,22 @@ A rule is a `blocker` by default. To adopt a rule in an existing repository, low
 
 ### Monorepos and presets
 
-Each package can have its own `.devbooster/config.yaml`. A config can inherit rules with `extends`, which accepts a built-in preset (`devbooster:react`, `devbooster:react-next`, `devbooster:react-vite`, `devbooster:cdk`) or the path of a versioned YAML file inside the repository; a rule with the same `id` in a closer layer replaces the inherited one. `devbooster config [path]` shows the effective rules of a directory and the layer each one comes from.
+Each package can have its own `.devbooster/config.yaml`. A config can inherit rules with `extends`, which accepts a built-in preset (`devbooster:next`, `devbooster:react`, `devbooster:nest`, `devbooster:cdk`) or the path of a versioned YAML file inside the repository; a rule with the same `id` in a closer layer replaces the inherited one. `devbooster config [path]` shows the effective rules of a directory and the layer each one comes from.
+
+### Frontend layout (`next` and `react` presets)
+
+The interface lives under `src/presentation/`:
+
+- `pages/<Name>Page/index.tsx`, and components as `<Name>/index.tsx` (PascalCase) inside a `components/` folder.
+- Files in `hooks/`, `types/`, `constants/`, `helpers/` and `stores/` end in `.hook`, `.type`, `.constant`, `.helper` and `.store`, or are `index.ts`. A file named `use…` is a hook and ends in `.hook`.
+- No `entities/` under `src/presentation/`, and no `src/components/`, `src/pages/`, `src/hooks/` or `src/stores/`.
+- In Next.js, every `app/**/page.tsx` imports its page from `src/presentation/pages/` and no components, hooks, stores or `shared` code.
+
+A project can lower or switch off any of these rules by its `id` with a `reason`.
+
+### Pinned version
+
+The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` or `>=X.Y.Z`) says which DevBooster the project uses. `check`, `run`, `config`, `explain` and `test-rules` run the invoked version when it satisfies `version`, and otherwise the highest installed one that does, from `~/.dev-productivity-suite/releases/`. Nothing is downloaded: if none is installed, the command fails and prints how to install it.
 
 ### Options and output
 
@@ -204,35 +219,43 @@ devbooster create project --list-templates
 devbooster validate booster.config.yaml
 ```
 
-`--yes` accepts the confirmation and requires a configuration file. The generator refuses a destination that is not empty.
+| Template | Base |
+|---|---|
+| `next` | Next.js App Router, TypeScript and Tailwind. |
+| `react` | React with Vite and TypeScript. |
+| `nest` | NestJS API with a health endpoint and validated `PORT` and `NODE_ENV`. |
+
+Generated projects use Yarn 4 (through Corepack) and need Node.js 22.12 or newer.
+
+Only `template` is required in the configuration file; everything not mentioned is on:
 
 ```yaml
 # booster.config.yaml
-projectName: my-awesome-app
-template: react-next
-
+template: next
 sections:
-  cicd:
-    enabled: true
-    provider: github-actions
   linting:
-    enabled: true
     tools: [eslint, prettier]
   testing:
+    enabled: true # Jest
+  typecheck:
     enabled: true
-    framework: jest
+  checks:
+    enabled: true # devbooster check with the preset of the template
   git:
     init: true
     firstCommitMessage: "Initial commit from DevBooster"
 ```
 
-| Template | Base |
-|---|---|
-| `react` | React with browser modules and no bundler. |
-| `react-vite` | React with JSX and Vite. |
-| `react-next` | React, Next.js App Router, TypeScript and Tailwind. |
+- The name of the destination folder is the project name (lowercase letters, numbers, `-` and `_`). The destination must be empty or missing.
+- If anything fails or the creation is interrupted, what was created is removed. If only Git fails, the project stays and the commands to finish it are printed.
+- The new project pins the DevBooster version that created it. Inside an existing Git repository no new repository or commit is made and no version is pinned, because `version` only belongs in the root config; with checks on, the line to add there is printed.
+- `devbooster check` reads files tracked by Git, so a project created without Git needs `git init` and `git add` first.
+- The checks look for real-looking secrets in `.env.example` only, not in source code.
+- CI, deploy, Cypress, Vitest and Stylelint are no longer offered: asking for them is an error.
 
-Add-ons (`eslint`, `prettier`, `github-actions`) are chosen by the linting and CI options. Each `addons/<id>/addon.json` lists the compatible templates, the files it adds and the entries it adds to `package.json`; conflicts are detected before anything is written.
+**Upgrading from 1.x.** The templates `react-next` and `react-vite` are now `next` and `react`, and so are their presets. The old `react` template (no bundler) is gone, and `devbooster:react` now demands the Vite and TypeScript structure and its rules. Update `extends` in existing projects. `next` and `react` also demand the [frontend layout](#frontend-layout-next-and-react-presets): `src/components/` now blocks.
+
+The optional parts live in `addons/<id>/addon.json`; conflicts are detected before anything is written.
 
 ## Development
 

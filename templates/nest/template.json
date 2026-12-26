@@ -1,0 +1,29 @@
+{
+  "name": "nest",
+  "description": "API NestJS con TypeScript",
+  "tech": [
+    "nestjs",
+    "typescript"
+  ],
+  "defaultSections": {
+    "cicd": {
+      "enabled": false
+    },
+    "linting": {
+      "enabled": true,
+      "tools": [
+        "eslint",
+        "prettier"
+      ]
+    },
+    "testing": {
+      "enabled": true
+    },
+    "git": {
+      "init": true
+    },
+    "deploy": {
+      "enabled": false
+    }
+  }
+}

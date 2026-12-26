@@ -1,27 +1,46 @@
 {
-	"templates": [
-		"react",
-		"react-vite",
-		"react-next"
-	],
-	"files": [
-		"eslint.config.mjs"
-	],
-	"scripts": {
-		"lint": "eslint ."
-	},
-	"devDependencies": {
-		"eslint": "^9.0.0",
-		"eslint-plugin-react": "^7.37.0"
-	},
-	"variants": {
-		"react-next": {
-			"files": [
-				"eslint.config.mjs"
-			],
-			"devDependencies": {
-				"eslint-config-next": "^16.2.0"
-			}
-		}
-	}
+  "templates": [
+    "next",
+    "react",
+    "nest"
+  ],
+  "files": [],
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0"
+  },
+  "variants": {
+    "next": {
+      "files": [
+        "eslint.config.mjs"
+      ],
+      "devDependencies": {
+        "eslint-config-next": "^16.2.0"
+      }
+    },
+    "react": {
+      "files": [
+        "eslint.config.mjs"
+      ],
+      "devDependencies": {
+        "@eslint/js": "^9.0.0",
+        "eslint-plugin-jsx-a11y": "^6.10.0",
+        "eslint-plugin-react-hooks": "^5.2.0",
+        "globals": "^16.0.0",
+        "typescript-eslint": "^8.0.0"
+      }
+    },
+    "nest": {
+      "files": [
+        "eslint.config.mjs"
+      ],
+      "devDependencies": {
+        "@eslint/js": "^9.0.0",
+        "globals": "^16.0.0",
+        "typescript-eslint": "^8.0.0"
+      }
+    }
+  }
 }

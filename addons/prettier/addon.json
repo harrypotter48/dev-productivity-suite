@@ -1,16 +1,18 @@
 {
-	"templates": [
-		"react",
-		"react-vite",
-		"react-next"
-	],
-	"files": [
-		".prettierrc.json"
-	],
-	"scripts": {
-		"format": "prettier --write ."
-	},
-	"devDependencies": {
-		"prettier": "^3.5.3"
-	}
+  "templates": [
+    "next",
+    "react",
+    "nest"
+  ],
+  "files": [
+    ".prettierignore",
+    ".prettierrc.json"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3"
+  }
 }

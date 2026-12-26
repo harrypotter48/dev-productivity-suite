@@ -62,6 +62,9 @@ async function main(args: string[]): Promise<void> {
   const { GitRepositoryFiles } = await import(
     "./infrastructure/git/GitRepositoryFiles.js"
   );
+  const { GitProjectInitializer } = await import(
+    "./infrastructure/git/GitProjectInitializer.js"
+  );
   const { PicomatchMatcher } = await import(
     "./infrastructure/check/PicomatchMatcher.js"
   );
@@ -90,16 +93,32 @@ async function main(args: string[]): Promise<void> {
     "./infrastructure/check/TsconfigModuleResolver.js"
   );
   const reader = new ConfinedFileReader();
+  const files = new GitRepositoryFiles();
+  const { version } = createRequire(import.meta.url)("../package.json") as {
+    version: string;
+  };
+  // 014: RF-11.H1 — a project that pins another installed version is answered by that one.
+  const { runPinnedVersion } = await import(
+    "./infrastructure/version/run-pinned-version.js"
+  );
+  const pinned = await runPinnedVersion(args, {
+    cwd: process.cwd(),
+    homeDir: homedir(),
+    version,
+    files,
+    reader,
+    stderr: text => void process.stderr.write(text),
+  });
+  if (pinned !== undefined) {
+    process.exitCode = pinned;
+    return;
+  }
   const { ConfigResolver } = await import(
     "./infrastructure/config/ConfigResolver.js"
   );
   const { createVirtualPorts } = await import(
     "./infrastructure/check/virtualPorts.js"
   );
-  const { version } = createRequire(import.meta.url)("../package.json") as {
-    version: string;
-  };
-  const files = new GitRepositoryFiles();
   const configResolver = new ConfigResolver({
     files,
     reader,
@@ -112,7 +131,10 @@ async function main(args: string[]): Promise<void> {
       templates: new FileSystemTemplateRepository(),
       addons: new FileSystemAddonRepository(),
       generator: new FileSystemProjectGenerator(),
-      validateConfig: config => validator.validate(config),
+      git: new GitProjectInitializer(),
+      // RF-11.S1: schema errors stop the creation before writing.
+      schemaErrors: async config =>
+        validator.validate(config) ? [] : validator.getValidationErrors(),
     },
     new InteractiveConfigService(),
     validator,

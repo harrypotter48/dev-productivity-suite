@@ -22,6 +22,8 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 | HU-10 | Ejecutar `devbooster run test` | Dar a Rigorkit una salida breve de pruebas con el código real y el log completo | run | M | — | done | 010-run-test |
 | HU-11 | Ejecutar `devbooster run build\|lint\|typecheck` | Dar a Rigorkit el mismo contrato para compilación, lint y tipos | run | M | HU-10 | done | 011-run-basic-tasks |
 | HU-12 | `devbooster brain search` y `read` | Encontrar y leer la nota del vault con menos tokens, tiempo y llamadas | brain | M | — | done | 012-brain |
+| HU-13 | Crear proyectos Next, React y Nest que funcionen | Empezar un proyecto con ESLint, Prettier, Jest y typecheck sin configurarlo a mano | create | L | — | wip | 013-plantillas-minimas |
+| HU-14 | Un proyecto Next o React nuevo nace cumpliendo las convenciones del dueño y se revisa con la misma versión en local y en CI | No repetir las reglas en cada proyecto ni tener resultados distintos entre máquina y CI | create, check | L | HU-13 | done | 014-convenciones-frontend |
 
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).
@@ -39,3 +41,33 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 - Reglas integradas: se declaran como cualquier regla en `rules`, con las mismas claves del plugin de qagate (`packageGroups`, `internalPrefixes`, `sourceDirs`, `excludeDirs`).
 - `env-manifest` se divide en reglas separadas, cada una con su severidad (la división exacta se define en la spec de HU-5).
 - Hallazgos sin línea: `line` 1. Paridad con qagate: portar los casos de sus tests como escenarios.
+
+## Entrevista del dueño para HU-14 (2026-12-25, respuestas que alimentan la spec)
+Punto de partida para `sdd-triage`. ID, tier y spec sin aprobar.
+
+Decidido por el dueño:
+- Las convenciones son globales y no se copian en cada proyecto: DevBooster genera con ellas y rigorkit las comprueba.
+- Frontend bajo `src/presentation/`, sin `entities` (van en `domain`).
+- En Next, `app/<ruta>/page.tsx` con `export default` solo renderiza `src/presentation/pages/<X>Page/index.tsx`.
+- Componentes en `<Componente>/index.tsx`.
+- Todos usan la última versión, pero hace falta fijarla para que CI use la misma que la máquina local.
+- El lanzador ejecuta la versión que fija cada proyecto.
+
+Propuesto y no objetado (confirmar en la spec):
+- Las convenciones viven en los presets de DevBooster, sin repo aparte; el proyecto puede sobrescribirlas en `.devbooster/config.yaml`.
+- `src/presentation/components/` para componentes y `shared/` para lo usado en 2 o más sitios.
+- Sufijos `.hook`, `.type`, `.constant`, `.helper`, `.store`.
+- La versión se fija con `version:` del config raíz; si falta, error con el comando de instalación, sin descarga automática.
+
+Objetivo propuesto (sin aprobar), criterios:
+1. Los presets `next` y `react` exigen las convenciones acordadas.
+2. Un `next` y un `react` recién generados pasan `devbooster check`, y un ejemplo que incumple cada regla falla.
+3. El lanzador ejecuta la versión fijada o da error con el comando de instalación.
+4. Tests acotados, lint y build en verde en los dos repos.
+
+Fuera de alcance: el repo rigorkit (decidido al abrir la spec), gestor propio («forja»), convenciones de backend, adopción en synapse, CI de los proyectos, un comando de actualización.
+
+Sin comprobar o sin resolver:
+- Que todas las convenciones se puedan expresar con las reglas actuales.
+- La spec, ya aceptada, está en `specs/archive/014-convenciones-frontend/spec.md`.
+- No publicar la 2.0.0 hasta que entren HU-13 y HU-14.

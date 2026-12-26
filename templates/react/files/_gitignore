@@ -1,0 +1,9 @@
+node_modules
+.yarn/*
+!.yarn/patches
+.env
+.env.*
+!.env.example
+coverage
+*.tsbuildinfo
+dist

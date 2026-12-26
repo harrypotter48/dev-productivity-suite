@@ -1,0 +1,37 @@
+name: Templates
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generated-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [next, react, nest]
+        variant:
+          [all, none, no-eslint, no-prettier, no-jest, no-typecheck, no-checks]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable Corepack
+        run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Git identity for the first commit
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+      - run: yarn install --immutable
+      - run: yarn build
+      - run: yarn test src/__tests__/013-runtime.test.ts
+        env:
+          DEVBOOSTER_E2E: "1"
+          E2E_TEMPLATE: ${{ matrix.template }}
+          E2E_VARIANT: ${{ matrix.variant }}

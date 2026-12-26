@@ -1,240 +1,107 @@
+// 013: RF-8, RF-10, RF-12, RF-24 — the questions of a new project. Cancelling any of them stops everything.
 import prompts from "prompts";
 
-import type { ProjectConfig } from "../../domain/entities/Project.js";
 import type { Template } from "../../domain/entities/Template.js";
+import { isValidProjectName } from "../../domain/project/name.js";
+import { DEFAULT_COMMIT } from "../../domain/project/options.js";
+
+export const CANCELLED = "Creación cancelada";
+
+type Question = Parameters<typeof prompts>[0];
 
 export class InteractiveConfigService {
+  /** Returns the answers in the shape of a configuration file. */
   async collectProjectConfig(
     templates: Template[],
-    selected?: Template
-  ): Promise<ProjectConfig> {
+    selected: Template | undefined,
+    askName: boolean
+  ): Promise<Record<string, unknown>> {
     console.log("🚀 DevBooster - Configuración Interactiva\n");
 
-    // Seleccionar plantilla
-    const templateResponse = selected
-      ? { template: selected.name }
-      : await prompts({
-          type: "select",
-          name: "template",
-          message: "Selecciona una plantilla:",
-          choices: templates.map(t => ({
-            title: `${t.name} - ${t.description}`,
-            value: t.name,
-            description: `Tecnologías: ${t.technologies.join(", ")}`,
-          })),
-        });
-
-    if (!templateResponse.template) {
-      throw new Error("No se seleccionó ninguna plantilla");
-    }
-
-    const defaults = (
-      selected ??
-      templates.find(template => template.name === templateResponse.template)
-    )?.defaultConfig;
-
-    // Nombre del proyecto
-    const nameResponse = await prompts({
-      type: "text",
-      name: "projectName",
-      message: "Nombre del proyecto:",
-      validate: (value: string) => {
-        if (!value || value.trim().length === 0) {
-          return "El nombre del proyecto es requerido";
-        }
-        if (!/^[a-zA-Z0-9-_]+$/.test(value)) {
-          return "Solo se permiten letras, números, guiones y guiones bajos";
-        }
-        return true;
-      },
-    });
-
-    if (!nameResponse.projectName) {
-      throw new Error("No se proporcionó un nombre de proyecto");
-    }
-
-    // Configuración de CI/CD
-    const cicdResponse = await prompts({
-      type: "confirm",
-      name: "cicdEnabled",
-      message: "¿Habilitar CI/CD?",
-      initial: defaults?.cicd.enabled ?? true,
-    });
-
-    let cicdConfig: ProjectConfig["sections"]["cicd"] = {
-      enabled: cicdResponse.cicdEnabled || false,
-    };
-
-    if (cicdResponse.cicdEnabled) {
-      const cicdDetails = await prompts([
-        {
-          type: "select",
-          name: "provider",
-          message: "Proveedor de CI/CD:",
-          choices: [{ title: "GitHub Actions", value: "github-actions" }],
-        },
-        {
-          type: "confirm",
-          name: "deployOnPush",
-          message: "¿Desplegar automáticamente en push?",
-          initial: true,
-        },
-      ]);
-      cicdConfig = {
-        ...cicdConfig,
-        provider:
-          cicdDetails.provider as ProjectConfig["sections"]["cicd"]["provider"],
-        deployOnPush: cicdDetails.deployOnPush,
-      };
-    }
-
-    // Configuración de Linting
-    const lintingResponse = await prompts({
-      type: "confirm",
-      name: "lintingEnabled",
-      message: "¿Habilitar linting?",
-      initial: defaults?.linting.enabled ?? true,
-    });
-
-    let lintingConfig: ProjectConfig["sections"]["linting"] = {
-      enabled: lintingResponse.lintingEnabled || false,
-    };
-
-    if (lintingResponse.lintingEnabled) {
-      const lintingDetails = await prompts({
-        type: "multiselect",
-        name: "tools",
-        message: "Herramientas de linting:",
-        choices: [
-          {
-            title: "ESLint",
-            value: "eslint",
-            selected: defaults?.linting.tools?.includes("eslint") ?? true,
-          },
-          {
-            title: "Prettier",
-            value: "prettier",
-            selected: defaults?.linting.tools?.includes("prettier") ?? true,
-          },
-        ],
-      });
-      lintingConfig = {
-        ...lintingConfig,
-        tools: lintingDetails.tools || [],
-      };
-    }
-
-    // Configuración de Testing
-    const testingResponse = await prompts({
-      type: "confirm",
-      name: "testingEnabled",
-      message: "¿Habilitar testing?",
-      initial: defaults?.testing.enabled ?? false,
-    });
-
-    let testingConfig: ProjectConfig["sections"]["testing"] = {
-      enabled: testingResponse.testingEnabled || false,
-    };
-
-    if (testingResponse.testingEnabled) {
-      const testingDetails = await prompts({
+    // RF-1.H1: ask only among the offered templates, unless one was given.
+    const template =
+      selected?.name ??
+      (await this.ask<string>({
         type: "select",
-        name: "framework",
-        message: "Framework de testing:",
-        choices: [
-          { title: "Jest", value: "jest" },
-          { title: "Vitest", value: "vitest" },
-          { title: "Cypress", value: "cypress" },
-        ],
-      });
-      testingConfig = {
-        ...testingConfig,
-        framework:
-          testingDetails.framework as ProjectConfig["sections"]["testing"]["framework"],
-      };
-    }
+        name: "value",
+        message: "Selecciona una plantilla:",
+        choices: templates.map(entry => ({
+          title: `${entry.name} - ${entry.description}`,
+          value: entry.name,
+        })),
+      }));
 
-    // Configuración de Git
-    const gitResponse = await prompts([
-      {
+    // RF-12.H1: with a destination the name is not asked. RF-14.F1: validated.
+    const projectName = askName
+      ? await this.ask<string>({
+          type: "text",
+          name: "value",
+          message: "Nombre del proyecto:",
+          validate: (value: string) =>
+            isValidProjectName(value) ||
+            "Usa minúsculas, números, - y _, empezando por letra o número",
+        })
+      : "";
+
+    const yes = (message: string) =>
+      this.ask<boolean>({
         type: "confirm",
-        name: "gitInit",
-        message: "¿Inicializar repositorio Git?",
-        initial: defaults?.git.init ?? true,
-      },
-      {
-        type: "text",
-        name: "firstCommitMessage",
-        message: "Mensaje del primer commit:",
-        initial: "Initial commit from DevBooster",
-      },
-    ]);
-
-    // Configuración de Deploy
-    const deployResponse = await prompts({
-      type: "confirm",
-      name: "deployEnabled",
-      message: "¿Habilitar configuración de despliegue?",
-      initial: defaults?.deploy.enabled ?? false,
-    });
-
-    let deployConfig: ProjectConfig["sections"]["deploy"] = {
-      enabled: deployResponse.deployEnabled || false,
-    };
-
-    if (deployResponse.deployEnabled) {
-      const deployDetails = await prompts({
-        type: "select",
-        name: "platform",
-        message: "Plataforma de despliegue:",
-        choices: [
-          { title: "Vercel", value: "vercel" },
-          { title: "Netlify", value: "netlify" },
-          { title: "Heroku", value: "heroku" },
-        ],
+        name: "value",
+        message,
+        initial: true,
       });
-      deployConfig = {
-        ...deployConfig,
-        platform:
-          deployDetails.platform as ProjectConfig["sections"]["deploy"]["platform"],
-      };
-    }
+    // RF-8.H1: every tool is proposed as yes. RF-9.H1: a no leaves it out.
+    const tools = [
+      ...((await yes("¿Agregar ESLint?")) ? ["eslint"] : []),
+      ...((await yes("¿Agregar Prettier?")) ? ["prettier"] : []),
+    ];
+    const testing = await yes("¿Agregar tests con Jest?");
+    const typecheck = await yes("¿Agregar la tarea de typecheck?");
+    const checks = await yes("¿Agregar los checks de DevBooster?");
+    const init = await yes("¿Iniciar un repositorio Git?");
+    // RF-10.E1: without Git there is no message to ask.
+    const message = init
+      ? await this.ask<string>({
+          type: "text",
+          name: "value",
+          message: "Mensaje del primer commit:",
+          initial: DEFAULT_COMMIT,
+        })
+      : DEFAULT_COMMIT;
 
     return {
-      projectName: nameResponse.projectName,
-      template: templateResponse.template,
+      // RF-12.H1: no name in the answers when the destination already gives it.
+      ...(projectName ? { projectName } : {}),
+      template,
       sections: {
-        cicd: cicdConfig,
-        linting: lintingConfig,
-        testing: testingConfig,
-        git: {
-          init: gitResponse.gitInit || false,
-          firstCommitMessage:
-            gitResponse.firstCommitMessage || "Initial commit from DevBooster",
-        },
-        deploy: deployConfig,
+        linting: { enabled: tools.length > 0, tools },
+        testing: { enabled: testing },
+        typecheck: { enabled: typecheck },
+        checks: { enabled: checks },
+        git: { init, firstCommitMessage: message },
       },
     };
   }
 
-  async confirmConfig(config: ProjectConfig): Promise<boolean> {
-    console.log("\n📋 Resumen de configuración:");
-    console.log(`Proyecto: ${config.projectName}`);
-    console.log(`Plantilla: ${config.template}`);
-    console.log("\nSecciones:");
-    console.log(`  CI/CD: ${config.sections.cicd.enabled ? "✅" : "❌"}`);
-    console.log(`  Linting: ${config.sections.linting.enabled ? "✅" : "❌"}`);
-    console.log(`  Testing: ${config.sections.testing.enabled ? "✅" : "❌"}`);
-    console.log(`  Git: ${config.sections.git.init ? "✅" : "❌"}`);
-    console.log(`  Deploy: ${config.sections.deploy.enabled ? "✅" : "❌"}`);
-
-    const response = await prompts({
+  async confirm(summary: string[]): Promise<boolean> {
+    console.log(`\n📋 Resumen de configuración:\n${summary.join("\n")}`);
+    return this.ask<boolean>({
       type: "confirm",
-      name: "confirm",
+      name: "value",
       message: "¿Deseas aplicar estas opciones?",
       initial: true,
     });
+  }
 
-    return response.confirm || false;
+  private async ask<T>(question: Question): Promise<T> {
+    const answer = await prompts(question, {
+      onCancel: () => {
+        throw new Error(CANCELLED);
+      },
+    });
+    const value = (answer as { value?: unknown }).value;
+    // RF-8.F1: a cancelled question is never read as "no".
+    if (value === undefined) throw new Error(CANCELLED);
+    return value as T;
   }
 }

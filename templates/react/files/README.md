@@ -1,5 +1,5 @@
 # {{projectName}}
 
-Ejecuta `npm install` y después `npm run dev`.
+Proyecto React con Vite y TypeScript.
 
-React se carga desde esm.sh. La página requiere conexión al CDN.
+Requiere Node.js 22.12 o posterior. Ejecuta `corepack enable`, `yarn install` y `yarn dev`.

@@ -1,4 +1,4 @@
-# Baseline — cli (2026-11-30, actualizado tras 011-run-basic-tasks)
+# Baseline — cli (2026-11-30, actualizado tras 014-convenciones-frontend)
 
 Módulo: `src/main.ts` y `src/infrastructure/cli/**` (incluye `InteractiveConfigService`, `run-helper` y los comandos `create`, `code context`, `git compact`).
 
@@ -23,6 +23,8 @@ Adaptado a un CLI: una fila por comando, no por campo.
 | `validate <config-path>` (oculto) | `project.ts:78-85` | No | `.yaml`, `.yml` o `.json` (`:88-96`) | Válida: mensaje y exit 0; inválida: lanza error → exit 1 | `README.md:92` (lo documenta con `npx`) |
 
 Cableado de dependencias: `FileSystemTemplateRepository`, `FileSystemAddonRepository`, `FileSystemProjectGenerator` y `ConfigValidator` se crean en `main.ts:23-29` y entran por `ProjectCreationPorts`; el CLI no importa infraestructura de fs desde el dominio.
+
+**Versión fijada (014).** Antes de cargar la CLI, `main` lee `version` del config raíz para `check`, `run`, `config`, `explain` y `test-rules`; si otra release instalada la cumple, la ejecuta como proceso hijo con los mismos argumentos (`src/infrastructure/version/run-pinned-version.ts`). Sin ninguna, termina con 2 y el comando de instalación. `create project` escribe `version` en un proyecto que no queda dentro de un repositorio.
 
 ## Known mismatches
 - **Registro de `code` y `git` solo para `--help`** (008, HW-01 resuelto): commander los declara (`DevBoosterCLI.ts`) sin `action` y `main` los intercepta antes (`main.ts:14-15`); ya no hay acciones muertas.

@@ -1,5 +1,7 @@
 // 001: RF-14.H1 (stable order), RF-10.H1 and RF-11.H1 (exit from blockers), INV-2 (deterministic).
 // 002: RF-15.H1 (dispatch by type), RF-13.H1 (parse-error findings), D7 (message tie-break).
+import path from "node:path";
+
 import type {
   CheckConfig,
   ConfigScope,
@@ -19,6 +21,7 @@ import {
   type RuleContextPorts,
 } from "../../domain/rules/context.js";
 import { evaluateRule } from "../../domain/rules/index.js";
+import { packageName } from "../../domain/rules/package-name.js";
 
 import { applyAdoption } from "./adoption.js";
 import { isChanged, isIntroduced } from "./introduced.js";
@@ -131,6 +134,7 @@ export async function runChecks(
   const failureKeys = new Set<string>();
   let hasRules = false;
 
+  const every: ReadonlySet<string> = new Set(all);
   for (const scope of scopes) {
     if (packageDir !== undefined && !related(scope.dir, packageDir)) continue;
     const dir = scope.dir;
@@ -144,6 +148,7 @@ export async function runChecks(
             .filter(f => f.startsWith(`${dir}/`))
             .map(f => f.slice(dir.length + 1));
     const base = ports.reader;
+    const aliases = ports.resolver;
     const scoped: RuleContextPorts =
       dir === ""
         ? ports
@@ -151,6 +156,20 @@ export async function runChecks(
             ...ports,
             reader: base && {
               read: (r: string, f: string) => base.read(r, prefix(f)),
+            },
+            // 014: RF-9.F1: a tsconfig is found and extended as in the whole repository; the answer is
+            // given back relative to the scope, like the paths of its rules.
+            resolver: aliases && {
+              resolve: async (r: string, from: string, to: string) => {
+                const found = await aliases.resolve(r, prefix(from), to, every);
+                if (found.kind !== "path") return found;
+                const inside = path.posix.relative(dir, found.path);
+                // An alias that leads out of the scope counts as the package it was written as, so a
+                // rule that forbids that package still sees it, subpaths included.
+                return inside.startsWith("../") && !to.startsWith(".")
+                  ? { kind: "package" as const, name: packageName(to) }
+                  : { ...found, path: inside };
+              },
             },
             displayPath: prefix,
             scopeDir: dir,
