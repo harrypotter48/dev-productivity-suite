@@ -161,9 +161,13 @@ export async function runChecks(
             resolver: aliases && {
               resolve: async (r: string, from: string, to: string) => {
                 const found = await aliases.resolve(r, prefix(from), to, every);
-                return found.kind === "path"
-                  ? { ...found, path: path.posix.relative(dir, found.path) }
-                  : found;
+                if (found.kind !== "path") return found;
+                const inside = path.posix.relative(dir, found.path);
+                // An alias that leads out of the scope keeps the name it was written with, so a
+                // rule that forbids that name still sees it.
+                return inside.startsWith("../") && !to.startsWith(".")
+                  ? { kind: "package" as const, name: to }
+                  : { ...found, path: inside };
               },
             },
             displayPath: prefix,
