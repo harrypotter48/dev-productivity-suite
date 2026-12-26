@@ -213,11 +213,11 @@ const withIndex = (id: string, folders: string, folder: string) =>
   );
 
 // RF-6.H1, RF-6.F1: each shared-code folder has its suffix; RF-6.E1: `index.ts` and tests are admitted.
-const suffixed = (suffix: string, extensions: string[] = ["ts"]) =>
+const suffixed = (suffix: string) =>
   named(
     `${suffix}-names`,
     `${UI}/**/${suffix}s/**`,
-    [...extensions.map(ext => `*.${suffix}.${ext}`), "index.ts"],
+    [`*.${suffix}.ts`, `*.${suffix}.tsx`, "index.ts"],
     `${UI}/shared/${suffix}s/card.ts`,
     `${UI}/shared/${suffix}s/card.${suffix}.ts`
   );
@@ -258,7 +258,7 @@ const layout = [
     `${UI}/components/Card.tsx`,
     `${UI}/components/Card/index.tsx`
   ),
-  suffixed("hook", ["ts", "tsx"]),
+  suffixed("hook"),
   suffixed("type"),
   suffixed("constant"),
   suffixed("helper"),

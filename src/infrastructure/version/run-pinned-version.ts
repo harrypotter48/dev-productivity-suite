@@ -12,7 +12,10 @@ import { chooseVersion } from "../../domain/project/pinned-version.js";
 import { isValidVersionRange } from "../../domain/rules/version.js";
 import { projectConfigPath } from "../config/load-run-config.js";
 
-import { installedReleases } from "./installed-releases.js";
+import {
+  installedReleases,
+  type InstalledRelease,
+} from "./installed-releases.js";
 
 export interface PinnedContext {
   cwd: string;
@@ -50,11 +53,40 @@ function explicitConfig(args: string[]): string | undefined {
   return found;
 }
 
+/** RF-11.E1: the version of the root applies from any folder; outside Git, the current one is the root. */
+const rootOf = (context: PinnedContext): Promise<string> =>
+  context.files.root(context.cwd).catch(() => context.cwd);
+
+const isFile = (file: string): Promise<boolean> =>
+  fs.stat(file).then(
+    stat => stat.isFile(),
+    () => false
+  );
+
+/** INV-2: whatever is inside the project is content of the project, even if `HOME` points there. */
+async function outsideProject(
+  releases: InstalledRelease[],
+  context: PinnedContext
+): Promise<InstalledRelease[]> {
+  const root = await fs.realpath(await rootOf(context));
+  const found = await Promise.all(
+    releases.map(async release => {
+      const relative = path.relative(root, await fs.realpath(release.main));
+      return relative.startsWith("..") || path.isAbsolute(relative)
+        ? release
+        : undefined;
+    })
+  );
+  return found.filter(
+    (release): release is InstalledRelease => release !== undefined
+  );
+}
+
 /** The `version` of the configuration that applies; a file that cannot be read is reported by the command itself. */
 async function readPin(
   args: string[],
   context: PinnedContext
-): Promise<{ file: string; value: unknown } | undefined> {
+): Promise<{ file: string; value?: unknown; unreadable?: true } | undefined> {
   const explicit = explicitConfig(args);
   try {
     let file = projectConfigPath;
@@ -65,11 +97,16 @@ async function readPin(
       if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) return undefined;
       text = await fs.readFile(file, "utf8");
     } else {
-      // RF-11.E1: the version of the root applies from any folder; outside Git, the current one.
-      const root = await context.files
-        .root(context.cwd)
-        .catch(() => context.cwd);
-      text = await context.reader.read(root, projectConfigPath);
+      const root = await rootOf(context);
+      try {
+        text = await context.reader.read(root, projectConfigPath);
+      } catch {
+        // RF-12.F1: `run` reads its file by other means, so it would go on ignoring the pin.
+        return args[0] === "run" &&
+          (await isFile(path.join(root, projectConfigPath)))
+          ? { file, unreadable: true }
+          : undefined;
+      }
     }
     const raw = parseYaml(text);
     if (typeof raw !== "object" || raw === null) return undefined;
@@ -126,6 +163,12 @@ export async function runPinnedVersion(
   const pin = await readPin(args, context);
   if (!pin) return undefined;
   const { file, value } = pin;
+  if (pin.unreadable) {
+    context.stderr(
+      `${file}: no se puede leer para saber qué versión usar (¿enlace fuera del repositorio o demasiado grande?)\n`
+    );
+    return 2;
+  }
   // RF-15.F1, RF-15.S1: an invalid value is named and nothing else is run.
   const range = typeof value === "string" ? value : "";
   if (!isValidVersionRange(range)) {
@@ -134,7 +177,10 @@ export async function runPinnedVersion(
     );
     return 2;
   }
-  const releases = await installedReleases(context.homeDir);
+  const releases = await outsideProject(
+    await installedReleases(context.homeDir),
+    context
+  );
   const choice = chooseVersion(
     range,
     context.version,
