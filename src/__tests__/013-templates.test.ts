@@ -27,6 +27,8 @@ const VARIANTS: Record<string, Record<string, unknown>> = {
 };
 
 const repo = path.resolve(process.cwd());
+// 014: RF-10 — a new project pins the version that created it, so it is checked with that one.
+const TOOL_VERSION = JSON.parse(fs.readFileSync(path.join(repo, "package.json"), "utf8")).version as string;
 const ports: ProjectCreationPorts = {
   templates: new FileSystemTemplateRepository(path.join(repo, "templates")),
   addons: new FileSystemAddonRepository(path.join(repo, "addons")),
@@ -51,7 +53,7 @@ async function check(files: Record<string, string>) {
   const resolved = await new ConfigResolver({
     files: virtual.files,
     reader: virtual.reader!,
-    toolVersion: "2.0.0",
+    toolVersion: TOOL_VERSION,
   }).resolve("/repo", "/repo");
   expect(resolved.errors).toBeUndefined();
   return runChecks(virtual, resolved.scopes ?? [], "/repo", { today: "2026-12-25" });
