@@ -1,5 +1,7 @@
 // 001: RF-14.H1 (stable order), RF-10.H1 and RF-11.H1 (exit from blockers), INV-2 (deterministic).
 // 002: RF-15.H1 (dispatch by type), RF-13.H1 (parse-error findings), D7 (message tie-break).
+import path from "node:path";
+
 import type {
   CheckConfig,
   ConfigScope,
@@ -131,6 +133,7 @@ export async function runChecks(
   const failureKeys = new Set<string>();
   let hasRules = false;
 
+  const every: ReadonlySet<string> = new Set(all);
   for (const scope of scopes) {
     if (packageDir !== undefined && !related(scope.dir, packageDir)) continue;
     const dir = scope.dir;
@@ -153,10 +156,15 @@ export async function runChecks(
             reader: base && {
               read: (r: string, f: string) => base.read(r, prefix(f)),
             },
-            // 014: RF-9.F1: aliases are read from the package, like every other file of the scope.
+            // 014: RF-9.F1: a tsconfig is found and extended as in the whole repository; the answer is
+            // given back relative to the scope, like the paths of its rules.
             resolver: aliases && {
-              resolve: (r: string, from: string, to: string, files) =>
-                aliases.resolve(`${r}/${dir}`, from, to, files),
+              resolve: async (r: string, from: string, to: string) => {
+                const found = await aliases.resolve(r, prefix(from), to, every);
+                return found.kind === "path"
+                  ? { ...found, path: path.posix.relative(dir, found.path) }
+                  : found;
+              },
             },
             displayPath: prefix,
             scopeDir: dir,
