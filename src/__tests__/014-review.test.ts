@@ -125,7 +125,7 @@ describe("014-convenciones-frontend review", () => {
   it("RF-9.E1: a package rule written by name still blocks an alias that leads out of the package", async () => {
     write(project, "tsconfig.json", JSON.stringify({ compilerOptions: { paths: { "@acme/*": ["./packages/*"] } } }));
     write(project, "packages/db/index.ts", "export {};\n");
-    write(project, "apps/web/a.ts", 'import "@acme/db";\n');
+    write(project, "apps/web/a.ts", 'import "@acme/db";\nimport "@acme/db/client";\n');
     write(project, "apps/web/.devbooster/config.yaml", 'schema: 1\nrules:\n  - id: no-db\n    type: import-boundaries\n    from: ["**"]\n    to: ["@acme/db"]\n');
     const reader = new ConfinedFileReader();
     const ports = {
@@ -137,7 +137,10 @@ describe("014-convenciones-frontend review", () => {
     };
     const resolved = await new ConfigResolver({ files: ports.files, reader, toolVersion: "2.0.0" }).resolve(project, project);
     const { findings } = await runChecks(ports, resolved.scopes ?? [], project, { today: "2026-12-25" });
-    expect(findings).toEqual([expect.objectContaining({ rule: "no-db", file: "apps/web/a.ts" })]);
+    expect(findings.map(f => [f.rule, f.file, f.line])).toEqual([
+      ["no-db", "apps/web/a.ts", 1],
+      ["no-db", "apps/web/a.ts", 2],
+    ]);
   });
 
   it.each(["__tests__", "__mocks__"])("RF-6.E1: what is inside %s is test code", async folder => {
