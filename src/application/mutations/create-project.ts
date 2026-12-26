@@ -85,11 +85,14 @@ export async function createProject(
     selected.map(addon => ports.addons.load(addon, template.name))
   );
   const project = new Project({ ...config, projectName: name }, target);
+  // 014: RF-16.H1: `version` is only valid in the root configuration, so a project inside a repository does not pin it.
+  const nested = await ports.git.isInsideRepository(path.dirname(target));
   const undo = await ports.generator.generate(
     project,
     template,
     addons,
-    signal
+    signal,
+    !nested
   );
 
   // RF-10.H1: default commit message. RF-21.H1, RF-27.E1: never nest a repository.
@@ -133,6 +136,13 @@ export async function createProject(
       left.length === 0
         ? "Creación interrumpida"
         : `Creación interrumpida. No se pudo borrar: ${left.join(", ")}`
+    );
+  }
+
+  // 014: RF-16.H1, RF-16.E1: without checks there is nothing to review, so there is no notice.
+  if (nested && checks?.enabled && ports.generator.toolVersion) {
+    notices.push(
+      `La versión no se fija porque el proyecto está dentro de otro repositorio. Para fijarla, añade \`version: ${ports.generator.toolVersion}\` al .devbooster/config.yaml de su raíz.`
     );
   }
 

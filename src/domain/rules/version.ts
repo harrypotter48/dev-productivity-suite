@@ -32,6 +32,17 @@ function bounds(range: string): { min: Version; below?: Version } | undefined {
   }
 }
 
+/** Order of two X.Y.Z versions, by number and not by text. */
+export function compareVersions(a: string, b: string): number {
+  const [first, second] = [parse(a), parse(b)];
+  // RF-14.E1: 1.5.10 is higher than 1.5.9.
+  return first && second ? compare(first, second) : 0;
+}
+
+/** The X.Y.Z written in a range: a version that satisfies it. */
+export const baseVersion = (range: string): string =>
+  range.replace(/^[^0-9]*/, "");
+
 export const isValidVersionRange = (range: string): boolean =>
   bounds(range) !== undefined;
 

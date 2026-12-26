@@ -15,12 +15,22 @@ const REDIRECTS = [
   "GIT_NAMESPACE",
 ];
 
+const exists = (folder: string): Promise<boolean> =>
+  fs.stat(folder).then(
+    () => true,
+    () => false
+  );
+
 export class GitProjectInitializer implements GitInitializer {
   constructor(private readonly environment: NodeJS.ProcessEnv = process.env) {}
 
   async isInsideRepository(target: string): Promise<boolean> {
+    // 014: RF-16.H1: a folder not created yet is inside whatever holds its closest existing one.
+    let folder = target;
+    while (path.dirname(folder) !== folder && !(await exists(folder)))
+      folder = path.dirname(folder);
     try {
-      const output = await this.git(target, [
+      const output = await this.git(folder, [
         "rev-parse",
         "--is-inside-work-tree",
       ]);

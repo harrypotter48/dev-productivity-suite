@@ -23,7 +23,8 @@ export async function planProjectFiles(
   template: Template,
   config: ProjectConfig,
   projectName: string,
-  addons: readonly ProjectAddon[]
+  addons: readonly ProjectAddon[],
+  version?: string
 ): Promise<Map<string, string>> {
   const render = (content: string) =>
     content.split("{{projectName}}").join(projectName);
@@ -85,7 +86,13 @@ export async function planProjectFiles(
     : {};
   add(
     ".devbooster/config.yaml",
-    yaml.stringify({ schema: 1, ...checks, run }),
+    // 014: RF-10.H1, RF-10.E1: the project is run by the version that created it, checks or not.
+    yaml.stringify({
+      schema: 1,
+      ...(version === undefined ? {} : { version }),
+      ...checks,
+      run,
+    }),
     "DevBooster"
   );
   return files;

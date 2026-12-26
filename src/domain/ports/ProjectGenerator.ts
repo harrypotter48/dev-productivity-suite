@@ -6,10 +6,13 @@ import type { Template } from "../entities/Template.js";
 export type UndoGeneration = () => Promise<string[]>;
 
 export interface ProjectGenerator {
+  /** The version it writes in the configuration of a project that pins one. */
+  readonly toolVersion?: string;
   generate(
     project: Project,
     template: Template,
     addons: readonly ProjectAddon[],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    pinVersion?: boolean
   ): Promise<UndoGeneration>;
 }

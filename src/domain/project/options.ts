@@ -42,8 +42,8 @@ export function normalizeConfig(raw: unknown): NormalizedConfig {
   if (!isObject(raw))
     return { errors: ["La configuración debe ser un objeto"] };
   const errors: string[] = [];
+  // RF-11.S1: an unknown top-level key is an error.
   for (const key of Object.keys(raw))
-    // RF-11.S1: an unknown top-level key is an error.
     if (!["projectName", "template", "sections"].includes(key))
       errors.push(`${key}: clave desconocida`);
 

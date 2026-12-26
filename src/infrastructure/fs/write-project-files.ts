@@ -80,7 +80,7 @@ export async function writeProjectFiles(
       createdFiles.push(output);
     }
     stopIfAborted();
-  // RF-16.H1: any failure undoes what was created.
+    // RF-16.H1: any failure undoes what was created.
   } catch (error) {
     throw withLeftovers(error, await undo());
   }

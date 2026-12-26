@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import fs from "fs-extra";
@@ -13,12 +14,19 @@ import type {
 import { planProjectFiles } from "./plan-project-files.js";
 import { writeProjectFiles } from "./write-project-files.js";
 
+const { version } = createRequire(import.meta.url)("../../../package.json") as {
+  version: string;
+};
+
 export class FileSystemProjectGenerator implements ProjectGenerator {
+  readonly toolVersion = version;
+
   async generate(
     project: Project,
     template: Template,
     addons: readonly ProjectAddon[],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    pinVersion = true
   ): Promise<UndoGeneration> {
     const target = path.resolve(project.targetPath);
     await this.validateDestination(target);
@@ -26,7 +34,9 @@ export class FileSystemProjectGenerator implements ProjectGenerator {
       template,
       project.config,
       project.name,
-      addons
+      addons,
+      // RF-10.H1, RF-16.H1: a nested project does not pin.
+      pinVersion ? this.toolVersion : undefined
     );
     await this.validateDestination(target);
     return writeProjectFiles(target, files, { signal });
