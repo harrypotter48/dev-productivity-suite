@@ -72,7 +72,8 @@ async function outsideProject(
   const found = await Promise.all(
     releases.map(async release => {
       const relative = path.relative(root, await fs.realpath(release.main));
-      return relative.startsWith("..") || path.isAbsolute(relative)
+      // `..ci` is a folder inside; only `..` itself leads out.
+      return relative.split(path.sep)[0] === ".." || path.isAbsolute(relative)
         ? release
         : undefined;
     })

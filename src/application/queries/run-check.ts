@@ -144,6 +144,7 @@ export async function runChecks(
             .filter(f => f.startsWith(`${dir}/`))
             .map(f => f.slice(dir.length + 1));
     const base = ports.reader;
+    const aliases = ports.resolver;
     const scoped: RuleContextPorts =
       dir === ""
         ? ports
@@ -151,6 +152,11 @@ export async function runChecks(
             ...ports,
             reader: base && {
               read: (r: string, f: string) => base.read(r, prefix(f)),
+            },
+            // 014: RF-9.F1: aliases are read from the package, like every other file of the scope.
+            resolver: aliases && {
+              resolve: (r: string, from: string, to: string, files) =>
+                aliases.resolve(`${r}/${dir}`, from, to, files),
             },
             displayPath: prefix,
             scopeDir: dir,

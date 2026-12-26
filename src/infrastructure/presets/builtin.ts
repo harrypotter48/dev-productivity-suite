@@ -190,7 +190,8 @@ const named = (
       id,
       type: "file-naming",
       include: [include],
-      exclude: [HIDDEN, ...TESTS],
+      // RF-6.E1: tests and their helpers are not the code of the folder.
+      exclude: [HIDDEN, ...TESTS, ...IN_TEST_DIRS],
       patterns,
     },
     { [bad]: MODULE },
