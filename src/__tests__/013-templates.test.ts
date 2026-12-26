@@ -162,8 +162,8 @@ describe("013-plantillas-minimas templates", () => {
   const violations: Array<[string, string, string, string]> = [
     ["next", "src/components/Leak.tsx", "export const a = process.env.HOME;", "env-in-config"],
     ["next", "app/page.tsx", "process.env.NEXT_PUBLIC_APP_NAME;", "env-in-config"],
-    ["next", "src/components/bad-name.tsx", "export {};", "component-names"],
-    ["next", "src/config/bad.ts", 'import "../components/Welcome";', "layers"],
+    ["next", "src/presentation/components/bad-name/index.tsx", "export {};", "component-names"],
+    ["next", "src/config/bad.ts", 'import "../presentation/components/Welcome";', "layers"],
     ["next", "app/layout.tsx", "export {};", "layout-styles"],
     ["next", "src/other.ts", "process.env.NOT_DECLARED;", "env-declared"],
     ["react", "src/other.ts", "import.meta.env.VITE_X;", "env-in-config"],
