@@ -222,10 +222,10 @@ Archivo: `specs/archive/006-check-presets/`. Límites conocidos: `extends` de un
 - RF-8: CUANDO un config declara `extends` (un texto o una lista), EL SISTEMA DEBERÁ resolver cada referencia en orden, de modo que las reglas de una referencia posterior sustituyan por `id` a las de las anteriores y las del propio config sustituyan a todas; SI hay un ciclo o más de 5 niveles, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
 - RF-9: EL SISTEMA DEBERÁ aceptar como referencia un preset integrado (`devbooster:<nombre>`) o una ruta relativa a un archivo YAML versionado dentro del repo, resuelta desde el directorio del config que la declara (la de un preset, desde el directorio del preset); un preset solo puede contener `schema`, `rules` y `extends`, y SI la ruta sale del repo, no está en Git, es un enlace simbólico que sale o el archivo tiene otras claves, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
 - RF-10: SI una regla de un preset declara una severidad menor que `blocker` sin `reason`, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 indicando el preset; el aviso `downgrade` de una regla heredada indica la capa de la que viene.
-- RF-11: EL SISTEMA DEBERÁ ofrecer los presets integrados `devbooster:react`, `devbooster:react-next` y `devbooster:react-vite`, cada uno con una regla de estructura de su plantilla en `blocker` (`react-structure`, `react-next-structure`, `react-vite-structure`) que exige los archivos de entrada que `devbooster create` genera, y un proyecto generado con una plantilla DEBERÁ pasar `check` con su preset.
+- RF-11 (quedó atrás: los presets actuales son `next`, `react` y `nest` desde 013, sin archivar; la disposición de `next` y `react` está en la sección 014): EL SISTEMA DEBERÁ ofrecer los presets integrados `devbooster:react`, `devbooster:react-next` y `devbooster:react-vite`, cada uno con una regla de estructura de su plantilla en `blocker` (`react-structure`, `react-next-structure`, `react-vite-structure`) que exige los archivos de entrada que `devbooster create` genera, y un proyecto generado con una plantilla DEBERÁ pasar `check` con su preset.
 - RF-12: SI una referencia `devbooster:<nombre>` no existe, ENTONCES EL SISTEMA DEBERÁ terminar con código 2 listando los presets disponibles.
 ### Versión (H1)
-- RF-13: CUANDO el config de la raíz declara `version` (igual a `X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` o `>=X.Y.Z`), EL SISTEMA DEBERÁ terminar con código 2 indicando la versión pedida y la que se ejecuta si esta no la cumple, o si el valor es inválido; SI `version` aparece en un config que no es el de la raíz o en un preset, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
+- RF-13 (ampliado por 014, ver «Versión fijada»): CUANDO el config de la raíz declara `version` (igual a `X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` o `>=X.Y.Z`), EL SISTEMA DEBERÁ terminar con código 2 indicando la versión pedida y la que se ejecuta si esta no la cumple, o si el valor es inválido; SI `version` aparece en un config que no es el de la raíz o en un preset, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
 ### Comandos de descubrimiento (H3)
 - RF-14: CUANDO se ejecuta `devbooster config [ruta]` (por defecto la raíz), EL SISTEMA DEBERÁ imprimir, por cada regla que rige en ese directorio, su `id`, `type`, severidad efectiva, la capa de la que viene (raíz, directorio del paquete o preset) y, si está rebajada o apagada, su `reason` y `until`; con `--format json` el mismo contenido como JSON; SI `ruta` no es un directorio del repo, ENTONCES EL SISTEMA DEBERÁ terminar con código 2.
 - RF-15: CUANDO se ejecuta `devbooster list rules`, EL SISTEMA DEBERÁ imprimir los 10 tipos de regla con una descripción de una línea, y con `--format json` la lista como JSON.
@@ -261,3 +261,34 @@ Archivo: `specs/archive/008-check-debt/`. Cierra cuatro deudas diferidas de 005 
 ### Herramientas (H1, H2)
 - El lint (`yarn lint`) corre en el CI antes del build; `code context` y `git compact` se declaran en commander solo para `--help` y los atiende `main` (HW-01 resuelto).
 Límites conocidos: `devbooster --opción code context`, si llegara a commander sin pasar por `main`, termina con 0 en silencio (el CLI no tiene opciones globales).
+
+# Convenciones de frontend y versión fijada (cambio 014-convenciones-frontend)
+Archivo: `specs/archive/014-convenciones-frontend/`. Sin publicar a 2026-12-25 (sale con la 2.0.0). Límites aceptados: HW-03.
+
+## Invariants
+- INV-1: DevBooster nunca descarga ni instala una versión de sí mismo.
+- INV-2: Solo se ejecutan versiones ya instaladas; nada del contenido de un proyecto indica una ruta o un programa a ejecutar.
+- INV-3: No se añaden tipos de regla a `check`; las convenciones son datos de los presets.
+- INV-4: El preset y la plantilla `nest` no cambian.
+- INV-5: Un proyecto sigue pudiendo rebajar o apagar una regla de un preset con su motivo.
+
+## Functional requirements (EARS)
+### Reglas de los presets `next` y `react`
+- RF-3: SI hay archivos en `src/components/`, `src/pages/`, `src/hooks/` o `src/stores/`, ENTONCES `check` DEBERÁ bloquear.
+- RF-4: SI una carpeta dentro de `src/presentation/pages/` no se llama `<X>Page` o no tiene `index.tsx`, o hay un archivo suelto en `pages/`, ENTONCES `check` DEBERÁ bloquear.
+- RF-5: SI una carpeta de componente no está en PascalCase o no tiene `index.tsx`, o hay un archivo `.tsx` suelto en una carpeta `components/`, ENTONCES `check` DEBERÁ bloquear.
+- RF-6: SI un archivo de una carpeta `hooks/`, `types/`, `constants/`, `helpers/` o `stores/` de `src/presentation/` no termina en `.hook`, `.type`, `.constant`, `.helper` o `.store` según su carpeta, ENTONCES `check` DEBERÁ bloquear; se admite `index.ts`.
+- RF-7: SI un archivo de `src/presentation/` cuyo nombre empieza por `use` seguido de mayúscula no termina en `.hook`, ENTONCES `check` DEBERÁ bloquear.
+- RF-8: SI hay una carpeta `entities/` bajo `src/presentation/`, ENTONCES `check` DEBERÁ bloquear.
+- RF-9: SI en `next` un `app/**/page.tsx` no importa una página de `src/presentation/pages/`, o importa componentes, hooks, stores o `shared`, ENTONCES `check` DEBERÁ bloquear. En un paquete, el `tsconfig.json` se busca y se extiende como en el repositorio, y un alias que sale del paquete cuenta como su paquete.
+
+### Versión fijada
+- RF-11: CUANDO se ejecuta `check`, `run`, `config`, `explain` o `test-rules` en un proyecto que fija una versión instalada, EL SISTEMA DEBERÁ ejecutar esa versión con los mismos argumentos y devolver su salida y su código de salida.
+- RF-12: SI no hay instalada ninguna versión que cumpla la fijada, ENTONCES EL SISTEMA DEBERÁ fallar sin ejecutar el comando, y nombrar la versión y el comando para instalarla.
+- RF-13: SI el proyecto no fija versión, ENTONCES EL SISTEMA DEBERÁ usar la versión que se invocó.
+- RF-14: DONDE el proyecto declara un rango de versiones, EL SISTEMA DEBERÁ usar la invocada si lo cumple y, si no, la más alta instalada que lo cumpla.
+- RF-15: SI el valor de la versión no es una versión ni un rango admitido, ENTONCES EL SISTEMA DEBERÁ fallar y nombrarlo sin ejecutar ninguna otra versión.
+
+## Non-functional requirements
+- Elegir la versión añade menos de 200 ms a un comando.
+- Los mensajes no muestran variables de entorno.

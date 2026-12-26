@@ -23,7 +23,7 @@ Flat owner-ordered index: one HU/story/ticket per useful vertical slice, never a
 | HU-11 | Ejecutar `devbooster run build\|lint\|typecheck` | Dar a Rigorkit el mismo contrato para compilación, lint y tipos | run | M | HU-10 | done | 011-run-basic-tasks |
 | HU-12 | `devbooster brain search` y `read` | Encontrar y leer la nota del vault con menos tokens, tiempo y llamadas | brain | M | — | done | 012-brain |
 | HU-13 | Crear proyectos Next, React y Nest que funcionen | Empezar un proyecto con ESLint, Prettier, Jest y typecheck sin configurarlo a mano | create | L | — | wip | 013-plantillas-minimas |
-| HU-14 | Un proyecto Next o React nuevo nace cumpliendo las convenciones del dueño y se revisa con la misma versión en local y en CI | No repetir las reglas en cada proyecto ni tener resultados distintos entre máquina y CI | create, check | L | HU-13 | next | 014-convenciones-frontend |
+| HU-14 | Un proyecto Next o React nuevo nace cumpliendo las convenciones del dueño y se revisa con la misma versión en local y en CI | No repetir las reglas en cada proyecto ni tener resultados distintos entre máquina y CI | create, check | L | HU-13 | done | 014-convenciones-frontend |
 
 ## Open questions
 - HU-2 puede partirse en triage: `forbidden-code` necesita `typescript` en runtime (hoy solo devDependencies).
@@ -69,5 +69,5 @@ Fuera de alcance: el repo rigorkit (decidido al abrir la spec), gestor propio (�
 
 Sin comprobar o sin resolver:
 - Que todas las convenciones se puedan expresar con las reglas actuales.
-- La spec vigente es `specs/changes/014-convenciones-frontend/spec.md`.
+- La spec, ya aceptada, está en `specs/archive/014-convenciones-frontend/spec.md`.
 - No publicar la 2.0.0 hasta que entren HU-13 y HU-14.

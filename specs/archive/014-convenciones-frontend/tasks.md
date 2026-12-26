@@ -1,8 +1,8 @@
 # Tasks — 014-convenciones-frontend
 ## Resume state
-Stage: accepted · Approvals: spec aprobada 2026-12-25 (ver `spec.md`, Approval y Clarification 2); entrega aceptada por el dueño 2026-12-25.
+Stage: archived · Approvals: spec aprobada 2026-12-25 (ver `spec.md`, Approval y Clarification 2); entrega aceptada por el dueño 2026-12-25.
 Authorized blocks: B1, B2, B3 · Current block: B3 · Current task: revisiones.
-Pending/blockers: push y CI (no autorizados en el objetivo), después de los de la 013 · Next step: archivar.
+Pending/blockers: push y CI (no autorizados en el objetivo), después de los de la 013 · Next step: publicar con la 013.
 Review stations: seguridad, ronda 2: sin altos ni medios de la 014. QA, verificación extra aprobada por el dueño: M2 cerrado; M3 (subpath por alias), corregido; el dueño lo dio por cerrado el 2026-12-25 sin otra ronda · Approval decision: aceptada por el dueño.
 References: `spec.md`, `plan.md`.
 Dependencies checked: pendiente.
