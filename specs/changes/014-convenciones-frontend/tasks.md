@@ -2,12 +2,12 @@
 ## Resume state
 Stage: review · Approvals: spec aprobada 2026-12-25 (ver `spec.md`, Approval y Clarification 2).
 Authorized blocks: B1, B2, B3 · Current block: B3 · Current task: revisiones.
-Pending/blockers: el caso de subpath de `014-review.test.ts` sin commitear (espera al dueño); aceptación del dueño · Next step: esa decisión.
-Review stations: seguridad, ronda 2: sin altos ni medios de la 014. QA, verificación extra aprobada por el dueño: M2 cerrado; M3 (subpath por alias), corregido después y sin verificar por QA · Approval decision: needs human.
+Pending/blockers: aceptación del dueño; push y CI (no autorizados en el objetivo) · Next step: aceptación.
+Review stations: seguridad, ronda 2: sin altos ni medios de la 014. QA, verificación extra aprobada por el dueño: M2 cerrado; M3 (subpath por alias), corregido; el dueño lo dio por cerrado el 2026-12-25 sin otra ronda · Approval decision: needs human (aceptación).
 References: `spec.md`, `plan.md`.
 Dependencies checked: pendiente.
 Freeze: base `b577d3d`; red `cbca001`; tests en `src/__tests__/014-*.test.ts`. Enmiendas: dos casos de la 013 (ruta nueva) y su helper (versión real), esta última aprobada por el dueño el 2026-12-25.
-Evidence (2026-12-25): `yarn test src` 1036 pasan, 5 omitidos, con `014-review.test.ts` presente · `yarn build` sin errores · `yarn lint` 0 errores, 20 avisos · `check-scenarios --strict` 64 escenarios · `check-branch-trace --base b577d3d` PASS · `check-frozen-tests` PASS con las regresiones commiteadas; falla mientras el caso de M3 siga sin commitear · `rules-check`: el proyecto no tiene reglas mecánicas · e2e `next` y `react` (variante all, CLI compilada): instalan, pasan tareas y `check` · delegación real 2.0.0 → 1.4.0 instalada: añade 71 ms; sin delegar, 1 ms.
+Evidence (2026-12-25): `yarn test src` 1036 pasan, 5 omitidos, con `014-review.test.ts` presente · `yarn build` sin errores · `yarn lint` 0 errores, 20 avisos · `check-scenarios --strict` 64 escenarios · `check-branch-trace --base b577d3d` PASS · `check-frozen-tests` PASS · `rules-check`: el proyecto no tiene reglas mecánicas · e2e `next` y `react` (variante all, CLI compilada): instalan, pasan tareas y `check` · delegación real 2.0.0 → 1.4.0 instalada: añade 71 ms; sin delegar, 1 ms.
 
 ## Functional blocks
 ### B1 — Un proyecto Next o React nace y se mantiene con la disposición acordada (RF-1..RF-9)
