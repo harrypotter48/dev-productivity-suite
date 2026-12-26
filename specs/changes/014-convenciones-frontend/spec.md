@@ -40,7 +40,8 @@ El dueño crea un Next y un React, los dos pasan `check` sin editar nada; al mov
 - RF-9: IF en `next` un `app/**/page.tsx` no importa una página de `src/presentation/pages/`, o importa componentes, hooks, stores o `shared`, THEN `check` SHALL bloquear.
 
 ### Versión fijada (H2)
-- RF-10: WHEN se crea un proyecto, THE SYSTEM SHALL fijar en su configuración la versión exacta de DevBooster que lo creó.
+- RF-10: WHEN se crea un proyecto que no queda dentro de un repositorio existente, THE SYSTEM SHALL fijar en su configuración la versión exacta de DevBooster que lo creó.
+- RF-16: IF un proyecto con checks se crea dentro de un repositorio existente, THEN THE SYSTEM SHALL no escribir la versión en su configuración y decir la línea que hay que añadir en la configuración de la raíz.
 - RF-11: WHEN se ejecuta `check`, `run`, `config`, `explain` o `test-rules` en un proyecto que fija una versión instalada, THE SYSTEM SHALL ejecutar esa versión con los mismos argumentos y devolver su salida y su código de salida.
 - RF-12: IF no hay instalada ninguna versión que cumpla la fijada, THEN THE SYSTEM SHALL fallar sin ejecutar el comando, y nombrar la versión y el comando para instalarla.
 - RF-13: IF el proyecto no fija versión, THEN THE SYSTEM SHALL usar la versión que se invocó.
@@ -132,6 +133,14 @@ El dueño crea un Next y un React, los dos pasan `check` sin editar nada; al mov
 | RF-10.F | n/a — escritura cubierta en 013 | | | |
 | RF-10.S | n/a — valor propio de DevBooster | | | |
 
+### RF-16
+| ID | Type | Given | When | Then |
+|---|---|---|---|---|
+| RF-16.H1 | happy | destino dentro de un repositorio, con checks | se crea | su configuración no tiene `version` y el aviso da la línea `version: X.Y.Z` para la raíz |
+| RF-16.E1 | edge | destino dentro de un repositorio, sin checks | se crea | no se escribe la versión y no hay aviso de versión |
+| RF-16.F | n/a — escritura cubierta en 013 | | | |
+| RF-16.S | n/a — no modifica nada fuera del proyecto | | | |
+
 ### RF-11
 | ID | Type | Given | When | Then |
 |---|---|---|---|---|
@@ -194,6 +203,7 @@ El dueño crea un Next y un React, los dos pasan `check` sin editar nada; al mov
 6. ¿Quién la elige al ejecutar? → Cada proyecto, aunque haya una más nueva instalada.
 7. ¿Entra rigorkit? → No, solo DevBooster.
 8. ¿Lo que no es mecánico? → Cubierto en parte por reglas y el resto por el revisor.
+9. ¿Y un proyecto creado dentro de un repo existente, donde `version` solo vale en la raíz? → No se fija y se avisa con la línea para la raíz.
 
 ## Open questions
 None.
@@ -207,3 +217,6 @@ Autoauditoría, sin revisor independiente. Corregido en la ronda: RF-7 contradec
 - RF-9 bloquea una ruta que solo redirige; el proyecto la exime con motivo (INV-5).
 - RF-10 fija la versión aunque no se agreguen los checks.
 - RF-11 elige versión en `check`, `run`, `config`, `explain` y `test-rules`; `create`, `brain`, `code` y `git` usan la invocada.
+
+## Clarification — 014, round 2 (2026-12-25) · Verdict: ready for plan
+Enmienda pedida por el diseño: RF-10 chocaba con RF-15.E1 para un proyecto creado dentro de un repositorio existente. El dueño eligió «No fijar y avisar»; RF-10 se acota y se añade RF-16. El aviso solo sale con checks: sin checks no hay nada que revisar y un test de la 013 (RF-21.E1) exige que ese caso no tenga avisos. No quedan hallazgos altos ni medios.
