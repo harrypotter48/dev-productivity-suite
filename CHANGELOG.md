@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.0.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.4.0...v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **014-convenciones-frontend:** convenciones de disposición en los presets next y react
+* **013-plantillas-minimas:** se retiran las plantillas y presets react-next y react-vite y el addon github-actions. Un repo que extienda
+
+### Features
+
+* **013-plantillas-minimas:** plantillas mínimas de Next, React y Nest ([9e0c7fc](https://github.com/harrypotter48/dev-productivity-suite/commit/9e0c7fccc640bc282473a2dd4e706309dea0f66d))
+* **014-convenciones-frontend:** close convenciones de frontend y versión fijada [close] ([4b231da](https://github.com/harrypotter48/dev-productivity-suite/commit/4b231da6a1db99a89d61b50dfda4c891ac7c3155))
+* **014-convenciones-frontend:** convenciones de disposición en los presets next y react ([7071baf](https://github.com/harrypotter48/dev-productivity-suite/commit/7071baf932bd79fe8800bfc738c3dc92b2356e0c))
+* **014-convenciones-frontend:** fijar la versión en el proyecto y ejecutarla ([576ca9a](https://github.com/harrypotter48/dev-productivity-suite/commit/576ca9a3360339e9cdfb13500948112fb234e17a))
+
+
+### Bug Fixes
+
+* **014-convenciones-frontend:** hallazgos de la revisión de QA ([8936950](https://github.com/harrypotter48/dev-productivity-suite/commit/8936950d0c37bcd33dddec78b30e93876590882b))
+* **014-convenciones-frontend:** hallazgos de la revisión de seguridad ([58d7628](https://github.com/harrypotter48/dev-productivity-suite/commit/58d7628fc2014d92ea7ae892261196f656512cb1))
+* **014-convenciones-frontend:** un alias que sale del paquete conserva su nombre ([c96e31c](https://github.com/harrypotter48/dev-productivity-suite/commit/c96e31ce5de66d1f8fa932654e64021781a27abe))
+* **014-convenciones-frontend:** un paquete encuentra y extiende su tsconfig como en el repositorio ([8a80795](https://github.com/harrypotter48/dev-productivity-suite/commit/8a807956b1e150128182c271e62805cb94d20084))
+* **014-convenciones-frontend:** un subpath por alias cuenta como su paquete ([1915fbb](https://github.com/harrypotter48/dev-productivity-suite/commit/1915fbba9a64b78a70e879a7060007c26f369cf2))
+
 ## [1.4.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.3.2...v1.4.0) (2026-12-25)
 
 
