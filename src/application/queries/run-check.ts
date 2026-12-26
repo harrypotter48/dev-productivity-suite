@@ -21,6 +21,7 @@ import {
   type RuleContextPorts,
 } from "../../domain/rules/context.js";
 import { evaluateRule } from "../../domain/rules/index.js";
+import { packageName } from "../../domain/rules/package-name.js";
 
 import { applyAdoption } from "./adoption.js";
 import { isChanged, isIntroduced } from "./introduced.js";
@@ -163,10 +164,10 @@ export async function runChecks(
                 const found = await aliases.resolve(r, prefix(from), to, every);
                 if (found.kind !== "path") return found;
                 const inside = path.posix.relative(dir, found.path);
-                // An alias that leads out of the scope keeps the name it was written with, so a
-                // rule that forbids that name still sees it.
+                // An alias that leads out of the scope counts as the package it was written as, so a
+                // rule that forbids that package still sees it, subpaths included.
                 return inside.startsWith("../") && !to.startsWith(".")
-                  ? { kind: "package" as const, name: to }
+                  ? { kind: "package" as const, name: packageName(to) }
                   : { ...found, path: inside };
               },
             },
