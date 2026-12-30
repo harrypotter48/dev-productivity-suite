@@ -653,3 +653,37 @@ describe("015-comprobadores-en-devbooster checks run no hook of the project", ()
     expect(fs.existsSync(marker)).toBe(false);
   });
 });
+
+describe("015-comprobadores-en-devbooster frozen tests in a repository that signs", () => {
+  /** Signs and verifies anything, and notes every time it runs. */
+  const signer = (mark: string) => {
+    const program = path.join(scratch(), "gpg");
+    fs.writeFileSync(
+      program,
+      `#!/bin/sh
+echo "$*" >> "${mark}"
+case "$*" in
+  *--verify*) printf '[GNUPG:] GOODSIG 1 fixture\\n'; echo 'gpg: Good signature' >&2; exit 0 ;;
+esac
+cat >/dev/null
+printf '\\n[GNUPG:] SIG_CREATED D 1 8 00 1 1\\n' >&2
+printf -- '-----BEGIN PGP SIGNATURE-----\\n\\nfixture\\n-----END PGP SIGNATURE-----\\n'
+`,
+    );
+    fs.chmodSync(program, 0o755);
+    return program;
+  };
+
+  it("RF-2.S2: showing signatures runs no program of the repository and keeps the verdict", () => {
+    const f = fixture();
+    const mark = path.join(scratch(), "ran");
+    git(f.root, "config", "gpg.program", signer(mark));
+    git(f.root, "commit", "--amend", "--no-edit", "-S");
+    f.red = git(f.root, "rev-parse", "HEAD");
+    git(f.root, "config", "log.showSignature", "true");
+    fs.rmSync(mark, { force: true });
+    passes(frozen(f));
+    passes(frozen(f, { red: false }));
+    expect(fs.existsSync(mark)).toBe(false);
+  });
+});
