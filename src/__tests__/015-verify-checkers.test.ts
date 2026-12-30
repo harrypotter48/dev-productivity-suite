@@ -420,4 +420,10 @@ describe("015-comprobadores-en-devbooster arguments", () => {
   it("RF-9.F1: a base and a diff file together fail", () => {
     fails(run(TRACE, ["--base", "HEAD", "--diff", "a.patch"]), /Choose --diff or --base/);
   });
+
+  it("RF-8.E1: a scenarios option without its value fails instead of searching nowhere", () => {
+    const root = scratch();
+    put(root, "specs/changes/001-a/spec.md", "- RF-1: x\n\n## Test scenarios\n| RF-1.H1 | happy | a | b | c |\n| RF-1.E | n/a — none |\n| RF-1.F | n/a — none |\n| RF-1.S | n/a — none |\n");
+    fails(run(SCENARIOS, ["--tests"], root), /--tests needs a folder/);
+  });
 });
