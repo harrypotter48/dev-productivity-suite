@@ -562,3 +562,61 @@ describe("015-comprobadores-en-devbooster nothing passes unchecked", () => {
     fails(run(script, ["--unknown", "value"]), /Invalid or duplicate/);
   });
 });
+
+describe("015-comprobadores-en-devbooster trace reads only code", () => {
+  const repository = (f: Change) => run(TRACE, ["--root", f.root, "--base", f.base], f.root);
+  const patch = (text: string) => {
+    const dir = scratch();
+    put(dir, "review.patch", text);
+    return run(TRACE, ["--diff", path.join(dir, "review.patch")], dir);
+  };
+
+  it("RF-5.E2: a large binary file in the change does not fail the trace", () => {
+    const f = fixture();
+    fs.writeFileSync(path.join(f.root, "picture.bin"), Buffer.alloc(17 * 1024 * 1024));
+    commit(f.root, "chore: add a picture");
+    passes(repository(f), "trace");
+    put(f.root, "src/module.js", "if (visible) show();\n");
+    commit(f.root, "feat: branch");
+    fails(repository(f), /src\/module\.js:1: branch/);
+  });
+
+  it("RF-5.E2: branch words in a file that is not code do not count", () => {
+    passes(patch("diff --git a/notes.md b/notes.md\n--- a/notes.md\n+++ b/notes.md\n@@ -1,1 +1,2 @@\n+if (anything) a || b\n"), "trace");
+  });
+
+  it("RF-5.H1: a cited branch inside a template expression passes", () => {
+    passes(patch("diff --git a/src/a.js b/src/a.js\n--- a/src/a.js\n+++ b/src/a.js\n@@ -1,1 +1,2 @@\n+// RF-1.H1\n+const out = `${value ?? fallback}`;\n"), "trace");
+  });
+
+  it("RF-1.E1: a committed rename of a test fails and names the one that left", () => {
+    const f = fixture();
+    git(f.root, "mv", "src/form.test.js", "src/form.js");
+    commit(f.root, "fix: hide a test");
+    fails(frozen(f), /form\.test\.js: test changed/);
+  });
+
+  it("RF-3.H1: adding to a test file without a final newline is still only adding", () => {
+    const f = fixture();
+    put(f.root, "src/tail.test.js", "// RF-9.H1: first");
+    commit(f.root, "test(red): HU-1 tail");
+    put(f.root, "src/tail.test.js", "// RF-9.H1: first\n// RF-9.H2: second\n");
+    commit(f.root, "test(red): HU-1 tail again");
+    passes(frozen(f, { red: false }));
+  });
+});
+
+describe("015-comprobadores-en-devbooster trace ignores the environment's pathspec mode", () => {
+  it("RF-5.E4: GIT_LITERAL_PATHSPECS does not hide a branch", () => {
+    const f = fixture();
+    put(f.root, "src/module.js", "export const value = 1;\n");
+    const base = commit(f.root, "fixture source");
+    put(f.root, "src/module.js", "if (visible) show();\n");
+    const result = spawnSync(process.execPath, [TRACE, "--root", f.root, "--base", base], {
+      encoding: "utf8",
+      env: { ...process.env, GIT_LITERAL_PATHSPECS: "1" },
+    });
+    expect(result.stderr).toMatch(/src\/module\.js:1: branch/);
+    expect(result.status).toBe(1);
+  });
+});
