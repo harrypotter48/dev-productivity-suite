@@ -1,4 +1,4 @@
-# Baseline — cli (2026-11-30, actualizado tras 014-convenciones-frontend)
+# Baseline — cli (2026-11-30, actualizado tras 013-plantillas-minimas y 014-convenciones-frontend)
 
 Módulo: `src/main.ts` y `src/infrastructure/cli/**` (incluye `InteractiveConfigService`, `run-helper` y los comandos `create`, `code context`, `git compact`).
 
@@ -17,7 +17,7 @@ Adaptado a un CLI: una fila por comando, no por campo.
 | `run <test\|build\|lint\|typecheck> [-- args]` | `src/infrastructure/cli/commands/run/run.ts` | No (commander) | Comando declarado en `run.<tarea>` de `.devbooster/config.yaml` del directorio actual | Exit del comando; 2 uso/config; 127, 126 o 128+señal si no arranca o lo corta una señal | rigorkit, usuarios; ver `specs/capabilities/run/spec.md` |
 | `brain <search\|read>` | `src/infrastructure/cli/commands/brain/` | Sí (`src/main.ts`, antes de commander) | `--vault`, `--scope`, `--include-personal`, `--format`; `search`: `--tags`, `--type`, `--limit`, `--max-chars`; `read`: `--section`, `--full` | 0 correcto, 1 referencia o sección no resuelta, 2 uso/config/sistema | Agentes y usuarios; ver `specs/capabilities/brain/spec.md` |
 | `config [dir]`, `list rules`, `explain <tipo>`, `test-rules` | `src/infrastructure/cli/commands/{config,list,explain,test-rules}/` | No (`list` se atiende antes de commander en `src/main.ts`) | `--format text\|json`, `--config` según el comando | 0 correcto, 1 casos de `test-rules` fallidos, 2 uso/config | rigorkit, qagate, usuarios; ver `specs/capabilities/check/spec.md` |
-| `create project [name]` | `commands/create/project.ts:74-75` | No | `-c/--config`, `-t/--template`, `-y/--yes`, `--list-templates` (`project.ts:31-36`) | Éxito: mensaje verde y exit 0 (`:70-71`); errores lanzados → `main.ts:32-35` imprime mensaje y exit 1; cancelar en la confirmación → exit 0 (`:64-67`) | Usuarios, README (`README.md:58-77`) |
+| `create project [name]` | `commands/create/project.ts` | No | `-c/--config`, `-t/--template` (`next`, `react`, `nest`), `-y/--yes`, `--list-templates` | Éxito: ruta, avisos y siguientes pasos, exit 0; errores lanzados y preguntas canceladas → exit 1; rechazar el resumen → "Operación cancelada", exit 0; SIGINT y SIGTERM abortan y deshacen lo creado. Ver `specs/capabilities/create/spec.md` | Usuarios, README |
 | `init [name]` (oculto) | `project.ts:76` | No | Mismas opciones que `create project` | Igual | Alias de compatibilidad (sin consumidor verificado) |
 | `list` (oculto) | `project.ts:77` | No | — | Imprime `nombre<TAB>descripción` por plantilla (`:25-29`) | Sin consumidor verificado |
 | `validate <config-path>` (oculto) | `project.ts:78-85` | No | `.yaml`, `.yml` o `.json` (`:88-96`) | Válida: mensaje y exit 0; inválida: lanza error → exit 1 | `README.md:92` (lo documenta con `npx`) |
@@ -30,12 +30,12 @@ Cableado de dependencias: `FileSystemTemplateRepository`, `FileSystemAddonReposi
 - **Registro de `code` y `git` solo para `--help`** (008, HW-01 resuelto): commander los declara (`DevBoosterCLI.ts`) sin `action` y `main` los intercepta antes (`main.ts:14-15`); ya no hay acciones muertas.
 - **Intercepción posicional frágil**: `main` compara `group`/`action` en las posiciones 0 y 1 (`main.ts:8-15`). Con opciones globales delante (por ejemplo `devbooster --version code context …`) la intercepción no se activa y commander rechaza el comando.
 - **`--help` de `code context` / `git compact`** solo funciona como primer argumento tras la acción (`context.ts:4`, `compact.ts:4`); `devbooster code context find --help` lo pasa al script bash.
-- **Cancelar un prompt no aborta**: `prompts` devuelve `{}` al cancelar con Ctrl-C; solo plantilla y nombre lanzan error (`InteractiveConfigService.ts:22-24`, `:45`), el resto toma el valor por defecto como "no" (`:57`, ej. `cicdEnabled || false`), y la confirmación final devuelve `false` (`:224`), por lo que el flujo cancelado termina en "Operación cancelada" con exit 0.
+- **Cancelar un prompt** (013, resuelto): cualquier pregunta cancelada lanza `Creación cancelada` y no escribe nada (`InteractiveConfigService.ts`).
 - **`--template` con `--config` pisa en silencio** el `template` del archivo (`project.ts:46-48`).
 - **`--yes` junto a `--list-templates`**: `--list-templates` gana y no se valida `--yes` (`project.ts:38-41`).
-- **Mensaje final fijo**: "ejecuta npm install y npm run dev" (`project.ts:71`) sin comprobar qué gestor o scripts generó el proyecto.
+- **Mensaje final** (013, resuelto): los siguientes pasos salen de `domain/project/next-steps.ts`, con Corepack y Yarn.
 - **Exit codes sin documentar**: 0/1 en `main.ts`, 127 y 128+señal en `run-helper.ts:20-22`, 2 en los scripts bash. No hay un contrato escrito ni tests.
-- **Cobertura**: el único test del repo es `src/domain/entities/Project.test.ts`; el módulo `cli` no tiene tests.
+- **Cobertura**: la creación tiene tests en `src/__tests__/013-*.test.ts` y `014-*.test.ts`; la ejecución real de las plantillas solo con `DEVBOOSTER_E2E=1` y en la matriz `Templates` del CI.
 - **Rutas del README**: `README.md:92` usa `npx devbooster validate`, comando oculto (`project.ts:78`) que no sale en `--help`.
 
 ## Detected half-wired features

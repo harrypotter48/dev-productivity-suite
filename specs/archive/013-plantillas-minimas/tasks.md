@@ -1,12 +1,12 @@
 # Tasks — 013-plantillas-minimas
 ## Resume state
-Stage: Build terminado, pendiente de Verify · Approvals: spec aprobada el 2026-12-25; plan y tareas dados por aprobados por el `/goal` del dueño el 2026-12-25.
-Authorized blocks: B1–B5 · Current block: B5 · Current task: T11 (dueño).
-Pending/blockers: push, matriz de CI, revisión de lint y build por el dueño (T21) y aceptación · Next step: el dueño sube la rama y revisa la matriz (T11).
-Review stations: security-reviewer y sdd-reviewer, una ronda, hallazgos corregidos sin re-revisión · Approval decision: pendiente.
-References: `spec.md`, `plan.md`; base `main` en `e8b5319`; rama `feat/013-plantillas-minimas`, sin subir.
+Stage: archived · Approvals: spec aprobada el 2026-12-25; plan y tareas dados por aprobados por el `/goal` del dueño el 2026-12-25; aceptación el 2026-12-29.
+Authorized blocks: B1–B5 · Current block: ninguno.
+Pending/blockers: ninguno.
+Review stations: security-reviewer y sdd-reviewer, una ronda, hallazgos corregidos sin re-revisión · Approval decision: aceptada por el dueño el 2026-12-29.
+References: `spec.md`, `plan.md`; base `main` en `e8b5319`; rama `feat/013-plantillas-minimas`, en `main` vía 014 (PR 17) y publicada en 2.0.0.
 Config: `.rigorkit/project.yaml` (schema 1, lane software).
-Freeze: pendiente (un commit `test(red)` por bloque, con tu aprobación).
+Freeze: no hubo commits `test(red)`.
 
 ## Functional blocks
 ### B1 — Crear es seguro y no acepta opciones sin efecto (RF-8, RF-10..RF-18, RF-20..RF-24, RF-27)
@@ -34,7 +34,7 @@ Reviewers: sdd-reviewer, frontend-reviewer, security-reviewer.
 - [x] T8. Composición completa con addons `eslint`, `prettier`, `jest`, `checks`; quitar `github-actions`. (RF-4, RF-5, RF-9) [infrastructure]
 - [x] T9. Plantilla `next` y preset `devbooster:next`. (RF-3, RF-19, RF-25, RF-26) [templates]
 - [x] T10. `src/__tests__/013-runtime.test.ts` (sustituye a `scripts/verify-template.mjs`) y workflow de matriz. (RF-3, RF-25) [ci]
-- [ ] T11. Dueño: subir la rama y revisar la matriz; pegar fallos. [owner]
+- [x] T11. Dueño: subir la rama y revisar la matriz; pegar fallos. [owner]
 
 ### B3 — React funciona de punta a punta (RF-3..RF-5, RF-9, RF-19, RF-25, RF-26)
 Tasks: T12–T14 · Depends on: B2.
@@ -45,7 +45,7 @@ Verify: escenarios de esos RF para `react`.
 Reviewers: sdd-reviewer, frontend-reviewer.
 - [x] T12. Tests en rojo de `react`. [test]
 - [x] T13. Plantilla `react` (Vite y TypeScript), variantes de addons y preset. [templates]
-- [ ] T14. Dueño: matriz de `react`. [owner]
+- [x] T14. Dueño: matriz de `react`. [owner]
 
 ### B4 — Nest funciona de punta a punta (RF-3..RF-7, RF-9, RF-19, RF-25, RF-26)
 Tasks: T15–T17 · Depends on: B2.
@@ -56,7 +56,7 @@ Verify: RF-6, RF-7 y los de plantilla para `nest`.
 Reviewers: sdd-reviewer, architecture-reviewer, security-reviewer.
 - [x] T15. Tests en rojo de `nest`. [test]
 - [x] T16. Plantilla `nest`, variantes de addons y preset. (RF-6, RF-7) [templates]
-- [ ] T17. Dueño: matriz de `nest`. [owner]
+- [x] T17. Dueño: matriz de `nest`. [owner]
 
 ### B5 — Nombres nuevos, documentación y aceptación (RF-1, RF-2 y todos)
 Tasks: T18–T22 · Depends on: B2, B3, B4.
@@ -68,12 +68,14 @@ Reviewers: sdd-reviewer.
 - [x] T18. Dueño: aprobar el `test(amend)` de `ConfigResolver.test.ts` y `run-check.scopes.test.ts`. [owner]
 - [x] T19. Retirar plantillas y presets viejos y `basic-web`. (RF-1, RF-2, RF-19) [infrastructure]
 - [x] T20. README y marca de versión mayor. [docs]
-- [ ] T21. Dueño: `yarn test`, `yarn lint`, `yarn build` y crear los tres proyectos. [owner]
-- [ ] T22. Evidencia en la spec, aceptación y archivo. [docs]
+- [x] T21. Dueño: `yarn test`, `yarn lint`, `yarn build` y crear los tres proyectos. [owner]
+- [x] T22. Evidencia en la spec, aceptación y archivo. [docs]
 
 ## Desviaciones y huecos
-- T2, T7, T12, T15: no hay commits `test(red)` y el rojo solo se observó en `domain/project`; quedan sin marcar. No hay frontera congelada que verificar.
-- T6: faltan lint, build y la comprobación de tests congelados.
+- T2, T7, T12, T15: no hay commits `test(red)` y el rojo solo se observó en `domain/project`. T2 y T7 quedan sin marcar; T12 y T15 figuran marcadas sin ese commit. No hay frontera congelada que verificar.
+- T6: lint y build pasaron en el CI del PR 17; la comprobación de tests congelados no aplica. Queda sin marcar.
+- T11, T14, T17: evidencia = matriz `Templates` 21 de 21 en el PR 17.
+- T21: `test`, `lint` y `build` los corrió el CI; los tres proyectos los creó y probó el agente a petición del dueño.
 - `scripts/verify-template.mjs` no se creó: la ejecución real vive en `013-runtime.test.ts`, activada con `DEVBOOSTER_E2E=1`.
 - `ConfigResolver.test.ts` y `run-check.scopes.test.ts`: enmienda aprobada por el dueño el 2026-12-25 (spec.md, Completion criteria). En el segundo, la etiqueta `RF-11.H1` nombra ahora un caso de fallo; el caso correcto está en `013-templates.test.ts`.
 - `check-branch-trace.mjs --base e8b5319`: `src` sin avisos; quedan 22 en `templates`, excepción aprobada por el dueño el 2026-12-25 (citar ahí llevaría los IDs a los proyectos generados). El comprobador no lee lo que sigue a una expresión regular con comillas, así que no prueba que no falte ninguna cita.
