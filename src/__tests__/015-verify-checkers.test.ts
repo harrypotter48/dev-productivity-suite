@@ -620,3 +620,16 @@ describe("015-comprobadores-en-devbooster trace ignores the environment's pathsp
     expect(result.status).toBe(1);
   });
 });
+
+describe("015-comprobadores-en-devbooster checks run nothing of the project", () => {
+  it("INV-2: a program named in the repository's Git configuration is not run", () => {
+    const f = fixture();
+    const marker = path.join(f.root, ".git", "ran");
+    const monitor = path.join(f.root, ".git", "monitor.sh");
+    fs.writeFileSync(monitor, `#!/bin/sh\ntouch "${marker}"\n`, { mode: 0o755 });
+    git(f.root, "config", "core.fsmonitor", monitor);
+    run(TRACE, ["--root", f.root, "--base", f.base], f.root);
+    frozen(f);
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+});

@@ -186,4 +186,67 @@ else { process.stdout.write(JSON.stringify({ version: ${JSON.stringify(version)}
     expect(await available("check")).toBe(true);
     expect(await available("code-context")).toBe(true);
   });
+
+  it("RF-11.E2: --root from a folder that holds the installed versions still finds them", async () => {
+    install("2.2.0");
+    pin("2.2.0");
+    const { ran } = await verify(["trace", "--root", "project", "--base", "HEAD"], base);
+    expect(ran).toMatchObject({ version: "2.2.0", cwd: base });
+  });
+
+  it.each<[string, () => void]>([
+    [
+      "a link to nothing",
+      () => {
+        fs.mkdirSync(path.join(project, ".devbooster"));
+        fs.symlinkSync("missing.yaml", path.join(project, CONFIG));
+      },
+    ],
+    ["a folder in its place", () => void fs.mkdirSync(path.join(project, CONFIG), { recursive: true })],
+    ["its folder linked to nothing", () => fs.symlinkSync("missing", path.join(project, ".devbooster"))],
+    ["a missing colon", () => write(project, CONFIG, "version 2.2.0\n")],
+    ["a list instead of keys", () => write(project, CONFIG, "- version: 2.2.0\n")],
+  ])("RF-11.F2: a configuration with %s does not approve", async (_name, arrange) => {
+    arrange();
+    const { code, out, error } = await verify(["trace", "--diff", "a.patch"]);
+    expect(error).toContain("config.yaml");
+    expect(out).toBe("");
+    expect(code).toBe(2);
+  });
+
+  it.each(["", "# nothing yet\n", "schema: 1\n"])("RF-11.E1: a configuration that pins nothing (%j) is checked by the invoked version", async content => {
+    write(project, CONFIG, content);
+    const { out } = await verify(["trace", "--diff", "a.patch"]);
+    expect(out).toContain("trace: FAIL");
+  });
+
+  it("RF-12.E1: the pinned version is asked about the check it would run", async () => {
+    install("2.2.0");
+    write(
+      path.join(home, ".dev-productivity-suite/releases", "1".padStart(40, "a")),
+      "dist/main.js",
+      `const [first, name] = process.argv.slice(2);
+if (first === "supports") { if (name === "verify-tests") console.log("devbooster-supports-v1"); else process.exitCode = 1; }
+else process.stdout.write(JSON.stringify({ args: [first, name] }) + "\\n");
+`
+    );
+    pin("2.2.0");
+    expect(await available("verify-tests")).toBe(true);
+    expect(await available("verify-trace")).toBe(false);
+    expect((await verify(["tests", "--base", "HEAD"])).ran).toMatchObject({ args: ["verify", "tests"] });
+    expect((await verify(["trace", "--base", "HEAD"])).code).toBe(2);
+  });
+
+  it("RF-11.H1: the pin applies from a subfolder even when Git refuses the repository", async () => {
+    pin("9.9.9");
+    const sub = path.join(project, "sub");
+    fs.mkdirSync(sub);
+    const command = (await verifyModule()).runVerifyCommand as Command;
+    const files = new GitRepositoryFiles();
+    files.root = () => Promise.reject(new Error("dubious ownership"));
+    let error = "";
+    const code = await command(["scenarios"], context(sub, { files, stdio: "ignore", stderr: text => void (error += text) }));
+    expect(error).toContain("9.9.9");
+    expect(code).toBe(2);
+  });
 });
