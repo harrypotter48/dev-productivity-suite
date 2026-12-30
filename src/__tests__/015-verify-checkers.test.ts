@@ -633,3 +633,23 @@ describe("015-comprobadores-en-devbooster checks run nothing of the project", ()
     expect(fs.existsSync(marker)).toBe(false);
   });
 });
+
+describe("015-comprobadores-en-devbooster checks run no hook of the project", () => {
+  it.each([".git/hooks", ".git/own-hooks"])("INV-2: a post-index-change hook in %s is not run", folder => {
+    const f = fixture();
+    put(f.root, "src/module.js", "export const value = 1;\n");
+    const base = commit(f.root, "fixture source");
+    const marker = path.join(f.root, ".git", "ran");
+    fs.mkdirSync(path.join(f.root, folder), { recursive: true });
+    fs.writeFileSync(path.join(f.root, folder, "post-index-change"), `#!/bin/sh\ntouch "${marker}"\n`, { mode: 0o755 });
+    if (folder !== ".git/hooks") git(f.root, "config", "core.hooksPath", folder);
+    // An old timestamp makes Git refresh its index while it compares.
+    const stale = () => fs.utimesSync(path.join(f.root, "src/module.js"), 1_000_000, 1_000_000);
+    stale();
+    run(TRACE, ["--root", f.root, "--base", base], f.root);
+    expect(fs.existsSync(marker)).toBe(false);
+    stale();
+    frozen({ ...f, base }, { red: false });
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+});

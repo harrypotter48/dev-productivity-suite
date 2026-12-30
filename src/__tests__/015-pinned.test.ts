@@ -249,4 +249,29 @@ else process.stdout.write(JSON.stringify({ args: [first, name] }) + "\\n");
     expect(error).toContain("9.9.9");
     expect(code).toBe(2);
   });
+
+  it("RF-11.F2: a --root that is not a folder is reported by the check, not as a broken configuration", async () => {
+    const { code, out, error } = await verify(["trace", "--root", "a.patch", "--base", "HEAD"]);
+    expect(error).toBe("");
+    expect(out).toContain("trace: FAIL");
+    expect(code).toBe(1);
+  });
+
+  it("RF-11.S1: when Git refuses the repository, a version kept inside the project still does not run", async () => {
+    const inside = path.join(project, ".home");
+    const release = path.join(inside, ".dev-productivity-suite/releases", "b".repeat(40));
+    write(release, "package.json", JSON.stringify({ name: "devbooster", version: "2.2.0" }));
+    write(release, "dist/main.js", 'require("fs").writeFileSync("ran", "");\n');
+    pin("2.2.0");
+    const sub = path.join(project, "sub");
+    fs.mkdirSync(sub);
+    const command = (await verifyModule()).runVerifyCommand as Command;
+    const files = new GitRepositoryFiles();
+    files.root = () => Promise.reject(new Error("dubious ownership"));
+    let error = "";
+    const code = await command(["scenarios"], context(sub, { homeDir: inside, files, stdio: "ignore", stderr: text => void (error += text) }));
+    expect(fs.existsSync(path.join(sub, "ran"))).toBe(false);
+    expect(error).toContain("2.2.0");
+    expect(code).toBe(2);
+  });
 });
