@@ -172,6 +172,20 @@ The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.
 | 1 | At least one blocker finding. |
 | 2 | The check could not run: missing or invalid config, or not a Git repository. |
 
+## devbooster verify
+
+Three read-only checks for spec-driven work. Each one exits with 0 when it passes and 1 when it does not.
+
+```bash
+devbooster verify tests --base <confirmed-base> [--red <approved-test-red>] [--root <repo>] [--constitution <file>]
+devbooster verify trace --base <confirmed-base> [--root <repo>]
+devbooster verify scenarios [specs/changes/<id>/spec.md] [--tests <dir>]... [--strict]
+```
+
+- `tests` fails when a test listed under `## Test paths (frozen tests)` in `specs/constitution.md` has uncommitted changes, or was changed after the `test(red):` commit by a commit other than a `test(amend):` that cites something written under `specs/`. Without `--red`, a later `test(red):` that only adds lines is accepted too.
+- `trace` fails when an added JavaScript or TypeScript branch cites no scenario (`RF-n.<type>k`) or invariant (`INV-n`) in its diff hunk. It also takes `--diff <patch>`.
+- `scenarios` fails when a requirement lacks a happy, edge, failure or security scenario (or a justified `n/a`), or a scenario lacks a test that names it and its change. `[manual]` scenarios need none. When no spec is named, a change with no test yet only warns unless `--strict` is given; specs and tests are searched from the nearest folder with `specs/changes`.
+
 ## devbooster brain
 
 Search and read the notes of an Obsidian vault without a language model. It never writes to the vault.

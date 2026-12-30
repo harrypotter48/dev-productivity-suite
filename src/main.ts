@@ -28,6 +28,14 @@ async function main(args: string[]): Promise<void> {
   }
   if (group === "code" && action === "context") return runContext(rest);
   if (group === "git" && action === "compact") return runCompact(rest);
+  // 015: RF-9.H1 — the checkers read their own arguments.
+  if (group === "verify") {
+    const { runVerify } = await import(
+      "./infrastructure/cli/commands/verify/verify.js"
+    );
+    process.exitCode = runVerify(args.slice(1));
+    return;
+  }
   // 012: RF-21.H1 — loaded only for `brain`, so the other commands do not pay for it.
   if (group === "brain") {
     const { executeBrain, ignoreBrokenPipe } = await import(
