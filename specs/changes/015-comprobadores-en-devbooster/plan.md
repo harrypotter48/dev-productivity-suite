@@ -35,7 +35,7 @@ Versión en `verify` y en `supports verify-*`:
 4. Si la elegida no es la invocada: preguntarle `supports verify-<x>`; si no → 2 / no; si sí → ejecutarla.
 
 Limpieza:
-1. Raíz del repo. Candidatos: los cuatro nombres dentro de `specs/scripts/`; un enlace (archivo o carpeta) no se toca.
+1. La carpeta más cercana con copias, desde la indicada hasta la raíz del repo (pregunta 12). Candidatos: los cuatro nombres dentro de `specs/scripts/`; un enlace (archivo o carpeta) no se toca.
 2. Versiones publicadas: cada contenido que esos nombres tuvieron en la historia de los tags del clon de rigorkit. Sin tags o clon incompleto → no borrar nada.
 3. Comparar quitando CR y espacios finales. Si se conserva `factory-checks`, se conservan también los dos atajos; si se conserva un atajo, también `factory-checks`.
 4. Exigir las tres `supports verify-*`. Listar borrables, conservadas y archivos con seguimiento (fuera de `specs/archive/`) que las nombran. Borrar solo con un «sí» en terminal.

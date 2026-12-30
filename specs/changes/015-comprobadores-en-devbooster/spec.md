@@ -211,6 +211,7 @@ En un proyecto con DevBooster actualizado, las tres comprobaciones dan el mismo 
 | RF-16.E2 | edge | se pide dos veces | segunda vez | no hay nada que borrar y no falla |
 | RF-16.F1 | failure | se responde que no, o no hay terminal | se pide | no borra nada |
 | RF-16.S1 | security | una copia o su carpeta es un enlace hacia fuera del proyecto | se pide | no borra el destino |
+| RF-16.E3 | edge | repositorio con paquetes que tienen sus copias | se pide desde un paquete o nombrándolo | limpia la carpeta más cercana con copias; las demás quedan |
 
 ### RF-17
 | ID | Type | Given | When | Then |
@@ -243,6 +244,7 @@ En un proyecto con DevBooster actualizado, las tres comprobaciones dan el mismo 
 |---|---|---|---|---|
 | RF-20.H1 | happy | una plantilla del proyecto nombra una copia | limpieza | se lista antes de confirmar y no se edita |
 | RF-20.E1 | edge | solo la nombra un archivo de `specs/archive/` | limpieza | no se lista |
+| RF-20.E2 | edge | un archivo de la raíz nombra la copia de un paquete | limpieza en el paquete | se busca en todo el repositorio y se lista |
 | RF-20.F1 | failure | el proyecto no es un repositorio Git | limpieza | dice que no pudo buscar referencias antes de confirmar |
 | RF-20.S | n/a — solo lee | | | |
 
@@ -272,6 +274,7 @@ En un proyecto con DevBooster actualizado, las tres comprobaciones dan el mismo 
 9. ¿A quién pertenece la limpieza? → A rigorkit.
 10. ¿Se corrigen los cuatro casos en que se aprobaba sin revisar (renombrado sin confirmar, Git con color, archivo que no es un diff, carpeta de tests inexistente)? → Sí, en este cambio.
 11. ¿Cómo se busca en un repositorio con varios paquetes? → Desde la carpeta más cercana con specs.
+12. ¿Qué limpia en un repositorio con varios paquetes? → La carpeta más cercana con copias, desde la indicada hasta la raíz; se ejecuta una vez por paquete.
 
 ## Open questions
 Ninguna.
@@ -290,3 +293,6 @@ Revisión independiente: 0 altos, 3 medios, 3 bajos. Corregidos los seis: dueño
 
 ## Change — 2026-12-30, tras revisar B1
 RF-10 cambiado (pregunta 11) y escenarios RF-4.F2, RF-5.E4, RF-8.F3, RF-8.F4 y RF-10.E3 añadidos (pregunta 10). Decidido por el dueño en la conversación; sin nueva ronda independiente de clarificación.
+
+## Change — 2026-12-30, tras revisar B4
+La limpieza alcanza a los paquetes de un monorepo (pregunta 12); escenarios RF-16.E3 y RF-20.E2. Decidido por el dueño en la conversación; sin nueva ronda independiente de clarificación.
