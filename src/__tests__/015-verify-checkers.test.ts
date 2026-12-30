@@ -427,3 +427,138 @@ describe("015-comprobadores-en-devbooster arguments", () => {
     fails(run(SCENARIOS, ["--tests"], root), /--tests needs a folder/);
   });
 });
+
+describe("015-comprobadores-en-devbooster nothing passes unchecked", () => {
+  const patch = (text: string) => {
+    const dir = scratch();
+    put(dir, "review.patch", text);
+    return run(TRACE, ["--diff", path.join(dir, "review.patch")], dir);
+  };
+  const hunk = (body: string) => `diff --git a/src/form.js b/src/form.js\n--- a/src/form.js\n+++ b/src/form.js\n@@ -1,1 +1,2 @@\n${body}\n`;
+  const repository = (f: Change) => run(TRACE, ["--root", f.root, "--base", f.base], f.root);
+  const uncited = () => {
+    const f = fixture();
+    put(f.root, "src/module.js", "export const value = 1;\n");
+    const base = commit(f.root, "fixture source");
+    put(f.root, "src/module.js", "if (visible) show();\n");
+    return { ...f, base };
+  };
+  const SCENARIO_SPEC = "- RF-1: x\n\n## Test scenarios\n| RF-1.H1 | happy | a | b | c |\n| RF-1.E | n/a — none |\n| RF-1.F | n/a — none |\n| RF-1.S | n/a — none |\n";
+  const change = (test?: string, text = SCENARIO_SPEC) => {
+    const root = scratch();
+    init(root);
+    put(root, "specs/changes/001-a/spec.md", text);
+    if (test) put(root, "tests/a.test.js", test);
+    return root;
+  };
+  const tested = 'describe("001-a", () => { "RF-1.H1"; });\n';
+
+  it("RF-4.F2: an uncommitted rename of a test fails and names it", () => {
+    const f = fixture();
+    git(f.root, "mv", "src/form.test.js", "src/form.js");
+    fails(frozen(f), /form\.test\.js: uncommitted/);
+  });
+
+  it.each([
+    ["color.ui", "always"],
+    ["color.diff", "always"],
+    ["diff.noprefix", "true"],
+    ["diff.interHunkContext", "50"],
+  ])("RF-5.E4: the Git setting %s does not hide a branch", (key, value) => {
+    const f = uncited();
+    git(f.root, "config", key, value);
+    fails(repository(f), /src\/module\.js:1: branch/);
+  });
+
+  it("RF-5.E4: a file marked as having no diff is still read", () => {
+    const f = uncited();
+    put(f.root, ".gitattributes", "*.js -diff\n");
+    fails(repository(f), /src\/module\.js:1: branch/);
+  });
+
+  it("RF-8.F3: a file that is not a diff fails", () => {
+    fails(patch("hola\n"), /not a diff/);
+  });
+
+  it("RF-8.F4: a test folder that does not exist fails and is named", () => {
+    fails(run(SCENARIOS, ["--tests", "no-such-folder"], change()), /no-such-folder/);
+  });
+
+  it("RF-10.E3: from a package with its own specs, those are checked", () => {
+    const root = scratch();
+    init(root);
+    put(root, "pkg/specs/changes/002-b/spec.md", SCENARIO_SPEC);
+    put(root, "pkg/src/b.test.js", 'describe("002-b", () => { "other"; });\n');
+    const result = run(SCENARIOS, ["--strict"], path.join(root, "pkg/src"));
+    fails(result, /RF-1\.H1: missing test/);
+    expect(result.output).toContain("002-b");
+  });
+
+  // Cases the rigorkit tests covered and the first port did not.
+  it("RF-10.H1: tests are searched from the found folder, not from where it runs", () => {
+    const root = change(tested);
+    fs.mkdirSync(path.join(root, "docs"));
+    const result = run(SCENARIOS, [], path.join(root, "docs"));
+    expect(result.output).toContain("✓ 001-a");
+    expect(result.output).not.toContain("no scenario has a test yet");
+    expect(result.status).toBe(0);
+  });
+
+  it("RF-7.E1: --strict requires a test even when none exists yet", () => {
+    fails(run(SCENARIOS, ["--strict"], change()), /RF-1\.H1: missing test/);
+  });
+
+  it("RF-7.H1: a manual scenario needs no test", () => {
+    const manual = SCENARIO_SPEC.replace("| happy |", "| happy [manual] |");
+    const result = run(SCENARIOS, ["specs/changes/001-a/spec.md"], change(undefined, manual));
+    expect(result.output).toContain("manual: RF-1.H1");
+    expect(result.status).toBe(0);
+  });
+
+  it("RF-1.E1: a test nested in folders is frozen too", () => {
+    const f = fixture();
+    put(f.root, "src/a/b/deep.test.js", "// deep\n");
+    commit(f.root, "fix: add a nested test");
+    fails(frozen(f), /src\/a\/b\/deep\.test\.js/);
+  });
+
+  it("RF-1.F1: AMEND-7 is not written because AMEND-7-A is", () => {
+    const f = fixture();
+    put(f.root, "specs/changes/001-x/spec.md", "- AMEND-7-A: other\n");
+    put(f.root, "src/form.test.js", "// weaker\n");
+    commit(f.root, "test(amend): HU-1 AMEND-7");
+    fails(frozen(f), /not found under specs/);
+  });
+
+  it("RF-5.E1: a branch word in a comment does not count", () => {
+    passes(patch(hunk("+// if (a) b();\n+/* a || b */")), "trace");
+  });
+
+  it.each([
+    "const out = `${visible ? show() : hide()}`;",
+    "const out = `prefix ${value || fallback}`;",
+    "const out = `outer ${`inner ${value ?? fallback}`}`;",
+  ])("RF-5.H1: a branch inside a template expression needs a citation: %s", line => {
+    fails(patch(hunk(`+${line}`)), /branch lacks/);
+  });
+
+  it("RF-5.H1: a deleted citation, or one in another block, does not count", () => {
+    fails(patch(hunk("-// RF-1.H1\n+if (visible) show();")), /src\/form\.js:1/);
+    fails(patch(`${hunk("+// RF-1.H1\n+if (a) run();")}@@ -20,0 +20,1 @@\n+if (b) run();\n`), /src\/form\.js:20/);
+  });
+
+  it("RF-5.E3: a cited untracked file passes and prose is not code", () => {
+    const f = fixture();
+    put(f.root, "src/new.js", "// RF-1.H1\nif (visible) show();\n");
+    put(f.root, "notes.md", "if (anything)\n");
+    passes(repository(f), "trace");
+  });
+
+  it("RF-8.F2: a blank test path fails", () => {
+    fails(frozen(fixture("# Constitution\n## Test paths (frozen tests)\n- \n")), /Unsupported test glob|does not declare/);
+  });
+
+  it.each([FROZEN, TRACE])("RF-8.E1: an unknown argument fails (%s)", script => {
+    fails(run(script, ["--unknown", "value"]), /Invalid or duplicate/);
+  });
+});
