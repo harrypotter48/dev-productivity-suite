@@ -677,6 +677,7 @@ printf -- '-----BEGIN PGP SIGNATURE-----\\n\\nfixture\\n-----END PGP SIGNATURE--
   it("RF-2.S2: showing signatures runs no program of the repository and keeps the verdict", () => {
     const f = fixture();
     const mark = path.join(scratch(), "ran");
+    git(f.root, "config", "gpg.format", "openpgp");
     git(f.root, "config", "gpg.program", signer(mark));
     git(f.root, "commit", "--amend", "--no-edit", "-S");
     f.red = git(f.root, "rev-parse", "HEAD");
