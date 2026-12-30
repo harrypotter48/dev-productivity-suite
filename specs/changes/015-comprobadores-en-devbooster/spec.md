@@ -81,6 +81,7 @@ En un proyecto con DevBooster actualizado, las tres comprobaciones dan el mismo 
 | RF-2.E1 | edge | un `test(red)` posterior que solo añade líneas | se comprueba | falla |
 | RF-2.F1 | failure | el commit indicado no es un `test(red)` del cambio | se comprueba | falla |
 | RF-2.S1 | security | el valor indicado empieza por `-` o tiene saltos de línea | se comprueba | se rechaza sin pasarlo a Git |
+| RF-2.S2 | security | el repositorio muestra firmas y configura su propio programa de firma | se comprueba | no ejecuta ese programa y el veredicto no cambia |
 
 ### RF-3
 | ID | Type | Given | When | Then |
@@ -193,6 +194,8 @@ En un proyecto con DevBooster actualizado, las tres comprobaciones dan el mismo 
 | RF-14.H1 | happy | máquina sin DevBooster | rigorkit pide una comprobación | dice que no se pudo comprobar y cómo instalar |
 | RF-14.E1 | edge | DevBooster antiguo o versión fijada antigua | se pide | dice que hay que actualizar o subir la fijada |
 | RF-14.F1 | failure | DevBooster termina con un error ajeno a la comprobación | se pide | no cuenta como aprobado |
+| RF-14.E2 | edge | instalación por defecto de DevBooster desde rigorkit | se instala o actualiza | queda 2.1.0 o posterior, con las tres comprobaciones; una versión sin ellas no se instala |
+| RF-14.E3 | edge | tiene guardada una versión mayor anterior a la mínima | rigorkit actualiza | pasa a la mayor de la mínima y la recuerda |
 | RF-14.S1 | security | un archivo del proyecto llamado `devbooster` en la carpeta actual | se pide | no se ejecuta |
 
 ### RF-15
@@ -296,3 +299,9 @@ RF-10 cambiado (pregunta 11) y escenarios RF-4.F2, RF-5.E4, RF-8.F3, RF-8.F4 y R
 
 ## Change — 2026-12-30, tras revisar B4
 La limpieza alcanza a los paquetes de un monorepo (pregunta 12); escenarios RF-16.E3 y RF-20.E2. Decidido por el dueño en la conversación; sin nueva ronda independiente de clarificación.
+
+## Change — 2026-12-30, tras verificar el cambio completo
+Escenario RF-2.S2 (un repositorio que muestra firmas no ejecuta su programa ni cambia el veredicto). Decidido por el dueño en la conversación («Los cuatro»); sin nueva ronda independiente de clarificación.
+
+## Change — 2026-12-30, instalación por defecto
+rigorkit instala por defecto DevBooster 2.1.0 (major 2); escenarios RF-14.E2 y RF-14.E3. Decidido por el dueño en la conversación; sin nueva ronda independiente de clarificación.

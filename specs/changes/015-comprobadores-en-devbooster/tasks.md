@@ -52,3 +52,23 @@ Verify: tests de la limpieza; regresión crítica; instalación real en carpeta 
 Reviewers: sdd-reviewer, security-reviewer (borra archivos).
 - [x] T10. Tests en rojo, incluida la regresión crítica. (RF-16..RF-20) [test · rigorkit]
 - [x] T11. Orden `clean-checkers` y su ayuda. (RF-16..RF-20) [lib · rigorkit]
+
+## Verificación del cambio completo — 2026-12-30
+Validation: pending
+Evidencia: DevBooster `yarn test src` 1167 pasan, 5 omitidos, 4 todo; `verify tests` y `verify trace` (base `37cca3c`) PASS. rigorkit suite 1245, 1241 pasan, 0 fallos; traza PASS; 104 escenarios cubiertos; `rules-check`: sin reglas mecánicas en ambos repos. `verify tests` no corre en rigorkit (no declara rutas de test). Lint y build: la evidencia de B1/B2, no repetidos. CI de rigorkit sin ejecutar: fallará hasta publicar DevBooster 2.1.0.
+Revisiones (sdd-reviewer, architecture-reviewer), sin altos:
+- Medio, RF-13/RF-15: `sdd-tests` sigue hablando del comprobador del proyecto y `sdd-verify` no nombra `rigorkit script verify`.
+- Medio, H2/RF-14: la instalación por defecto de rigorkit sigue en major 1, mínimo 1.1.0, sin `verify`.
+- Medio: el formato de specs lo escribe rigorkit y lo lee DevBooster, sin test ni versión común.
+- Medio/bajo: el README de DevBooster no cita `verify` entre los comandos que respetan la versión fijada ni el código 2.
+- Medio: las reglas de bloqueo de `verify` están repartidas en casos `args[0] === "verify"` de `run-pinned-version.ts`.
+- Bajos: `2.1.0` repetido en cinco sitios; `verify` busca DevBooster de forma distinta que los otros scripts; las constituciones no recogen los cambios.
+- Bajos anteriores al cambio: carpetas ilegibles de specs o tests se saltan y puede aprobar; `log.showSignature` puede ejecutar `gpg.program` del proyecto (deducido, sin reproducir) o rechazar un `test(red)` firmado.
+
+### Corrección tras la verificación (dueño: «Los cuatro», 2026-12-30)
+Hechos: `sdd-tests` y `sdd-verify` nombran `rigorkit script verify`; README con `verify` y código 2; `log.showSignature=false` (RF-2.S2; reproducido: rechazaba un `test(red)` firmado). test(red) `0aed436`, `6dfd99e` (DevBooster), `2b6f163` (rigorkit). Segunda revisión: cerrados, sin altos ni medios. Evidencia: DevBooster 1168 tests más la línea añadida (92/92 del archivo); suite completa de rigorkit sin fallos.
+Pendiente: instalación por defecto en 2.1.0. Cambiar `lib/devbooster.sh` a mínimo 2.1.0 y major 2 rompe 34 de 50 tests de 027 (publican 1.x): necesita `AMEND-015-3` aprobada. Además, quien tiene guardada la major 1 debe pasar a la del mínimo, y la comprobación de compatibilidad debe pedir `supports verify-*`.
+Bajos sin cerrar: `verify scenarios` sin spec solo avisa si no hay ningún test (RF-7); las skills ya pasan `<spec.md>`.
+Instalación por defecto (dueño: «Cambiar los tests»): hecha en rigorkit, sin commit. test(amend) `9ecee5e`, `2439d9d` (AMEND-015-3); test(red) `556289d`. Suite 1248: 1242 pasan, 2 fallan (`021` RF-4.H1/E2 fija el texto de ayuda de `install`/`update` con «1 at first, at least 1.1.0»; necesita enmienda). Revisión: medio abierto (con mínimo 2.1.0, `--devbooster-version` rechaza la versión fijada 1.x o 2.0.0 de un proyecto; decide el dueño); bajos: nota `newer-major` antigua puede sugerir una versión rechazada, y la ayuda de `update` no dice que la major sube sola.
+Cierre (dueño: «No, solo 2.1.0», 2026-12-30): las versiones anteriores a 2.1.0 siguen rechazadas también con `--devbooster-version`; quien tenga un proyecto fijado a una debe subir su `version`. Consecuencia anotada: DevBooster y `script verify` pueden sugerir un `rigorkit update --devbooster-version` que rigorkit rechaza. Ayuda y `021` actualizados, test(amend) `a2e1924`. Suite completa de rigorkit sin fallos.
+

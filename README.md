@@ -150,7 +150,7 @@ A project can lower or switch off any of these rules by its `id` with a `reason`
 
 ### Pinned version
 
-The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` or `>=X.Y.Z`) says which DevBooster the project uses. `check`, `run`, `config`, `explain` and `test-rules` run the invoked version when it satisfies `version`, and otherwise the highest installed one that does, from `~/.dev-productivity-suite/releases/`. Nothing is downloaded: if none is installed, the command fails and prints how to install it.
+The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` or `>=X.Y.Z`) says which DevBooster the project uses. `check`, `run`, `config`, `explain`, `test-rules` and `verify` run the invoked version when it satisfies `version`, and otherwise the highest installed one that does, from `~/.dev-productivity-suite/releases/`. Nothing is downloaded: if none is installed, the command fails and prints how to install it.
 
 ### Options and output
 
@@ -174,7 +174,7 @@ The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.
 
 ## devbooster verify
 
-Three read-only checks for spec-driven work. Each one exits with 0 when it passes and 1 when it does not.
+Three read-only checks for spec-driven work. Each one exits with 0 when it passes and 1 when it does not; 2 means it could not check, because of the pinned `version` or its configuration.
 
 ```bash
 devbooster verify tests --base <confirmed-base> [--red <approved-test-red>] [--root <repo>] [--constitution <file>]
