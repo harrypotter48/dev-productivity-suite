@@ -283,7 +283,7 @@ En un proyecto con DevBooster actualizado, las tres comprobaciones dan el mismo 
 Ninguna.
 
 ## Delivery evidence
-Pendiente.
+Ver «Verificación del cambio completo» en `tasks.md`. Aceptada por el dueño el 2026-12-30 («Aceptar y archivar») con `Validation: pending`: CI de rigorkit sin ejecutar hasta publicar DevBooster 2.1.0; lint y build sin repetir tras las últimas correcciones.
 
 ## Approval
 Aprobada por el dueño el 2026-12-30 («Aprobar spec»).
