@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v2.0.0...v2.1.0) (2026-12-31)
+
+
+### Features
+
+* **015-comprobadores-en-devbooster:** close SDD checks move to DevBooster [close] ([fe96a3d](https://github.com/harrypotter48/dev-productivity-suite/commit/fe96a3d2901b14819f4e944db7c6048970fd102c))
+* **015-comprobadores-en-devbooster:** devbooster verify para tests congelados, traza y escenarios ([eba0ce2](https://github.com/harrypotter48/dev-productivity-suite/commit/eba0ce200a44bec5e2588aac67c1447f8d39a21a))
+* **015-comprobadores-en-devbooster:** la versión fijada manda también en devbooster verify ([4c8a3f4](https://github.com/harrypotter48/dev-productivity-suite/commit/4c8a3f455c9e50256e721b0ea7162841ccbc29d1))
+
+
+### Bug Fixes
+
+* **015-comprobadores-en-devbooster:** shown signatures run no program of the repository ([4c48265](https://github.com/harrypotter48/dev-productivity-suite/commit/4c48265f041f9a6a96d825fb885bf501197f6949))
+* code context funciona sin rg ([b6224e4](https://github.com/harrypotter48/dev-productivity-suite/commit/b6224e45fc6bb6dfbf989777c43d4f6fbb7e7a15))
+
 ## [2.0.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v1.4.0...v2.0.0) (2026-12-26)
 
 
