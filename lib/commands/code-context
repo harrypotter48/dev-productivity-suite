@@ -34,6 +34,59 @@ group_matches() {
   [[ -z $previous ]] || printf '\n'
 }
 
-rg --no-config --color never --sort path --no-heading --null --with-filename \
-  --line-number --fixed-strings --word-regexp -e "$2" -- "$path" </dev/null |
-  group_matches
+# Without ripgrep (a shell alias does not count) Git searches, with the same output.
+git_search() {
+  local symbol=$1 dir prefix target=. file line
+  local -a mode pathspec
+  command -v git >/dev/null 2>&1 || {
+    printf 'code-context: needs ripgrep (rg) or git; neither is installed\n' >&2
+    return 2
+  }
+  [[ -e $path ]] || {
+    printf 'code-context: %s: no such file or directory\n' "$path" >&2
+    return 2
+  }
+  if [[ -d $path ]]; then
+    dir=$path
+    prefix=${path%/}/
+  else
+    target=${path##*/}
+    prefix=${path%"$target"}
+    dir=${prefix:-.}
+  fi
+  # The search belongs to the given path, whatever repository the caller points at.
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+  # A repository's own config must not run programs while it is searched.
+  local -a git=(git -C "$dir" -c core.fsmonitor=false -c submodule.recurse=false -c grep.fullName=false)
+
+  if [[ $("${git[@]}" rev-parse --is-inside-work-tree 2>/dev/null) != true ]]; then
+    mode=(--no-index --exclude-standard)
+  elif "${git[@]}" check-ignore -q -- "$target" 2>/dev/null; then
+    mode=(--no-index) # an ignored path asked for by name is still searched
+  else
+    mode=(--untracked)
+  fi
+  pathspec=("$target")
+  # Like rg, hidden files are skipped unless one is named.
+  [[ $target != . ]] || pathspec+=(':(exclude,glob)**/.*' ':(exclude,glob)**/.*/**')
+
+  "${git[@]}" grep "${mode[@]}" -I -n -z --no-color --fixed-strings --word-regexp \
+    -e "$symbol" -- "${pathspec[@]}" </dev/null |
+    while IFS= read -r -d '' file && IFS= read -r -d '' line && IFS= read -r _; do
+      printf '%s%s\0%s:\n' "$prefix" "$file" "$line"
+    done |
+    group_matches |
+    LC_ALL=C sort
+}
+
+if command -v rg >/dev/null 2>&1; then
+  rg --no-config --color never --sort path --no-heading --null --with-filename \
+    --line-number --fixed-strings --word-regexp -e "$2" -- "$path" </dev/null |
+    group_matches
+else
+  git_search "$2"
+  status=$?
+  # Same codes as rg: 1 for no match, 2 for any error.
+  [[ $status -le 1 ]] || status=2
+  exit "$status"
+fi

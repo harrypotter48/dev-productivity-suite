@@ -1,5 +1,5 @@
 // 001: RF-17.H1, RF-17.E1, RF-17.F1.
-import { supportsHelper } from "./run-helper.js";
+import { supportsCheck, supportsHelper } from "./run-helper.js";
 
 /** `devbooster supports <name>` is answered for built-in commands and for bash helpers. */
 export function isSupportsRequest(
@@ -13,6 +13,8 @@ export function isSupportsRequest(
     name === "check" ||
     name === "run" ||
     name === "brain" ||
+    // 015: RF-12.H1.
+    supportsCheck(name) ||
     supportsHelper(name)
   );
 }

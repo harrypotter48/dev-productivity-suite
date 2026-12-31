@@ -1,5 +1,5 @@
 // 014: RF-11..RF-15 — a project is checked by the version it pins.
-import { spawn, type StdioOptions } from "node:child_process";
+import { execFile, spawn, type StdioOptions } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -26,10 +26,12 @@ export interface PinnedContext {
   reader: FileReader;
   stderr: (text: string) => void;
   stdio?: StdioOptions;
+  /** 015: the folder of the checked project when it is not `cwd`; the other version still runs in `cwd`. */
+  pinDir?: string;
 }
 
 // RF-11.H1: the commands that judge or run the project; the others use the invoked version.
-const PINNABLE = ["check", "run", "config", "explain", "test-rules"];
+const PINNABLE = ["check", "run", "config", "explain", "test-rules", "verify"];
 const WITH_CONFIG_OPTION = ["check", "config", "test-rules"];
 const MAX_CONFIG_BYTES = 2 * 1024 * 1024;
 const SIGNALS: NodeJS.Signals[] = ["SIGINT", "SIGTERM", "SIGHUP"];
@@ -54,8 +56,48 @@ function explicitConfig(args: string[]): string | undefined {
 }
 
 /** RF-11.E1: the version of the root applies from any folder; outside Git, the current one is the root. */
-const rootOf = (context: PinnedContext): Promise<string> =>
-  context.files.root(context.cwd).catch(() => context.cwd);
+const rootOf = (
+  context: PinnedContext,
+  findMarker = false
+): Promise<string> => {
+  // 015: RF-11.E2 — `verify --root` says which project is checked.
+  const folder = context.pinDir ?? context.cwd;
+  return context.files
+    .root(folder)
+    .catch(() => (findMarker ? repositoryAbove(folder) : folder));
+};
+
+/** 015: RF-11.H1 — when Git refuses a repository, `verify` must still find its configuration. */
+async function repositoryAbove(folder: string): Promise<string> {
+  for (let current = folder; ; current = path.dirname(current)) {
+    if (await isThere(path.join(current, ".git"))) return current;
+    if (path.dirname(current) === current) return folder;
+  }
+}
+
+/** 015: anything but "it does not exist" means there is something there. */
+const isThere = (file: string): Promise<boolean> =>
+  fs.lstat(file).then(
+    () => true,
+    (error: NodeJS.ErrnoException) => error.code !== "ENOENT"
+  );
+
+/** 015: RF-11.F2 — only a configuration that plainly is not there counts as none. */
+async function hasConfig(root: string): Promise<boolean> {
+  // A `--root` that is not a folder is a bad argument: the check itself says so.
+  const isFolder = await fs.stat(root).then(
+    stat => stat.isDirectory(),
+    () => false
+  );
+  if (!isFolder) return false;
+  const folder = path.join(root, path.dirname(projectConfigPath));
+  if (!(await isThere(folder))) return false;
+  const reachable = await fs.stat(folder).then(
+    () => true,
+    () => false
+  );
+  return !reachable || isThere(path.join(root, projectConfigPath));
+}
 
 const isFile = (file: string): Promise<boolean> =>
   fs.stat(file).then(
@@ -66,9 +108,11 @@ const isFile = (file: string): Promise<boolean> =>
 /** INV-2: whatever is inside the project is content of the project, even if `HOME` points there. */
 async function outsideProject(
   releases: InstalledRelease[],
-  context: PinnedContext
+  context: PinnedContext,
+  findMarker = false
 ): Promise<InstalledRelease[]> {
-  const root = await fs.realpath(await rootOf(context));
+  // 015: the folder excluded is the same one the pin was read from.
+  const root = await fs.realpath(await rootOf(context, findMarker));
   const found = await Promise.all(
     releases.map(async release => {
       const relative = path.relative(root, await fs.realpath(release.main));
@@ -98,19 +142,31 @@ async function readPin(
       if (!stat.isFile() || stat.size > MAX_CONFIG_BYTES) return undefined;
       text = await fs.readFile(file, "utf8");
     } else {
-      const root = await rootOf(context);
+      const root = await rootOf(context, args[0] === "verify");
       try {
         text = await context.reader.read(root, projectConfigPath);
       } catch {
         // RF-12.F1: `run` reads its file by other means, so it would go on ignoring the pin.
-        return args[0] === "run" &&
-          (await isFile(path.join(root, projectConfigPath)))
-          ? { file, unreadable: true }
-          : undefined;
+        // 015: RF-11.F2 — `verify` reads it for nothing else, so nobody would report it.
+        const broken =
+          args[0] === "verify"
+            ? await hasConfig(root)
+            : args[0] === "run" &&
+              (await isFile(path.join(root, projectConfigPath)));
+        return broken ? { file, unreadable: true } : undefined;
       }
     }
-    const raw = parseYaml(text);
-    if (typeof raw !== "object" || raw === null) return undefined;
+    let raw: unknown;
+    try {
+      raw = parseYaml(text);
+    } catch {
+      // 015: RF-11.F2 — the other commands report their broken file themselves.
+      return args[0] === "verify" ? { file, unreadable: true } : undefined;
+    }
+    if (raw === null || raw === undefined) return undefined;
+    // 015: RF-11.F2 — text or a list where keys belong may hide a pin.
+    if (typeof raw !== "object" || Array.isArray(raw))
+      return args[0] === "verify" ? { file, unreadable: true } : undefined;
     const value = (raw as { version?: unknown }).version;
     // RF-13.H1.
     return value === undefined ? undefined : { file, value };
@@ -155,46 +211,104 @@ function execute(
   });
 }
 
-/** The exit code when the command was already answered here; undefined to go on with this version. */
-export async function runPinnedVersion(
+type Selection =
+  | { kind: "invoked" }
+  | { kind: "release"; release: InstalledRelease; file: string }
+  | { kind: "blocked"; message: string };
+
+/** Which version answers for this project. */
+async function selectRelease(
   args: string[],
   context: PinnedContext
-): Promise<number | undefined> {
-  if (!PINNABLE.includes(args[0])) return undefined;
+): Promise<Selection> {
   const pin = await readPin(args, context);
-  if (!pin) return undefined;
+  if (!pin) return { kind: "invoked" };
   const { file, value } = pin;
-  if (pin.unreadable) {
-    context.stderr(
-      `${file}: no se puede leer para saber qué versión usar (¿enlace fuera del repositorio o demasiado grande?)\n`
-    );
-    return 2;
-  }
+  if (pin.unreadable)
+    return {
+      kind: "blocked",
+      message: `${file}: no se puede leer para saber qué versión usar (¿YAML inválido, enlace fuera del repositorio o demasiado grande?)\n`,
+    };
   // RF-15.F1, RF-15.S1: an invalid value is named and nothing else is run.
   const range = typeof value === "string" ? value : "";
-  if (!isValidVersionRange(range)) {
-    context.stderr(
-      `${file}: version: debe ser X.Y.Z, ^X.Y.Z, ~X.Y.Z o >=X.Y.Z (dice ${shown(value)})\n`
-    );
-    return 2;
-  }
+  if (!isValidVersionRange(range))
+    return {
+      kind: "blocked",
+      message: `${file}: version: debe ser X.Y.Z, ^X.Y.Z, ~X.Y.Z o >=X.Y.Z (dice ${shown(value)})\n`,
+    };
   const releases = await outsideProject(
     await installedReleases(context.homeDir),
-    context
+    context,
+    args[0] === "verify"
   );
   const choice = chooseVersion(
     range,
     context.version,
     releases.map(release => release.version)
   );
-  if (choice.kind === "invoked") return undefined;
-  if (choice.kind === "missing") {
+  if (choice.kind === "invoked") return { kind: "invoked" };
+  if (choice.kind === "missing")
     // RF-12.H1, RF-12.S1, INV-1: say how to install it; never download it.
+    return {
+      kind: "blocked",
+      message: `${file}: la versión pedida ${range} no está instalada (se ejecuta ${context.version}). Instálala con: rigorkit update --devbooster-version ${choice.install}\n`,
+    };
+  const release = releases.find(item => item.version === choice.version)!;
+  return { kind: "release", release, file };
+}
+
+/** 015: RF-12 — asks an installed version what it can answer. */
+function releaseSupports(
+  main: string,
+  name: string,
+  context: PinnedContext
+): Promise<boolean> {
+  return new Promise(resolve => {
+    execFile(
+      process.execPath,
+      [main, "supports", name],
+      { cwd: context.pinDir ?? context.cwd, timeout: 10_000 },
+      (error, stdout) =>
+        resolve(!error && stdout.trim() === "devbooster-supports-v1")
+    );
+  });
+}
+
+/** 015: RF-12.H1 — whether the version that would check this project answers `supports name`. */
+export async function pinnedSupports(
+  name: string,
+  context: PinnedContext
+): Promise<boolean> {
+  const selection = await selectRelease(["verify"], context);
+  if (selection.kind === "invoked") return true;
+  return (
+    selection.kind === "release" &&
+    releaseSupports(selection.release.main, name, context)
+  );
+}
+
+/** The exit code when the command was already answered here; undefined to go on with this version. */
+export async function runPinnedVersion(
+  args: string[],
+  context: PinnedContext
+): Promise<number | undefined> {
+  if (!PINNABLE.includes(args[0])) return undefined;
+  const selection = await selectRelease(args, context);
+  if (selection.kind === "invoked") return undefined;
+  if (selection.kind === "blocked") {
+    context.stderr(selection.message);
+    return 2;
+  }
+  const { release, file } = selection;
+  // 015: RF-11.F1 — a version without the check would only answer with a usage error.
+  if (
+    args[0] === "verify" &&
+    !(await releaseSupports(release.main, `verify-${args[1]}`, context))
+  ) {
     context.stderr(
-      `${file}: la versión pedida ${range} no está instalada (se ejecuta ${context.version}). Instálala con: rigorkit update --devbooster-version ${choice.install}\n`
+      `${file}: la versión ${release.version} que pide el proyecto no tiene \`verify ${args[1]}\`; sube \`version:\`\n`
     );
     return 2;
   }
-  const release = releases.find(item => item.version === choice.version)!;
   return execute(release.main, args, context);
 }

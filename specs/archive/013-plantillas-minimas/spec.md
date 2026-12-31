@@ -349,3 +349,10 @@ RF-26 se limitó al archivo de ejemplo (17, decisión del dueño). Sin hallazgos
 - `yarn lint` del repo: 0 errores y 20 avisos (no comparados con la base), tras corregir 12 errores de formato con `yarn lint:fix`. Después, `yarn build` y `yarn test src` en verde.
 - Sin ejecutar: la matriz de CI (Linux, Node 22).
 - Pendiente: aceptación del dueño.
+
+Cierre, 2026-12-29 (sustituye los dos puntos anteriores):
+- Entró en `main` junto con 014 (PR 17, `62d833b`) y se publicó en la 2.0.0 (PR 18).
+- CI del PR 17 sobre `4b231da`: `yarn lint`, `yarn build` y `yarn test` en verde (Node 24). Matriz `Templates`: 21 de 21 en verde (run 51893435864).
+- DevBooster 2.0.0 instalada (macOS, Node 24.15.0), `next`, `react` y `nest` con la configuración por defecto, en carpeta temporal: `yarn install`, `lint`, `typecheck`, `test`, `build`, `format:check` y `devbooster check` con 0 hallazgos. Lo ejecutó el agente a petición del dueño, no el dueño.
+- `check-scenarios.mjs --strict` sobre `main`: 108 escenarios citados en tests.
+- Aceptada por el dueño el 2026-12-29.

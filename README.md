@@ -150,7 +150,7 @@ A project can lower or switch off any of these rules by its `id` with a `reason`
 
 ### Pinned version
 
-The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` or `>=X.Y.Z`) says which DevBooster the project uses. `check`, `run`, `config`, `explain` and `test-rules` run the invoked version when it satisfies `version`, and otherwise the highest installed one that does, from `~/.dev-productivity-suite/releases/`. Nothing is downloaded: if none is installed, the command fails and prints how to install it.
+The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.Y.Z` or `>=X.Y.Z`) says which DevBooster the project uses. `check`, `run`, `config`, `explain`, `test-rules` and `verify` run the invoked version when it satisfies `version`, and otherwise the highest installed one that does, from `~/.dev-productivity-suite/releases/`. Nothing is downloaded: if none is installed, the command fails and prints how to install it.
 
 ### Options and output
 
@@ -171,6 +171,20 @@ The `version` key of the root `.devbooster/config.yaml` (`X.Y.Z`, `^X.Y.Z`, `~X.
 | 0 | No blocker finding. |
 | 1 | At least one blocker finding. |
 | 2 | The check could not run: missing or invalid config, or not a Git repository. |
+
+## devbooster verify
+
+Three read-only checks for spec-driven work. Each one exits with 0 when it passes and 1 when it does not; 2 means it could not check, because of the pinned `version` or its configuration.
+
+```bash
+devbooster verify tests --base <confirmed-base> [--red <approved-test-red>] [--root <repo>] [--constitution <file>]
+devbooster verify trace --base <confirmed-base> [--root <repo>]
+devbooster verify scenarios [specs/changes/<id>/spec.md] [--tests <dir>]... [--strict]
+```
+
+- `tests` fails when a test listed under `## Test paths (frozen tests)` in `specs/constitution.md` has uncommitted changes, or was changed after the `test(red):` commit by a commit other than a `test(amend):` that cites something written under `specs/`. Without `--red`, a later `test(red):` that only adds lines is accepted too.
+- `trace` fails when an added JavaScript or TypeScript branch cites no scenario (`RF-n.<type>k`) or invariant (`INV-n`) in its diff hunk. It also takes `--diff <patch>`.
+- `scenarios` fails when a requirement lacks a happy, edge, failure or security scenario (or a justified `n/a`), or a scenario lacks a test that names it and its change. `[manual]` scenarios need none. When no spec is named, a change with no test yet only warns unless `--strict` is given; specs and tests are searched from the nearest folder with `specs/changes`.
 
 ## devbooster brain
 

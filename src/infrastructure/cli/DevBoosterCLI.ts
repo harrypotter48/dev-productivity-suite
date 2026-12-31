@@ -47,6 +47,13 @@ export async function runCLI(
     .command("compact")
     .description("Resumir la salida de Git")
     .usage("<log|diff|status> [args]");
+  // 015: declared only so it shows in --help; `main` attends `verify` before commander.
+  program
+    .command("verify")
+    .description(
+      "Comprobar tests congelados, traza de ramas o escenarios de una spec"
+    )
+    .usage("<tests|trace|scenarios> [opciones]");
   // 012: declared only so it shows in --help; `main` attends `brain` before commander.
   program
     .command("brain")
