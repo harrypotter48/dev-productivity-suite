@@ -8,11 +8,22 @@ import { PluginError } from "./plugin.js";
 /** A URL, `user@host:path` or a remote helper (`transport::…`); anything else is a folder. */
 export const isGitSource = (origin: string): boolean =>
   /^[a-z][a-z0-9+.-]*(:\/\/|::)/i.test(origin) ||
-  /^[^/\\]+@[^/\\]+:/.test(origin);
+  /^[^/\\]+@[^/\\]+:/.test(origin) ||
+  /^[^/\\@]*:[^/\\]*@[^/\\]+:/.test(origin);
 
 /** RF-6.S1: a URL that carries its own password or token. The URL is never shown. */
 export function checkNoSecret(url: string): void {
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) return;
+  // `transport::address` wraps a URL the checks below would not see.
+  if (/^[a-z][a-z0-9+.-]*::/i.test(url))
+    throw new PluginError(
+      "La forma transporte::dirección no se admite; usa https, ssh o file"
+    );
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
+    // `user@host:path` has no room for a password.
+    if (/^[^/\\@]*:[^/\\]*@/.test(url))
+      throw new PluginError("La URL no puede llevar contraseña ni token");
+    return;
+  }
   let parsed: URL;
   try {
     parsed = new URL(url);

@@ -1,5 +1,6 @@
 // 016: RF-2 — reads and copies the folder of a plugin; links are never followed while copying.
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
 import { MANIFEST_FILE, PluginError } from "../../domain/plugins/plugin.js";
@@ -19,6 +20,28 @@ const inside = (root: string, file: string): boolean => {
     relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative)
   );
 };
+
+/** Where `target`, read from `folder`, would lead, following the links that are there step by step. */
+async function leadsTo(
+  folder: string,
+  target: string,
+  depth = 0
+): Promise<string> {
+  let current = path.isAbsolute(target) ? path.parse(target).root : folder;
+  for (const part of target.split(path.sep)) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      current = path.dirname(current);
+      continue;
+    }
+    const next = path.join(current, part);
+    const link = await fs.readlink(next).catch(() => undefined);
+    if (link === undefined) current = next;
+    else if (depth < 40) current = await leadsTo(current, link, depth + 1);
+    else throw new PluginError(`El enlace "${next}" no termina`);
+  }
+  return current;
+}
 
 /** Whether a folder of the repository is a link, or is under one; one that leaves it is rejected. */
 async function linkedFolders(
@@ -56,7 +79,13 @@ async function download(
   to: string,
   stop: AbortSignal
 ): Promise<PluginDownload> {
-  const run = (folder: string, args: string[]) => git(folder, args, stop);
+  const configured = await git(
+    dataFolder(),
+    ["config", "--get", "core.sshCommand"],
+    stop
+  );
+  const run = (folder: string, args: string[]) =>
+    git(folder, args, stop, configured.status === 0);
   const cloned = await run(dataFolder(), [
     "clone",
     "--quiet",
@@ -139,24 +168,28 @@ export class FileSystemPluginSource implements PluginSource {
   }
 
   async repositoryRoot(folder: string): Promise<string | undefined> {
+    // A repository that holds the home folder is not the plugin's: copying it would copy what is private there.
+    const home = await fs.realpath(os.homedir()).catch(() => os.homedir());
     for (let current = folder; ; current = path.dirname(current)) {
       const found = await fs.lstat(path.join(current, ".git")).then(
         () => true,
         () => false
       );
-      if (found) return current;
+      if (found) return inside(current, home) ? undefined : current;
       if (path.dirname(current) === current) return undefined;
     }
   }
 
-  async copyRepository(root: string, to: string): Promise<void> {
-    const listed = await git(root, [
-      "ls-files",
-      "-z",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-    ]);
+  async copyRepository(
+    root: string,
+    to: string,
+    stop: AbortSignal
+  ): Promise<void> {
+    const listed = await git(
+      root,
+      ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+      stop
+    );
     if (listed.status !== 0)
       throw new PluginError(
         `Git no puede listar ${root}: ${listed.stderr.trim()}`,
@@ -164,6 +197,7 @@ export class FileSystemPluginSource implements PluginSource {
       );
     const linkedFolder = await linkedFolders(root);
     for (const file of listed.stdout.split("\0").filter(Boolean)) {
+      stop.throwIfAborted();
       // Under a link nothing is copied: the link itself is, if Git lists it.
       if (await linkedFolder(path.dirname(file))) continue;
       const from = path.join(root, file);
@@ -178,11 +212,18 @@ export class FileSystemPluginSource implements PluginSource {
     }
   }
 
-  async copyFolder(from: string, to: string): Promise<void> {
+  async copyFolder(
+    from: string,
+    to: string,
+    stop: AbortSignal
+  ): Promise<void> {
     await fs.cp(from, to, {
       recursive: true,
       verbatimSymlinks: true,
-      filter: source => path.basename(source) !== ".git",
+      filter: source => {
+        stop.throwIfAborted();
+        return path.basename(source) !== ".git";
+      },
     });
   }
 
@@ -195,12 +236,10 @@ export class FileSystemPluginSource implements PluginSource {
         const file = path.join(folder, entry.name);
         if (entry.isDirectory()) pending.push(file);
         else if (entry.isSymbolicLink()) {
-          // A link that leads nowhere is judged by where it points.
+          // A link that leads nowhere is judged by where it would lead.
           const target = await fs
             .realpath(file)
-            .catch(async () =>
-              path.resolve(folder, await fs.readlink(file))
-            );
+            .catch(async () => leadsTo(folder, await fs.readlink(file)));
           if (!inside(real, target)) return path.relative(real, file);
         }
       }

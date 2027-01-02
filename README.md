@@ -295,3 +295,49 @@ After changes reach `main`, release-please keeps one open release pull request w
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Plugins
+
+A plugin adds `devbooster <plugin> <command>` without changing DevBooster. **It is trusted code: installing it gives it your permissions.**
+
+```bash
+devbooster plugin install ./my-plugin            # from a folder
+devbooster plugin install ./my-plugin --link     # runs from your folder
+devbooster plugin install git@host:me/mono.git --path plugins/demo   # highest demo-vX.Y.Z tag
+devbooster plugin install git@host:me/mono.git --path plugins/demo --ref main
+devbooster plugin list
+devbooster plugin update demo
+devbooster plugin disable demo
+devbooster plugin enable demo
+devbooster plugin remove demo                    # keeps its configuration and state
+```
+
+Installing from a folder that declares a build copies what Git lists of its repository: ignore your secret files there. A repository that holds your home folder is not copied.
+
+### Manifest
+
+`devbooster-plugin.json`, in the folder of the plugin; `plugin.schema.json` is its format.
+
+```json
+{
+  "name": "demo",
+  "version": "1.0.0",
+  "protocol": 1,
+  "entry": "dist/main.js",
+  "build": [["yarn", "install", "--immutable"], ["yarn", "build"]],
+  "commands": [{ "name": "echo", "description": "Repeats what it gets", "timeoutSeconds": 900 }]
+}
+```
+
+`build` is optional: argument lists, no shell. `entry` runs with the Node that runs DevBooster.
+
+### Protocol 1
+
+The plugin reads `{ "protocol": 1, "command", "args", "cwd", "configDir", "stateDir" }` from standard input and writes only `{ "protocol": 1, "output": "text", "exitCode": 0 }` to standard output. Warnings go to standard error. It does not get the terminal.
+
+### Limits and data
+
+- A command: 5 minutes (its manifest may ask for more) and 10 MB of output.
+- Installing or updating: 10 minutes. One operation at a time.
+- Everything lives in `~/.devbooster/`: `plugins/` (code), `config/<plugin>/`, `state/<plugin>/`. DevBooster keeps no credentials; private repositories use the ones Git has.
+- A process the plugin moves to a session of its own is not stopped with it.

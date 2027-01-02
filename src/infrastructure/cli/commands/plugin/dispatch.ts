@@ -1,17 +1,31 @@
 // 016: RF-12 — `devbooster <plugin> <command>`, attended by `main` before commander.
 import {
+  pluginHelp,
+  supportsPlugin,
+} from "../../../../application/queries/describe-plugins.js";
+import {
   describeCommands,
   loadInstalled,
   runPlugin,
 } from "../../../../application/queries/run-plugin.js";
 import { findPlugin, PluginError } from "../../../../domain/plugins/plugin.js";
 import { pluginPorts } from "../../../plugins/ports.js";
+import { CORE_NAMES } from "../../core-names.js";
 
 const ignoreBrokenPipe = (stream: NodeJS.WriteStream): void => {
   stream.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code !== "EPIPE") throw error;
   });
 };
+
+export async function supportsInstalledPlugin(name: string): Promise<boolean> {
+  return supportsPlugin(pluginPorts(), name);
+}
+
+/** The section of the help that names the installed plugins. */
+export async function installedPluginHelp(): Promise<string> {
+  return pluginHelp(pluginPorts(), CORE_NAMES);
+}
 
 /** The exit code, or `undefined` when `args` does not name an installed plugin. */
 export async function dispatchPlugin(

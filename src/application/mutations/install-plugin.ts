@@ -31,7 +31,7 @@ export interface InstallPorts {
 }
 
 export type InstallRequest = { core: ReadonlySet<string> } & (
-  | { folder: string }
+  | { folder: string; link?: boolean }
   | { url: string; path?: string; ref?: string }
 );
 
@@ -58,7 +58,11 @@ function checkName(
   if (isReservedName(name, core))
     throw new PluginError(`El nombre "${name}" está reservado por DevBooster`);
   const installed = findPlugin(registry, name);
-  if (installed && installed.origin !== from.origin)
+  const elsewhere =
+    installed &&
+    (installed.origin !== from.origin ||
+      (installed.kind === "git" && installed.path !== from.path));
+  if (elsewhere)
     throw new PluginError(
       `Ya hay un plugin "${name}" instalado desde ${installed.origin}; elimínalo antes con devbooster plugin remove ${name}`
     );
@@ -78,6 +82,16 @@ async function checkResult(
       `${MANIFEST_FILE} cambió de nombre al construir: "${manifest.name}"`
     );
   await checkLinks(ports, root);
+  await checkEntry(ports, root, folder, manifest);
+  return manifest;
+}
+
+async function checkEntry(
+  ports: InstallPorts,
+  root: string,
+  folder: string,
+  manifest: Manifest
+): Promise<void> {
   const entry = await ports.source.entry(
     root,
     path.join(folder, manifest.entry)
@@ -88,7 +102,6 @@ async function checkResult(
         ? `La entrada "${manifest.entry}" no existe`
         : `La entrada "${manifest.entry}" sale de la carpeta del plugin`
     );
-  return manifest;
 }
 
 async function checkLinks(ports: InstallPorts, root: string): Promise<void> {
@@ -143,6 +156,10 @@ export async function place(
         stop
       );
     const manifest = await checkResult(ports, root, subfolder, declared.name);
+    if (tagged !== undefined && manifest.version !== tagged)
+      throw new PluginError(
+        `La etiqueta dice ${tagged} y al construir ${MANIFEST_FILE} dice ${manifest.version}`
+      );
 
     const previous = findPlugin(registry, manifest.name);
     registry.plugins[manifest.name] = {
@@ -168,7 +185,8 @@ async function fromFolder(
   ports: InstallPorts,
   folder: string,
   registry: Registry,
-  core: ReadonlySet<string>
+  core: ReadonlySet<string>,
+  stop: AbortSignal
 ): Promise<(root: string) => Promise<Placed>> {
   const source = await ports.source.folder(folder);
   if (source === undefined)
@@ -182,8 +200,9 @@ async function fromFolder(
   // Before copying anything.
   checkName(registry, declared.name, origin, core);
   return async root => {
-    if (repository) await ports.source.copyRepository(repository, root);
-    else await ports.source.copyFolder(source, root);
+    if (repository)
+      await ports.source.copyRepository(repository, root, stop);
+    else await ports.source.copyFolder(source, root, stop);
     return { origin, name: declared.name };
   };
 }
@@ -231,16 +250,61 @@ export function fromGit(
   };
 }
 
+/** RF-3: the plugin stays in the folder of its author, and is built there. Nothing of it is ever deleted. */
+async function link(
+  ports: InstallPorts,
+  folder: string,
+  registry: Registry,
+  core: ReadonlySet<string>,
+  stop: AbortSignal
+): Promise<Installation> {
+  const source = await ports.source.folder(folder);
+  if (source === undefined)
+    throw new PluginError(`No hay ninguna carpeta en ${folder}`);
+  const declared = await readManifest(ports, source);
+  const origin = { kind: "link" as const, origin: source, path: "" };
+  checkName(registry, declared.name, origin, core);
+  await ports.store.removeUnused(usedFolders(registry));
+  if (declared.build)
+    await ports.builder.build(declared.build, source, stop);
+  const manifest = await readManifest(ports, source);
+  if (manifest.name !== declared.name)
+    throw new PluginError(
+      `${MANIFEST_FILE} cambió de nombre al construir: "${manifest.name}"`
+    );
+  await checkEntry(
+    ports,
+    (await ports.source.repositoryRoot(source)) ?? source,
+    source,
+    manifest
+  );
+
+  const previous = findPlugin(registry, manifest.name);
+  const replaced = previous?.dir ?? previous?.previousDir;
+  registry.plugins[manifest.name] = {
+    version: manifest.version,
+    protocol: manifest.protocol,
+    enabled: previous?.enabled ?? true,
+    ...origin,
+    ...(replaced ? { previousDir: replaced } : {}),
+  };
+  stop.throwIfAborted();
+  await ports.store.write(registry);
+  return { name: manifest.name, version: manifest.version };
+}
+
 export const installPlugin = (
   ports: InstallPorts,
   request: InstallRequest
 ): Promise<Installation> =>
   ports.operations.run(async stop => {
     const registry = await ports.store.read();
+    if ("folder" in request && request.link)
+      return link(ports, request.folder, registry, request.core, stop);
     const bring =
       "url" in request
         ? fromGit(ports, request, stop)
-        : await fromFolder(ports, request.folder, registry, request.core);
+        : await fromFolder(ports, request.folder, registry, request.core, stop);
     // A `bring` of an installation always brings something.
     return (await place(ports, registry, request.core, stop, bring))!;
   });

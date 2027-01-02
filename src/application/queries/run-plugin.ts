@@ -47,7 +47,7 @@ export async function loadInstalled(
   const root = linked ? entry.origin : ports.store.folder(entry.dir ?? "");
   const folder = linked ? root : path.join(root, entry.path);
   if ((await ports.source.folder(folder)) === undefined)
-    throw new PluginError(`El plugin "${name}" ya no está en ${folder}`);
+    throw new PluginError(`El plugin "${name}" ya no está en ${folder}`, 1);
   const manifest = ports.contract.manifest(
     await ports.source.manifestText(folder)
   );

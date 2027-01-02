@@ -41,6 +41,18 @@ async function main(args: string[]): Promise<void> {
       );
       supported = await supportsInProject(action, await pinnedContext());
     }
+    // 016: RF-17.H1, RF-17.S1 — only for a name the core does not know: an installed plugin.
+    if (
+      !supported &&
+      action !== undefined &&
+      rest.length === 0 &&
+      !CORE_NAMES.has(action)
+    ) {
+      const { supportsInstalledPlugin } = await import(
+        "./infrastructure/cli/commands/plugin/dispatch.js"
+      );
+      supported = await supportsInstalledPlugin(action);
+    }
     if (supported) console.log("devbooster-supports-v1");
     else process.exitCode = 1;
     return;
@@ -189,6 +201,13 @@ async function main(args: string[]): Promise<void> {
       resolveConfig: (root, cwd, configPath) =>
         configResolver.resolve(root, cwd, configPath),
       makeTestPorts: createVirtualPorts,
+    },
+    // 016: RF-16 — read only when the help of the whole tool is shown.
+    async () => {
+      const { installedPluginHelp } = await import(
+        "./infrastructure/cli/commands/plugin/dispatch.js"
+      );
+      return installedPluginHelp();
     }
   );
 }

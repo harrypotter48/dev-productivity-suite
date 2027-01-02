@@ -2,6 +2,8 @@
 import { gitTransports } from "../../domain/plugins/limits.js";
 import { PluginError } from "../../domain/plugins/plugin.js";
 
+import path from "node:path";
+
 import { runInGroup } from "./process-group.js";
 
 const SAFE = [
@@ -18,18 +20,24 @@ export function pluginEnvironment(): NodeJS.ProcessEnv {
   for (const [key, value] of Object.entries(process.env))
     if (!key.startsWith("GIT_") || key === "GIT_SSH" || key === "GIT_SSH_COMMAND")
       env[key] = value;
+  // INV-1: a relative entry of PATH would look for programs in a folder nobody chose.
+  env.PATH = (env.PATH ?? "")
+    .split(path.delimiter)
+    .filter(folder => path.isAbsolute(folder))
+    .join(path.delimiter);
   return env;
 }
 
 /** RF-6: Git answers with what it has configured, or fails; it never asks. */
-function silentEnvironment(): NodeJS.ProcessEnv {
+function silentEnvironment(ownSsh: boolean): NodeJS.ProcessEnv {
   const env = pluginEnvironment();
   env.GIT_TERMINAL_PROMPT = "0";
   env.GIT_ALLOW_PROTOCOL = gitTransports;
   env.GCM_INTERACTIVE = "never";
   env.SSH_ASKPASS_REQUIRE = "never";
   delete env.SSH_ASKPASS;
-  if (!env.GIT_SSH && !env.GIT_SSH_COMMAND)
+  // The variable would win over `core.sshCommand`.
+  if (!ownSsh && !env.GIT_SSH && !env.GIT_SSH_COMMAND)
     env.GIT_SSH_COMMAND = "ssh -oBatchMode=yes";
   return env;
 }
@@ -37,7 +45,8 @@ function silentEnvironment(): NodeJS.ProcessEnv {
 export async function git(
   folder: string,
   args: string[],
-  stop?: AbortSignal
+  stop?: AbortSignal,
+  ownSsh = false
 ): Promise<{ status: number; stdout: string; stderr: string }> {
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
@@ -45,7 +54,7 @@ export async function git(
     command: "git",
     args: [...SAFE, ...args],
     cwd: folder,
-    env: silentEnvironment(),
+    env: silentEnvironment(ownSsh),
     stop,
     onStdout: chunk => void stdout.push(chunk),
     onStderr: chunk => void stderr.push(chunk),

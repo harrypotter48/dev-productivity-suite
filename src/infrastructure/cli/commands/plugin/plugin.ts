@@ -36,8 +36,15 @@ export function registerPluginCommands(program: Command): void {
     .argument("<origen>", "Carpeta del plugin o URL del repositorio")
     .option("--path <subcarpeta>", "Subcarpeta del plugin en el repositorio")
     .option("--ref <referencia>", "Etiqueta, rama o commit del repositorio")
-    .action((origin: string, options: { path?: string; ref?: string }) =>
+    .option("--link", "Ejecutar desde la carpeta, sin copiarla")
+    .action(
+      (
+        typed: string,
+        options: { path?: string; ref?: string; link?: boolean }
+      ) =>
       attempt(async ports => {
+        // A space before a URL would make it a folder, and an error would show it.
+        const origin = typed.trim();
         const { installPlugin } = await import(
           "../../../../application/mutations/install-plugin.js"
         );
@@ -49,13 +56,45 @@ export function registerPluginCommands(program: Command): void {
           throw new PluginError(
             "--path y --ref solo valen para un repositorio Git"
           );
+        if (git && options.link)
+          throw new PluginError("--link solo vale para una carpeta");
         const { name, version } = await installPlugin(ports, {
           ...(git
-            ? { url: origin, ...options }
-            : { folder: path.resolve(origin) }),
+            ? { url: origin, path: options.path, ref: options.ref }
+            : { folder: path.resolve(origin), link: options.link }),
           core: CORE_NAMES,
         });
         say(`Instalado ${name} ${version}`);
+      })
+    );
+  for (const [command, enabled, description, done] of [
+    ["enable", true, "Activar un plugin", "activado"],
+    ["disable", false, "Desactivar un plugin", "desactivado"],
+  ] as const)
+    plugin
+      .command(command)
+      .description(description)
+      .argument("<nombre>", "Nombre del plugin")
+      .action((name: string) =>
+        attempt(async ports => {
+          const { setPluginEnabled } = await import(
+            "../../../../application/mutations/manage-plugin.js"
+          );
+          await setPluginEnabled(ports, name, enabled);
+          say(`${name} ${done}`);
+        })
+      );
+  plugin
+    .command("remove")
+    .description("Eliminar un plugin, conservando su configuración y estado")
+    .argument("<nombre>", "Nombre del plugin")
+    .action((name: string) =>
+      attempt(async ports => {
+        const { removePlugin } = await import(
+          "../../../../application/mutations/manage-plugin.js"
+        );
+        const { configDir, stateDir } = await removePlugin(ports, name);
+        say(`${name} eliminado. Se conservan ${configDir} y ${stateDir}`);
       })
     );
   plugin

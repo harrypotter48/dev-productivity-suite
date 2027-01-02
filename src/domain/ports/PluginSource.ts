@@ -17,8 +17,8 @@ export interface PluginSource {
   /** The folder that holds the repository of `folder`. */
   repositoryRoot(folder: string): Promise<string | undefined>;
   /** Copies what Git lists of a repository; links stay links. */
-  copyRepository(root: string, to: string): Promise<void>;
-  copyFolder(from: string, to: string): Promise<void>;
+  copyRepository(root: string, to: string, stop: AbortSignal): Promise<void>;
+  copyFolder(from: string, to: string, stop: AbortSignal): Promise<void>;
   /** A link of `root` that leads out of it. */
   linkOutside(root: string): Promise<string | undefined>;
   /** Whether `file` is a file that stays inside `root` once links are followed. */

@@ -2,10 +2,12 @@
 
 ## Resume state
 Stage: Build · Approvals: spec aprobada (dueño, 2027-01-02); plan y tareas aprobados y commits locales autorizados (dueño, 2027-01-02, al fijar el objetivo). Nivel crítico y revisores aprobados.
-Authorized blocks: B1–B4 · Current block: B4 · Current task: T10.
+Authorized blocks: B1–B4 · Current block: B4 · Current task: cierre.
 Pending/blockers: ninguno. Base: `origin/main` (2.1.0), rama `feat/016-plugins-externos`.
 Decisiones de construcción: `plugin install <origen> [--path <subcarpeta>] [--ref <ref>] [--link]`; es Git un origen con `esquema://` o `usuario@host:`, y carpeta el resto. Límites y transportes viven en `src/domain/plugins/limits.ts`, que los tests reescriben en su copia compilada.
-Next step: tests en rojo de B4 y correcciones de la revisión. B1 rojo e8cc17c; B2: 10 fallan, 6 pasan; B3: 21 fallan, 8 pasan → 104 en verde. Seguridad B1: 1 medio y 1 bajo, corregidos. QA B1+B2: 5 medios y 5 bajos.
+Next step: comprobaciones, revisión final y demostración del dueño. `yarn test src`: 1322 pasan, 5 saltados, 4 todo. B4: rojo 22 fallan, 7 pasan.
+Revisiones: seguridad B1 (1 medio, 1 bajo) y B3 (2 medios, 6 bajos), QA B1+B2 (5 medios, 5 bajos): corregidos con test, salvo el cerrojo que se da por libre a los 15 minutos (límite conocido).
+Desviaciones del plan: la sección de plugins de la ayuda se escribe después de la de commander, no con `addHelpText`; un repositorio que contiene `HOME` no se copia.
 Review stations: spec revisada (sdd-reviewer); plan revisado (security-reviewer 1 alto y 6 medios, architecture-reviewer 8 medios), corregido sin segunda pasada · Approval decision: aprobado.
 References: `spec.md`, `plan.md`, `specs/constitution.md`.
 Freeze: rutas `src/__tests__/016-*.test.ts` y `src/test-support/016-plugin-harness.ts`; hash en cada bloque.
@@ -51,9 +53,9 @@ Read: esos RF, INV-2, INV-4.
 Preserve: respuestas de `supports` que usa rigorkit.
 Verify: sus escenarios, RF-8.F2, RF-13.F2, RF-9.E4, `supports.test.ts`, `yarn test src`.
 Reviewers: sdd-reviewer, architecture-reviewer.
-- [ ] T10. Tests en rojo de B4. [test]
-- [ ] T11. `link`, `enable`, `disable`, `remove`. (RF-3, RF-10, RF-11) [application]
-- [ ] T12. Ayuda, `supports` y sección de plugins en el README. (RF-16, RF-17) [infrastructure, docs]
+- [x] T10. Tests en rojo de B4. [test]
+- [x] T11. `link`, `enable`, `disable`, `remove`. (RF-3, RF-10, RF-11) [application]
+- [x] T12. Ayuda, `supports` y sección de plugins en el README. (RF-16, RF-17) [infrastructure, docs]
 
 ## Cierre
 Verificación del cambio completo contra la spec, revisión final de los tres perfiles y demostración manual con tu repositorio privado (tuya). `yarn lint` y `yarn build` los corres tú.
