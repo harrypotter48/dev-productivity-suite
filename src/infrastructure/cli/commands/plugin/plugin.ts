@@ -32,18 +32,52 @@ export function registerPluginCommands(program: Command): void {
     .description("Instalar y gestionar plugins");
   plugin
     .command("install")
-    .description("Instalar un plugin desde una carpeta")
-    .argument("<origen>", "Carpeta del plugin")
-    .action((origin: string) =>
+    .description("Instalar un plugin desde una carpeta o un repositorio Git")
+    .argument("<origen>", "Carpeta del plugin o URL del repositorio")
+    .option("--path <subcarpeta>", "Subcarpeta del plugin en el repositorio")
+    .option("--ref <referencia>", "Etiqueta, rama o commit del repositorio")
+    .action((origin: string, options: { path?: string; ref?: string }) =>
       attempt(async ports => {
         const { installPlugin } = await import(
           "../../../../application/mutations/install-plugin.js"
         );
+        const { isGitSource } = await import(
+          "../../../../domain/plugins/source.js"
+        );
+        const git = isGitSource(origin);
+        if (!git && (options.path !== undefined || options.ref !== undefined))
+          throw new PluginError(
+            "--path y --ref solo valen para un repositorio Git"
+          );
         const { name, version } = await installPlugin(ports, {
-          folder: path.resolve(origin),
+          ...(git
+            ? { url: origin, ...options }
+            : { folder: path.resolve(origin) }),
           core: CORE_NAMES,
         });
         say(`Instalado ${name} ${version}`);
+      })
+    );
+  plugin
+    .command("update")
+    .description("Actualizar un plugin instalado desde Git")
+    .argument("<nombre>", "Nombre del plugin")
+    .action((name: string) =>
+      attempt(async ports => {
+        const { updatePlugin } = await import(
+          "../../../../application/mutations/update-plugin.js"
+        );
+        const { from, to, movedTag } = await updatePlugin(
+          ports,
+          name,
+          CORE_NAMES
+        );
+        if (to) return say(`${name}: ${from} → ${to}`);
+        if (movedTag)
+          say(
+            `Aviso: la etiqueta ${movedTag} apunta ahora a otro commit; no se instala.`
+          );
+        say(`${name} sigue en ${from}: no hay una versión más alta.`);
       })
     );
   plugin

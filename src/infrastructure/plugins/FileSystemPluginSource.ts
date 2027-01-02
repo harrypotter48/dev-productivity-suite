@@ -3,9 +3,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { MANIFEST_FILE, PluginError } from "../../domain/plugins/plugin.js";
-import type { PluginSource } from "../../domain/ports/PluginSource.js";
+import type {
+  PluginDownload,
+  PluginSource,
+} from "../../domain/ports/PluginSource.js";
 
 import { git } from "./git.js";
+import { dataFolder } from "./FileSystemPluginStore.js";
 
 const MAX_MANIFEST_BYTES = 256 * 1024;
 
@@ -46,7 +50,71 @@ async function linkedFolders(
   return linked;
 }
 
+/** INV-1: Git runs from the data folder or inside what it downloaded, never from the current folder. */
+async function download(
+  url: string,
+  to: string,
+  stop: AbortSignal
+): Promise<PluginDownload> {
+  const run = (folder: string, args: string[]) => git(folder, args, stop);
+  const cloned = await run(dataFolder(), [
+    "clone",
+    "--quiet",
+    "--no-checkout",
+    "--no-recurse-submodules",
+    "--",
+    url,
+    to,
+  ]);
+  if (cloned.status !== 0)
+    throw new PluginError(
+      `No se pudo descargar el repositorio: ${cloned.stderr.trim()}`,
+      1
+    );
+  return {
+    async mainManifestText(subfolder) {
+      const file = path.posix.join(subfolder, MANIFEST_FILE);
+      const shown = await run(to, ["show", `HEAD:${file}`]);
+      if (shown.status !== 0)
+        throw new PluginError(`Falta ${file} en la rama principal`);
+      return shown.stdout;
+    },
+    async tags() {
+      const listed = await run(to, ["tag", "--list"]);
+      return listed.stdout.split("\n").filter(Boolean);
+    },
+    async commit(reference) {
+      for (const candidate of [
+        `refs/tags/${reference}`,
+        `refs/remotes/origin/${reference}`,
+        reference,
+      ]) {
+        const found = await run(to, [
+          "rev-parse",
+          "--verify",
+          "--quiet",
+          "--end-of-options",
+          `${candidate}^{commit}`,
+        ]);
+        if (found.status === 0) return found.stdout.trim();
+      }
+      return undefined;
+    },
+    async checkout(commit) {
+      const reset = await run(to, ["reset", "--quiet", "--hard", commit]);
+      if (reset.status !== 0)
+        throw new PluginError(
+          `Git no puede sacar ${commit}: ${reset.stderr.trim()}`,
+          1
+        );
+      await fs.rm(path.join(to, ".git"), { recursive: true, force: true });
+    },
+  };
+}
+
 export class FileSystemPluginSource implements PluginSource {
+  download = download;
+
   async folder(folder: string): Promise<string | undefined> {
     try {
       const real = await fs.realpath(folder);

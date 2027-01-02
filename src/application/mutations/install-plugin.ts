@@ -10,6 +10,12 @@ import {
   type Manifest,
   type Registry,
 } from "../../domain/plugins/plugin.js";
+import {
+  checkNoSecret,
+  highestTag,
+  subfolderOf,
+  tagVersion,
+} from "../../domain/plugins/source.js";
 import type { PluginBuilder } from "../../domain/ports/PluginBuilder.js";
 import type { PluginContract } from "../../domain/ports/PluginContract.js";
 import type { PluginOperations } from "../../domain/ports/PluginOperations.js";
@@ -24,10 +30,16 @@ export interface InstallPorts {
   operations: PluginOperations;
 }
 
-export interface InstallRequest {
-  /** A folder, already absolute. */
-  folder: string;
-  core: ReadonlySet<string>;
+export type InstallRequest = { core: ReadonlySet<string> } & (
+  | { folder: string }
+  | { url: string; path?: string; ref?: string }
+);
+
+/** What a source left in the new installation folder. */
+export interface Placed {
+  origin: Pick<Entry, "kind" | "origin" | "path" | "commit" | "tag">;
+  /** The name the manifest must have, when the source already tells. */
+  name?: string;
 }
 
 async function readManifest(
@@ -85,41 +97,45 @@ async function checkLinks(ports: InstallPorts, root: string): Promise<void> {
     throw new PluginError(`El enlace "${link}" sale del plugin`);
 }
 
-export const installPlugin = (
-  ports: InstallPorts,
-  request: InstallRequest
-): Promise<{ name: string; version: string }> =>
-  ports.operations.run(stop => install(ports, request, stop));
+export interface Installation {
+  name: string;
+  version: string;
+}
 
-async function install(
+/**
+ * Brings a plugin into a new folder, builds it there and records it.
+ * `bring` returns `undefined` when there turns out to be nothing to install.
+ */
+export async function place(
   ports: InstallPorts,
-  request: InstallRequest,
-  stop: AbortSignal
-): Promise<{ name: string; version: string }> {
-  const source = await ports.source.folder(request.folder);
-  if (source === undefined)
-    throw new PluginError(`No hay ninguna carpeta en ${request.folder}`);
-  const declared = await readManifest(ports, source);
-  const registry = await ports.store.read();
-  const repository = declared.build
-    ? await ports.source.repositoryRoot(source)
-    : undefined;
-  const subfolder = repository ? path.relative(repository, source) : "";
-  checkName(
-    registry,
-    declared.name,
-    { origin: source, path: subfolder },
-    request.core
-  );
-
+  registry: Registry,
+  core: ReadonlySet<string>,
+  stop: AbortSignal,
+  bring: (root: string) => Promise<Placed | undefined>
+): Promise<Installation | undefined> {
   await ports.store.removeUnused(usedFolders(registry));
   const dir = await ports.store.newFolder();
+  let kept = false;
   try {
     const root = ports.store.folder(dir);
-    if (repository) await ports.source.copyRepository(repository, root);
-    else await ports.source.copyFolder(source, root);
-    await checkLinks(ports, root);
+    const placed = await bring(root);
+    if (!placed) return undefined;
     stop.throwIfAborted();
+    await checkLinks(ports, root);
+    const { path: subfolder } = placed.origin;
+    const declared = await readManifest(ports, path.join(root, subfolder));
+    if (placed.name !== undefined && declared.name !== placed.name)
+      throw new PluginError(
+        `${MANIFEST_FILE} dice "${declared.name}" y se esperaba "${placed.name}"`
+      );
+    // RF-5.S1: a tag of the plugin says which version it holds.
+    const { tag, ...origin } = placed.origin;
+    const tagged = tag ? tagVersion(declared.name, tag) : undefined;
+    if (tagged !== undefined && declared.version !== tagged)
+      throw new PluginError(
+        `La etiqueta dice ${tagged} y ${MANIFEST_FILE} dice ${declared.version}`
+      );
+    checkName(registry, declared.name, placed.origin, core);
     if (declared.build)
       await ports.builder.build(
         declared.build,
@@ -133,21 +149,101 @@ async function install(
       version: manifest.version,
       protocol: manifest.protocol,
       enabled: previous?.enabled ?? true,
-      kind: "folder",
-      origin: source,
-      path: subfolder,
+      ...origin,
+      ...(tagged !== undefined ? { tag } : {}),
       dir,
       ...(previous?.dir ? { previousDir: previous.dir } : {}),
     };
     // The last moment to stop: writing the registry is the change.
     stop.throwIfAborted();
     await ports.store.write(registry);
+    kept = true;
     return { name: manifest.name, version: manifest.version };
-  } catch (error) {
-    await ports.store.removeFolder(dir);
-    throw error;
+  } finally {
+    if (!kept) await ports.store.removeFolder(dir);
   }
 }
+
+async function fromFolder(
+  ports: InstallPorts,
+  folder: string,
+  registry: Registry,
+  core: ReadonlySet<string>
+): Promise<(root: string) => Promise<Placed>> {
+  const source = await ports.source.folder(folder);
+  if (source === undefined)
+    throw new PluginError(`No hay ninguna carpeta en ${folder}`);
+  const declared = await readManifest(ports, source);
+  const repository = declared.build
+    ? await ports.source.repositoryRoot(source)
+    : undefined;
+  const subfolder = repository ? path.relative(repository, source) : "";
+  const origin = { kind: "folder" as const, origin: source, path: subfolder };
+  // Before copying anything.
+  checkName(registry, declared.name, origin, core);
+  return async root => {
+    if (repository) await ports.source.copyRepository(repository, root);
+    else await ports.source.copyFolder(source, root);
+    return { origin, name: declared.name };
+  };
+}
+
+export function fromGit(
+  ports: InstallPorts,
+  request: { url: string; path?: string; ref?: string },
+  stop: AbortSignal
+): (root: string) => Promise<Placed> {
+  const { url, ref } = request;
+  checkNoSecret(url);
+  const subfolder = subfolderOf(request.path);
+  if (ref?.startsWith("-"))
+    throw new PluginError(`La referencia "${ref}" no es válida`);
+  return async root => {
+    const download = await ports.source.download(url, root, stop);
+    let reference = ref;
+    let name: string | undefined;
+    // RF-5: the name of the main branch says which tags are the plugin's.
+    if (reference === undefined) {
+      name = ports.contract.manifest(
+        await download.mainManifestText(subfolder)
+      ).name;
+      reference = highestTag(name, await download.tags())?.tag;
+      if (reference === undefined)
+        throw new PluginError(
+          `No hay ninguna etiqueta ${name}-vX.Y.Z; indica una referencia con --ref`
+        );
+    }
+    const commit = await download.commit(reference);
+    if (commit === undefined)
+      throw new PluginError(`No existe la referencia "${reference}"`);
+    const isTag = (await download.tags()).includes(reference);
+    await download.checkout(commit);
+    return {
+      origin: {
+        kind: "git",
+        origin: url,
+        path: subfolder,
+        commit,
+        ...(isTag ? { tag: reference } : {}),
+      },
+      name,
+    };
+  };
+}
+
+export const installPlugin = (
+  ports: InstallPorts,
+  request: InstallRequest
+): Promise<Installation> =>
+  ports.operations.run(async stop => {
+    const registry = await ports.store.read();
+    const bring =
+      "url" in request
+        ? fromGit(ports, request, stop)
+        : await fromFolder(ports, request.folder, registry, request.core);
+    // A `bring` of an installation always brings something.
+    return (await place(ports, registry, request.core, stop, bring))!;
+  });
 
 /** The folders the registry names; `previousDir` may still be in use by a running command. */
 export const usedFolders = (registry: Registry): Set<string> =>

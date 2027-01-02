@@ -1,4 +1,16 @@
+/** A repository brought into a folder, not yet at any version. */
+export interface PluginDownload {
+  /** The manifest of `subfolder` in the main branch. */
+  mainManifestText(subfolder: string): Promise<string>;
+  tags(): Promise<string[]>;
+  /** The commit of a tag, a branch or a commit. */
+  commit(reference: string): Promise<string | undefined>;
+  /** Leaves the files of `commit`, without anything of Git. */
+  checkout(commit: string): Promise<void>;
+}
+
 export interface PluginSource {
+  download(url: string, to: string, stop: AbortSignal): Promise<PluginDownload>;
   /** The real path of a folder, or `undefined` when there is none. */
   folder(path: string): Promise<string | undefined>;
   manifestText(folder: string): Promise<string>;
