@@ -40,6 +40,12 @@ export function checkNoSecret(url: string): void {
 /** 019: RF-1.S1, RF-10.H1 — a URL that may be handed to Git; anything else never reaches it. */
 export function checkRepositoryUrl(url: string, transports: string): void {
   checkNoSecret(url);
+  // A slash short, or a query, would carry a token past the check above and into the output.
+  if (
+    /^(https?|ssh|file):(?!\/\/)/i.test(url) ||
+    /^https?:\/\/.*[?#]/i.test(url)
+  )
+    throw new PluginError("La URL del repositorio no es válida");
   if (url.startsWith("-") || !isGitSource(url))
     throw new PluginError("Indica la URL de un repositorio Git");
   // `host:path` has no scheme: it is SSH.

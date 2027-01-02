@@ -40,8 +40,8 @@ const listRepository = (
   url: string,
   installed: Entry[]
 ): Promise<RemotePlugin[]> =>
-  ports.operations.limited(stop =>
-    ports.source.scratch(async root => {
+  ports.operations.limited(async stop => {
+    const plugins = await ports.source.scratch(async root => {
       const download = await ports.source.download(url, root, stop);
       const tags = await download.tags();
       const plugins: RemotePlugin[] = [];
@@ -65,8 +65,11 @@ const listRepository = (
         }
       }
       return plugins;
-    })
-  );
+    });
+    // RF-8.H1: an interruption while the download was being deleted still counts.
+    stop.throwIfAborted();
+    return plugins;
+  });
 
 export async function listRemotePlugins(
   ports: ListRemotePorts,
