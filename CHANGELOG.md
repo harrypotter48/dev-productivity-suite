@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.0.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v2.1.0...v3.0.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **018-brain-plugin:** `devbooster brain` necesita el plugin `brain` instalado.
+
+### Features
+
+* **016-plugins-externos:** enlazar, gestionar, ayuda y supports; correcciones de las revisiones (B4) ([43e7bf7](https://github.com/harrypotter48/dev-productivity-suite/commit/43e7bf77b5bb6987653baf88bbb9bd3cfa7a4175))
+* **016-plugins-externos:** instalar desde carpeta, listar y ejecutar plugins (B1) ([b489a4f](https://github.com/harrypotter48/dev-productivity-suite/commit/b489a4f2049080a80eb95d528e2f904b0616a68e))
+* **016-plugins-externos:** instalar y actualizar desde Git (B3) ([503c847](https://github.com/harrypotter48/dev-productivity-suite/commit/503c8478d6082fe66b1ad9aa29a5cc1c2bd321a2))
+* **016-plugins-externos:** límites, interrupción y cerrojo; correcciones de la revisión (B2) ([f0e8db4](https://github.com/harrypotter48/dev-productivity-suite/commit/f0e8db4366bf89517d4fd6528ba3f60373d3b09a))
+* **017-plugin-create:** devbooster plugin create ([00bffb9](https://github.com/harrypotter48/dev-productivity-suite/commit/00bffb944816ca49778a0888db1cb83bcef87692))
+* **017-plugin-create:** devbooster plugin test ([f0ae76a](https://github.com/harrypotter48/dev-productivity-suite/commit/f0ae76a1d32cb2c616e6f448e75deae8f227d84d))
+* **018-brain-plugin:** brain pasa a ser un plugin ([b2ff9f5](https://github.com/harrypotter48/dev-productivity-suite/commit/b2ff9f50d4e41652473638a29b93ddc2b60936fd))
+
+
+### Bug Fixes
+
+* **016-plugins-externos:** Ctrl+\ y tubería cortada no dejan la construcción viva ([3d0857e](https://github.com/harrypotter48/dev-productivity-suite/commit/3d0857eb966d6213d4caafcc200e52c103271371))
+* **016-plugins-externos:** el build y el lint pasan ([87e6408](https://github.com/harrypotter48/dev-productivity-suite/commit/87e64089ed622f66db4cc62f3a469c40b053459f))
+* **016-plugins-externos:** hallazgos de la revisión de QA de Git y gestión ([304131b](https://github.com/harrypotter48/dev-productivity-suite/commit/304131bb6382cf059cff201fc861709bd46fdf35))
+* **017-plugin-create:** citar los escenarios en el código ([94ce659](https://github.com/harrypotter48/dev-productivity-suite/commit/94ce65982380bcd7f9246a230729b35c5233348f))
+* **017-plugin-create:** hallazgos de la revisión independiente ([a456b17](https://github.com/harrypotter48/dev-productivity-suite/commit/a456b17ef7082997a8704ce33bb12dcedb925b3f))
+
 ## [2.1.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v2.0.0...v2.1.0) (2026-12-31)
 
 
