@@ -1,0 +1,123 @@
+// 016: RF-2 — reads and copies the folder of a plugin; links are never followed while copying.
+import fs from "node:fs/promises";
+import path from "node:path";
+
+import { MANIFEST_FILE, PluginError } from "../../domain/plugins/plugin.js";
+import type { PluginSource } from "../../domain/ports/PluginSource.js";
+
+import { git } from "./git.js";
+
+const MAX_MANIFEST_BYTES = 256 * 1024;
+
+const inside = (root: string, file: string): boolean => {
+  const relative = path.relative(root, file);
+  return (
+    relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative)
+  );
+};
+
+export class FileSystemPluginSource implements PluginSource {
+  async folder(folder: string): Promise<string | undefined> {
+    try {
+      const real = await fs.realpath(folder);
+      return (await fs.stat(real)).isDirectory() ? real : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async manifestText(folder: string): Promise<string> {
+    const file = path.join(folder, MANIFEST_FILE);
+    try {
+      const stat = await fs.stat(file);
+      if (stat.isFile() && stat.size <= MAX_MANIFEST_BYTES)
+        return await fs.readFile(file, "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+        throw new PluginError(`No se puede leer ${file}`);
+      throw new PluginError(`Falta ${file}`);
+    }
+    throw new PluginError(`${file} no es un manifiesto`);
+  }
+
+  async repositoryRoot(folder: string): Promise<string | undefined> {
+    for (let current = folder; ; current = path.dirname(current)) {
+      const found = await fs.lstat(path.join(current, ".git")).then(
+        () => true,
+        () => false
+      );
+      if (found) return current;
+      if (path.dirname(current) === current) return undefined;
+    }
+  }
+
+  async copyRepository(root: string, to: string): Promise<void> {
+    const listed = await git(root, [
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+    ]);
+    if (listed.status !== 0)
+      throw new PluginError(
+        `Git no puede listar ${root}: ${listed.stderr.trim()}`,
+        1
+      );
+    for (const file of listed.stdout.split("\0").filter(Boolean)) {
+      const from = path.join(root, file);
+      const target = path.join(to, file);
+      const stat = await fs.lstat(from).catch(() => undefined);
+      // Deleted but still in the index, or a submodule, which is a folder.
+      if (!stat || stat.isDirectory()) continue;
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      if (stat.isSymbolicLink())
+        await fs.symlink(await fs.readlink(from), target);
+      else if (stat.isFile()) await fs.copyFile(from, target);
+    }
+  }
+
+  async copyFolder(from: string, to: string): Promise<void> {
+    await fs.cp(from, to, {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: source => path.basename(source) !== ".git",
+    });
+  }
+
+  async linkOutside(root: string): Promise<string | undefined> {
+    const real = await fs.realpath(root);
+    const pending = [real];
+    while (pending.length > 0) {
+      const folder = pending.pop()!;
+      for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
+        const file = path.join(folder, entry.name);
+        if (entry.isDirectory()) pending.push(file);
+        else if (entry.isSymbolicLink()) {
+          // A link that leads nowhere is judged by where it points.
+          const target = await fs
+            .realpath(file)
+            .catch(async () =>
+              path.resolve(folder, await fs.readlink(file))
+            );
+          if (!inside(real, target)) return path.relative(real, file);
+        }
+      }
+    }
+    return undefined;
+  }
+
+  async entry(
+    root: string,
+    file: string
+  ): Promise<"ok" | "missing" | "outside"> {
+    let real: string;
+    try {
+      real = await fs.realpath(file);
+      if (!(await fs.stat(real)).isFile()) return "missing";
+    } catch {
+      return "missing";
+    }
+    return inside(await fs.realpath(root), real) ? "ok" : "outside";
+  }
+}

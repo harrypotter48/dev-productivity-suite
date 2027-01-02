@@ -2,10 +2,10 @@
 
 ## Resume state
 Stage: Build · Approvals: spec aprobada (dueño, 2027-01-02); plan y tareas aprobados y commits locales autorizados (dueño, 2027-01-02, al fijar el objetivo). Nivel crítico y revisores aprobados.
-Authorized blocks: B1–B4 · Current block: B1 · Current task: T1.
+Authorized blocks: B1–B4 · Current block: B2 · Current task: T5.
 Pending/blockers: ninguno. Base: `origin/main` (2.1.0), rama `feat/016-plugins-externos`.
 Decisiones de construcción: `plugin install <origen> [--path <subcarpeta>] [--ref <ref>] [--link]`; es Git un origen con `esquema://` o `usuario@host:`, y carpeta el resto. Límites y transportes viven en `src/domain/plugins/limits.ts`, que los tests reescriben en su copia compilada.
-Next step: tests en rojo de B1.
+Next step: tests en rojo de B2. B1: rojo e8cc17c (54 fallan, 2 pasan) → 56 en verde; revisión pendiente de registrar.
 Review stations: spec revisada (sdd-reviewer); plan revisado (security-reviewer 1 alto y 6 medios, architecture-reviewer 8 medios), corregido sin segunda pasada · Approval decision: aprobado.
 References: `spec.md`, `plan.md`, `specs/constitution.md`.
 Freeze: rutas `src/__tests__/016-*.test.ts` y `src/test-support/016-plugin-harness.ts`; hash en cada bloque.
@@ -18,10 +18,10 @@ Read: esos RF e INV-1..5; plan «Data model», «Algorithms», «Contracts».
 Preserve: comandos, salidas y códigos del núcleo.
 Verify: sus escenarios salvo RF-8.F2 y RF-13.F2, que necesitan ayuda y `supports` (B4); `src/infrastructure/cli/` sin cambios de comportamiento.
 Reviewers: sdd-reviewer, architecture-reviewer, security-reviewer.
-- [ ] T1. Tests en rojo de B1. [test]
-- [ ] T2. Nombres, protocolo y registro en dominio; `plugin.schema.json` y su validador. (RF-1, RF-7, RF-13) [domain, infrastructure]
-- [ ] T3. Registro en disco, instalación desde carpeta y construcción; `plugin install` y `list`. (RF-2, RF-8) [application, infrastructure]
-- [ ] T4. Proceso del plugin y despacho en `main`. (RF-12, RF-13, RF-14) [infrastructure]
+- [x] T1. Tests en rojo de B1. [test]
+- [x] T2. Nombres, protocolo y registro en dominio; `plugin.schema.json` y su validador. (RF-1, RF-7, RF-13) [domain, infrastructure]
+- [x] T3. Registro en disco, instalación desde carpeta y construcción; `plugin install` y `list`. (RF-2, RF-8) [application, infrastructure]
+- [x] T4. Proceso del plugin y despacho en `main`. (RF-12, RF-13, RF-14) [infrastructure]
 
 ### B2 — Nada se queda colgado ni a medias (RF-15, RF-18, RF-19)
 Tasks: T5, T6 · Depends on: B1.

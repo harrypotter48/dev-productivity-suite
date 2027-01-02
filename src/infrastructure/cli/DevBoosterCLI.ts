@@ -11,6 +11,7 @@ import {
 } from "./commands/check/check.js";
 import { registerCreateCommands } from "./commands/create/project.js";
 import { registerDiscoveryCommands } from "./commands/discovery.js";
+import { registerPluginCommands } from "./commands/plugin/plugin.js";
 import { registerRunCommand } from "./commands/run/run.js";
 import type { InteractiveConfigService } from "./InteractiveConfigService.js";
 
@@ -34,6 +35,7 @@ export async function runCLI(
   registerCheckCommand(program, checkPorts);
   registerDiscoveryCommands(program, checkPorts);
   registerRunCommand(program);
+  registerPluginCommands(program);
   // 008: RF-5 — declared only so they show in --help; `main` attends `code context` and `git compact` before commander (RF-6).
   program
     .command("code")
@@ -69,7 +71,7 @@ export async function runCLI(
     process.exitCode =
       error.exitCode === 0
         ? 0
-        : ["check", "config", "explain", "test-rules", "run"].includes(argv[0])
+        : ["check", "config", "explain", "test-rules", "run", "plugin"].includes(argv[0])
           ? 2
           : error.exitCode;
   }

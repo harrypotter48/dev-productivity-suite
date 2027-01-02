@@ -12,7 +12,8 @@
 		"addons",
 		"booster.schema.json",
 		"check.schema.json",
-		"brain.schema.json"
+		"brain.schema.json",
+		"plugin.schema.json"
 	],
 	"scripts": {
 		"build": "tsc",

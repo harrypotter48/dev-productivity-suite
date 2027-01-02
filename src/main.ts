@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 
 import { runContext } from "./infrastructure/cli/commands/code/context.js";
 import { runCompact } from "./infrastructure/cli/commands/git/compact.js";
+import { CORE_NAMES } from "./infrastructure/cli/core-names.js";
 import { isSupportsRequest } from "./infrastructure/cli/supports.js";
 
 /** What choosing the version of a project needs; loaded only by the commands that ask for it. */
@@ -81,6 +82,18 @@ async function main(args: string[]): Promise<void> {
       homeDir: homedir(),
     });
     return;
+  }
+
+  // 016: RF-12.H1 — a name the core does not know may be a plugin; it runs in the invoked version.
+  if (group && !group.startsWith("-") && !CORE_NAMES.has(group)) {
+    const { dispatchPlugin } = await import(
+      "./infrastructure/cli/commands/plugin/dispatch.js"
+    );
+    const code = await dispatchPlugin(args);
+    if (code !== undefined) {
+      process.exitCode = code;
+      return;
+    }
   }
 
   const { runCLI } = await import("./infrastructure/cli/DevBoosterCLI.js");
