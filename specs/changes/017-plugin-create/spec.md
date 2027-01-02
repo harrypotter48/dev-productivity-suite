@@ -135,7 +135,10 @@ Hoy un plugin se escribe a mano y su contrato solo se comprueba al instalarlo. E
 7. Supuestos aceptados (dueño): destino con contenido falla sin tocarlo y las carpetas que falten se crean; mismas reglas de nombre que al instalar; un comando de ejemplo con test; `plugin test` construye sin modificar la carpeta, con 10 minutos de límite y sin correr los tests del plugin; códigos 0, 1 y 2.
 
 ## Delivery evidence
-Pendiente.
+- 2027-01-02, local (macOS): `yarn test src` 101 suites en verde y 1 omitida (1373 tests, 5 omitidos, 4 todo); build, lint, trace, tests congelados y 40 escenarios en verde.
+- Revisión independiente: QA (3 medios, 6 bajos) y arquitectura (2 medios, de código del cambio 016). Corregidos con test M1, L1–L4 y los huecos de M2, M3 y L6; las correcciones no se volvieron a revisar.
+- Sin corregir: un plugin creado dentro de una carpeta ignorada por Git no se puede construir (código de 016).
+- Pendiente: demostración manual con el `npm` real, también dentro de un monorepo con workspaces.
 
 ## Clarification — 017-plugin-create, round 1 (2027-01-02) · Verdict: ready for plan
 Revisión propia, sin revisor independiente.

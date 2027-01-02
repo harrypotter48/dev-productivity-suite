@@ -2,9 +2,9 @@
 
 ## Resume state
 Stage: Build · Approvals: spec aprobada; plan, tareas y commits locales aprobados (dueño, 2027-01-02).
-Authorized blocks: B1–B2 · Current block: B2 · Current task: revisión independiente.
-Pending/blockers: ninguno · Next step: corregir hallazgos de la revisión; demostración manual del dueño.
-Review stations: spec revisada por el autor, sin revisor independiente · Approval decision: aprobado.
+Authorized blocks: B1–B2 · Current block: B2 · Current task: cierre.
+Pending/blockers: ninguno · Next step: demostración manual y aceptación del dueño.
+Review stations: spec revisada por el autor; código con sdd-reviewer y architecture-reviewer · Approval decision: aprobado.
 References: `spec.md`, `plan.md`, `specs/capabilities/plugins/spec.md`, `specs/constitution.md`.
 Dependencies checked: `install-plugin.ts`, `FileSystemPluginOperations.ts`, `commands/plugin/plugin.ts` (2027-01-02).
 Freeze: `src/__tests__/017-*.test.ts` en sus commits `test(red)`.
