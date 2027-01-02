@@ -40,10 +40,34 @@ Estado actual de los plugins externos tras el cambio 016-plugins-externos (`spec
 - Con el registro ilegible, la gestión y la ejecución de plugins terminan con 2 sin reescribirlo, la ayuda avisa y los comandos del núcleo no cambian.
 - Sin plugins instalados, los comandos del núcleo no leen ningún archivo de plugins salvo cuando el nombre escrito no es del núcleo, en la ayuda o en `supports` de un nombre desconocido.
 
+## Crear y comprobar (017-plugin-create, `specs/archive/017-plugin-create/`)
+- 017 INV-1: `plugin create` nunca sobrescribe ni borra archivos existentes.
+- 017 INV-2: `plugin test` no modifica la carpeta comprobada ni los plugins instalados.
+- 017 INV-3: `plugin create` y `plugin test` nunca ejecutan un comando de un plugin.
+
+#### Crear (H1)
+- 017 RF-1: WHEN el usuario ejecuta `devbooster plugin create <nombre> --path <carpeta>`, THE SYSTEM SHALL crear el plugin en `<carpeta>/<nombre>`, con los nombres de carpeta que falten, y decir dónde quedó y los siguientes pasos.
+- 017 RF-2: IF falta el nombre o `--path`, THEN THE SYSTEM SHALL no crear nada y terminar con código 2.
+- 017 RF-3: IF el nombre no cumple el formato de la spec 016 (RF-1), es del núcleo o está reservado (RF-7), THEN THE SYSTEM SHALL no crear nada y decir por qué.
+- 017 RF-4: IF `<carpeta>/<nombre>` existe y no es una carpeta vacía, o no se puede escribir, THEN THE SYSTEM SHALL dejar lo que había y decir por qué.
+- 017 RF-5: THE SYSTEM SHALL generar un plugin en TypeScript con manifiesto, construcción declarada, un comando de ejemplo que responde según el protocolo y un test de ese comando.
+- 017 RF-6: THE SYSTEM SHALL crear solo archivos, sin instalar dependencias, construir ni instalar el plugin.
+
+#### Comprobar (H2)
+- 017 RF-7: WHEN el usuario ejecuta `devbooster plugin test <carpeta>` y el plugin cumple, THE SYSTEM SHALL construirlo como al instalar desde carpeta (spec 016, RF-2), decir que cumple y terminar con 0.
+- 017 RF-8: IF el manifiesto falta o no es válido, THEN THE SYSTEM SHALL decir qué está mal y terminar con 2 sin construir.
+- 017 RF-9: IF la construcción falla, o después de ella la entrada declarada falta o queda fuera del plugin, THEN THE SYSTEM SHALL decir la causa y terminar con 1.
+- 017 RF-10: IF la construcción supera 10 minutos o el usuario la interrumpe, THEN THE SYSTEM SHALL detenerla con los procesos que lanzó y terminar con 1 en el primer caso y con 128 más la señal en el segundo.
+
+- Los códigos son 0 correcto, 1 no se pudo crear o el plugin no cumple, 2 uso, nombre o manifiesto no válido.
+- Los comandos e invariantes de la spec 016 no cambian.
+
 ## Límites conocidos
 - Un cerrojo con más de 15 minutos se da por libre.
 - Dos actualizaciones durante un comando largo pueden borrar su carpeta.
 - Un proceso hijo que abre su propia sesión escapa a la detención.
 - Instalar desde carpeta con construcción copia los archivos sin seguimiento que Git no ignore, secretos incluidos.
 - Un repositorio que contiene `HOME` no se copia.
+- Un plugin con construcción dentro de una carpeta que Git ignora no se puede comprobar ni instalar.
+- El plugin generado no se ha construido con el `npm` real.
 - Sin probar: SSH y credenciales reales, y Windows.
