@@ -31,7 +31,8 @@ Artifacts: spec+tasks
 - RF-7: IF un repositorio no responde, pide credenciales que Git no tiene o su descarga supera 10 minutos, THEN THE SYSTEM SHALL decir cuál y por qué, listar los demás y terminar con código 1.
 - RF-8: WHEN el usuario interrumpe el comando, THE SYSTEM SHALL detener la descarga con los procesos que lanzó y terminar con 128 más la señal.
 - RF-9: WHERE el usuario pide `--json`, THE SYSTEM SHALL escribir en la salida estándar solo un documento JSON con los mismos datos y los repositorios que fallaron, con los mismos códigos de salida.
-- RF-10: THE SYSTEM SHALL mostrar las URL sin sus credenciales y los textos del repositorio sin caracteres de control.
+- RF-10: IF la URL lleva usuario, contraseña o token, o tiene la forma `transporte::dirección`, THEN THE SYSTEM SHALL terminar con código 2 sin mostrarla ni usarla.
+- RF-11: THE SYSTEM SHALL mostrar los textos que vienen del repositorio o de Git sin caracteres de control.
 
 ## Non-functional requirements
 - La descarga usa las mismas reglas que `plugin install` desde Git (spec 016, INV-1 y RF-6): mismos transportes, sin hooks y sin preguntar credenciales.
@@ -100,14 +101,21 @@ Artifacts: spec+tasks
 | RF-9.H1 | happy | repo con plugins | list-remote `--json` | JSON con los mismos datos |
 | RF-9.E1 | edge | repo sin plugins | `--json` | JSON con lista vacía |
 | RF-9.F1 | failure | un repo falla | `--json` | JSON con el fallo, código 1 |
-| RF-9.S1 | security | URL con credenciales | `--json` | el JSON no las contiene |
+| RF-9.S1 | security | subcarpeta con secuencias de escape | `--json` | el JSON no lleva caracteres de control |
 ### RF-10
 | ID | Type | Given | When | Then |
 |---|---|---|---|---|
-| RF-10.H1 | happy | URL `https://user:token@host/repo` | list-remote | se muestra sin `user:token` |
-| RF-10.E1 | edge | URL SSH `git@host:me/mono.git` | list-remote | se muestra igual |
-| RF-10.F1 | failure | Git falla y su error repite la URL | list-remote | el mensaje no contiene el token |
-| RF-10.S1 | security | subcarpeta con secuencias de escape | list-remote | no llegan a la terminal |
+| RF-10.H1 | happy | URL `https://user:token@host/repo` | list-remote | código 2 y el token no aparece |
+| RF-10.E1 | edge | URL SSH `ssh://git@host/me/mono.git` | list-remote | se admite |
+| RF-10.F1 | failure | la misma URL con token y `--json` | list-remote | código 2, sin el token en ninguna salida |
+| RF-10.S1 | security | `ext::sh -c …` | list-remote | código 2 y no se ejecuta nada |
+### RF-11
+| ID | Type | Given | When | Then |
+|---|---|---|---|---|
+| RF-11.H1 | happy | subcarpeta con secuencias de escape | list-remote | no llegan a la terminal |
+| RF-11.E1 | edge | manifiesto roto cuyo motivo cita saltos de línea | list-remote | ocupa una sola línea |
+| RF-11.F1 | failure | Git falla con un mensaje de varias líneas | list-remote | se muestra sin caracteres de control |
+| RF-11.S | security | n/a — RF-11.H1 ya usa una entrada hostil | | |
 
 ## Out of scope
 - Instalar o actualizar desde el listado.
@@ -124,5 +132,6 @@ Artifacts: spec+tasks
 - Propuesto sin preguntar, se decide al aprobar: manifiesto roto se lista y no cambia el código (RF-4); "instalado" exige mismo repositorio y subcarpeta (RF-1); repositorio sin plugins termina con 0.
 
 ## Clarification
+- Enmienda 2027-01-02 (dueño): las URL con credenciales se rechazan como en `plugin install`; RF-10 contradecía esa regla. Se divide en RF-10 y RF-11.
 - Fecha: 2027-01-02 · Revisión: autoauditoría (ambigüedad, contradicción, escenarios, constitución), sin revisor independiente.
 - Sin hallazgos altos ni medios. Veredicto: listo para plan, pendiente de la aprobación del dueño.
