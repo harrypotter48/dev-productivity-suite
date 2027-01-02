@@ -3,6 +3,8 @@ export interface PluginDownload {
   /** The manifest of `subfolder` in the main branch. */
   mainManifestText(subfolder: string): Promise<string>;
   tags(): Promise<string[]>;
+  /** 019: RF-2.H1 — the folders of the main branch that hold a manifest; `""` is the root. */
+  manifestFolders(): Promise<{ folder: string; link: boolean }[]>;
   /** The commit of a tag, a branch or a commit. */
   commit(reference: string): Promise<string | undefined>;
   /** Leaves the files of `commit`, without anything of Git. */

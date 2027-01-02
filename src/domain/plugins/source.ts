@@ -37,6 +37,19 @@ export function checkNoSecret(url: string): void {
     );
 }
 
+/** 019: RF-1.S1, RF-10.H1 — a URL that may be handed to Git; anything else never reaches it. */
+export function checkRepositoryUrl(url: string, transports: string): void {
+  checkNoSecret(url);
+  if (url.startsWith("-") || !isGitSource(url))
+    throw new PluginError("Indica la URL de un repositorio Git");
+  // `host:path` has no scheme: it is SSH.
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(url)?.[1] ?? "ssh";
+  if (!transports.split(":").includes(scheme.toLowerCase()))
+    throw new PluginError(
+      `El transporte "${scheme}" no se admite; usa ${transports.split(":").join(", ")}`
+    );
+}
+
 /** The subfolder of the repository, normalized; `""` is its root. */
 export function subfolderOf(value = ""): string {
   const normalized = path.posix.normalize(value || ".");

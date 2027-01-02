@@ -77,6 +77,8 @@ async function download(
   to: string,
   stop: AbortSignal
 ): Promise<PluginDownload> {
+  // 019: RF-5.H1 — with nothing installed there is no folder to run Git from yet.
+  await fs.mkdir(dataFolder(), { recursive: true });
   const configured = await git(
     dataFolder(),
     ["config", "--get", "core.sshCommand"],
@@ -112,6 +114,25 @@ async function download(
     async tags() {
       const listed = await run(to, ["tag", "--list"]);
       return listed.stdout.split("\n").filter(Boolean);
+    },
+    // 019: RF-2.E1, RF-2.F1, RF-2.S1 — read from the tree: nothing is checked out or followed.
+    async manifestFolders() {
+      // An empty repository has no branch to read.
+      const head = await run(to, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+      if (head.status !== 0) return [];
+      const listed = await run(to, ["ls-tree", "-r", "-z", "HEAD"]);
+      if (listed.status !== 0)
+        throw new PluginError(
+          `Git no puede leer la rama principal: ${listed.stderr.trim()}`,
+          1
+        );
+      return listed.stdout.split("\0").flatMap(line => {
+        const tab = line.indexOf("\t");
+        const parts = line.slice(tab + 1).split("/");
+        if (tab < 0 || parts.pop() !== MANIFEST_FILE) return [];
+        if (parts.includes("node_modules")) return [];
+        return [{ folder: parts.join("/"), link: line.startsWith("120000") }];
+      });
     },
     async commit(reference) {
       for (const candidate of [
