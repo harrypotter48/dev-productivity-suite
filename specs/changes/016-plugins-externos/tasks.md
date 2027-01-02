@@ -5,7 +5,7 @@ Stage: Build · Approvals: spec aprobada (dueño, 2027-01-02); plan y tareas apr
 Authorized blocks: B1–B4 · Current block: B4 · Current task: cierre.
 Pending/blockers: ninguno. Base: `origin/main` (2.1.0), rama `feat/016-plugins-externos`.
 Decisiones de construcción: `plugin install <origen> [--path <subcarpeta>] [--ref <ref>] [--link]`; es Git un origen con `esquema://` o `usuario@host:`, y carpeta el resto. Límites y transportes viven en `src/domain/plugins/limits.ts`, que los tests reescriben en su copia compilada.
-Next step: decisión del dueño sobre la traza del arnés de tests y demostración manual. B1–B4 construidos; revisiones hechas y corregidas (última: seguridad de ejecución, 2 bajos).
+Next step: demostración manual del dueño. El dueño autorizó (2027-01-02) un `test(amend)` de solo comentario en el arnés para la traza.
 Revisiones: seguridad B1 (1 medio, 1 bajo) y B3 (2 medios, 6 bajos), QA B1+B2 (5 medios, 5 bajos): corregidos con test, salvo, como límites conocidos, el cerrojo que se da por libre a los 15 minutos y que dos actualizaciones durante un comando largo borren su carpeta.
 Desviaciones del plan: la sección de plugins de la ayuda se escribe después de la de commander, no con `addHelpText`; un repositorio que contiene `HOME` no se copia.
 Review stations: spec revisada (sdd-reviewer); plan revisado (security-reviewer 1 alto y 6 medios, architecture-reviewer 8 medios), corregido sin segunda pasada · Approval decision: aprobado.

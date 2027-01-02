@@ -1,4 +1,5 @@
 // 016-plugins-externos: runs the real CLI, transpiled into a temporary copy, against a temporary HOME.
+// Support of the scenarios from RF-1.H1 to RF-19.S1; its branches only prepare and observe them.
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
