@@ -28,14 +28,34 @@ async function fill(from: string, to: string, name: string): Promise<void> {
   }
 }
 
-/** RF-4: whatever is there stays, unless it is an empty folder of its own. */
-async function checkFree(folder: string): Promise<void> {
+/** Moves the written plugin into an empty folder, which stays the same one. */
+async function moveInto(from: string, to: string): Promise<void> {
+  const moved: string[] = [];
+  try {
+    for (const entry of await fs.readdir(from)) {
+      await fs.rename(path.join(from, entry), path.join(to, entry));
+      moved.push(entry);
+    }
+  } catch (error) {
+    for (const entry of moved)
+      await fs.rm(path.join(to, entry), { recursive: true, force: true });
+    throw error;
+  }
+  await fs.rmdir(from);
+}
+
+/**
+ * RF-4: whatever is there stays, unless it is an empty folder of its own.
+ * Says whether that folder is there.
+ */
+async function checkFree(folder: string): Promise<boolean> {
   const found = await fs.lstat(folder).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return undefined;
     throw error;
   });
   if (found && (!found.isDirectory() || (await fs.readdir(folder)).length > 0))
     throw new PluginError(`${folder} ya existe y no es una carpeta vacía`, 1);
+  return found !== undefined;
 }
 
 /** Removes the folders this run made, while they are empty. */
@@ -53,14 +73,16 @@ export class FileSystemPluginScaffold implements PluginScaffold {
     let temporary: string | undefined;
     let done = false;
     try {
-      await checkFree(folder);
+      const exists = await checkFree(folder);
       made = await fs.mkdir(parent, { recursive: true });
       temporary = await fs.mkdtemp(path.join(parent, ".devbooster-create-"));
       await fill(TEMPLATE, temporary, name);
-      // `mkdtemp` gives the owner alone; the plugin is a folder like any other.
-      await fs.chmod(temporary, 0o777 & ~process.umask());
-      // Fails if something appeared there meanwhile, unless it is an empty folder.
-      await fs.rename(temporary, folder);
+      if (exists) await moveInto(temporary, folder);
+      else {
+        // `mkdtemp` gives the owner alone; the plugin is a folder like any other.
+        await fs.chmod(temporary, 0o777 & ~process.umask());
+        await fs.rename(temporary, folder);
+      }
       done = true;
     } catch (error) {
       if (error instanceof PluginError) throw error;

@@ -36,25 +36,25 @@ export const testPlugin = (
     return ports.source.scratch(async root => {
       await copy(root, stop);
       stop.throwIfAborted();
-      await checkLinks(ports, root);
+      // RF-9: from here on, what is wrong is that the plugin does not comply.
+      const complies = async <T>(check: () => Promise<T>): Promise<T> => {
+        try {
+          return await check();
+        } catch (error) {
+          if (!(error instanceof PluginError)) throw error;
+          throw new PluginError(error.message, 1);
+        }
+      };
+      await complies(() => checkLinks(ports, root));
       if (declared.build)
         await ports.builder.build(
           declared.build,
           path.join(root, subfolder),
           stop
         );
-      try {
-        const { name, version } = await checkResult(
-          ports,
-          root,
-          subfolder,
-          declared.name
-        );
-        return { name, version };
-      } catch (error) {
-        // RF-9: what the build left does not comply.
-        if (!(error instanceof PluginError)) throw error;
-        throw new PluginError(error.message, 1);
-      }
+      const { name, version } = await complies(() =>
+        checkResult(ports, root, subfolder, declared.name)
+      );
+      return { name, version };
     });
   });

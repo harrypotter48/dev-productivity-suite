@@ -35,6 +35,9 @@ async function attempt(
   }
 }
 
+/** A path as it can be pasted into a shell. */
+const quoted = (text: string): string => `'${text.split("'").join("'\\''")}'`;
+
 const say = (text: string): void => void process.stdout.write(text + "\n");
 
 export function registerPluginCommands(program: Command): void {
@@ -143,8 +146,8 @@ export function registerPluginCommands(program: Command): void {
           [
             `Plugin ${name} creado en ${folder}`,
             "Siguientes pasos:",
-            `  devbooster plugin test ${folder}`,
-            `  devbooster plugin install ${folder} --link`,
+            `  devbooster plugin test ${quoted(folder)}`,
+            `  devbooster plugin install ${quoted(folder)} --link`,
             `  devbooster ${name} hello`,
           ].join("\n")
         );
