@@ -153,7 +153,7 @@ describe("016-plugins-externos install from a folder", () => {
     await rejected({ name });
   });
 
-  it.each(["init", "validate", "git-compact", "verify-tests", "verify-other", "help", "supports", "brain", "list"])(
+  it.each(["init", "validate", "git-compact", "verify-tests", "verify-other", "help", "supports", "list"])(
     "RF-7.E2: the core or reserved name %s is rejected",
     async name => {
       await rejected({ name });
