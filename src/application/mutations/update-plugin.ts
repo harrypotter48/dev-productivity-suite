@@ -28,7 +28,9 @@ export const updatePlugin = (
     if (!entry) throw new PluginError(`El plugin "${name}" no está instalado`);
     if (entry.kind !== "git")
       throw new PluginError(
-        `"${name}" no se instaló desde Git; reinstálalo con devbooster plugin install ${entry.origin}`
+        `"${name}" no se instaló desde Git; reinstálalo con devbooster plugin install ${entry.origin}${
+          entry.kind === "link" ? " --link" : ""
+        }`
       );
     const unchanged: Update = { from: entry.version };
     const bring = async (root: string): Promise<Placed | undefined> => {
@@ -41,7 +43,8 @@ export const updatePlugin = (
         throw new PluginError(`No existe la referencia "${highest.tag}"`);
       const order = compareVersions(highest.version, entry.version);
       if (order <= 0) {
-        if (order === 0 && commit !== entry.commit)
+        // RF-9.S1: only the tag that was installed can have moved.
+        if (highest.tag === entry.tag && commit !== entry.commit)
           unchanged.movedTag = highest.tag;
         return undefined;
       }

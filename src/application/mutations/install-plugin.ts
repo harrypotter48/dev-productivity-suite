@@ -223,9 +223,7 @@ export function fromGit(
     let name: string | undefined;
     // RF-5: the name of the main branch says which tags are the plugin's.
     if (reference === undefined) {
-      name = ports.contract.manifest(
-        await download.mainManifestText(subfolder)
-      ).name;
+      name = ports.contract.name(await download.mainManifestText(subfolder));
       reference = highestTag(name, await download.tags())?.tag;
       if (reference === undefined)
         throw new PluginError(
@@ -235,7 +233,8 @@ export function fromGit(
     const commit = await download.commit(reference);
     if (commit === undefined)
       throw new PluginError(`No existe la referencia "${reference}"`);
-    const isTag = (await download.tags()).includes(reference);
+    const named = reference.replace(/^refs\/tags\//, "");
+    const isTag = (await download.tags()).includes(named);
     await download.checkout(commit);
     return {
       origin: {
@@ -243,7 +242,7 @@ export function fromGit(
         origin: url,
         path: subfolder,
         commit,
-        ...(isTag ? { tag: reference } : {}),
+        ...(isTag ? { tag: named } : {}),
       },
       name,
     };

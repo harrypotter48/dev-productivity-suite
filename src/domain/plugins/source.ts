@@ -5,11 +5,13 @@ import { compareVersions } from "../rules/version.js";
 
 import { PluginError } from "./plugin.js";
 
-/** A URL, `user@host:path` or a remote helper (`transport::…`); anything else is a folder. */
+/**
+ * A URL, a remote helper (`transport::…`) or, as Git reads it, anything with a colon before the
+ * first slash (`[user@]host:path`). One letter is a drive, not a host.
+ */
 export const isGitSource = (origin: string): boolean =>
   /^[a-z][a-z0-9+.-]*(:\/\/|::)/i.test(origin) ||
-  /^[^/\\]+@[^/\\]+:/.test(origin) ||
-  /^[^/\\@]*:[^/\\]*@[^/\\]+:/.test(origin);
+  /^[^/\\:]{2,}:/.test(origin);
 
 /** RF-6.S1: a URL that carries its own password or token. The URL is never shown. */
 export function checkNoSecret(url: string): void {

@@ -72,6 +72,21 @@ export class AjvPluginContract implements PluginContract {
     return manifest;
   }
 
+  name(text: string): string {
+    let name: unknown;
+    try {
+      name = (parse(text) as { name?: unknown } | null)?.name;
+    } catch {
+      name = undefined;
+    }
+    // RF-5.H1: the main branch may be work in progress; its name picks the tags.
+    if (typeof name !== "string" || !/^[a-z][a-z0-9-]*$/.test(name))
+      throw new PluginError(
+        `${MANIFEST_FILE} de la rama principal no dice un nombre válido`
+      );
+    return name;
+  }
+
   response(text: string): PluginResponse | undefined {
     try {
       const value = parse(text);

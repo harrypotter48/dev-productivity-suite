@@ -42,8 +42,10 @@ export async function loadInstalled(
     throw new PluginError(
       `El plugin "${name}" está desactivado; actívalo con devbooster plugin enable ${name}`
     );
-  if (entry.protocol !== PROTOCOL) throw outdated(name, entry.protocol);
   const linked = entry.kind === "link";
+  // RF-13.F2, RF-3.H1: a link is judged by the manifest it has now, not by the one it had.
+  if (!linked && entry.protocol !== PROTOCOL)
+    throw outdated(name, entry.protocol);
   const root = linked ? entry.origin : ports.store.folder(entry.dir ?? "");
   const folder = linked ? root : path.join(root, entry.path);
   if ((await ports.source.folder(folder)) === undefined)
