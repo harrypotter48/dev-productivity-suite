@@ -81,21 +81,6 @@ async function main(args: string[]): Promise<void> {
     );
     return;
   }
-  // 012: RF-21.H1 — loaded only for `brain`, so the other commands do not pay for it.
-  if (group === "brain") {
-    const { executeBrain, ignoreBrokenPipe } = await import(
-      "./infrastructure/cli/commands/brain/brain.js"
-    );
-    ignoreBrokenPipe(process.stdout);
-    process.exitCode = await executeBrain(args.slice(1), {
-      stdout: text => void process.stdout.write(text),
-      stderr: text => void process.stderr.write(text),
-      env: process.env,
-      homeDir: homedir(),
-    });
-    return;
-  }
-
   // 016: RF-12.H1 — a name the core does not know may be a plugin; it runs in the invoked version.
   if (group && !group.startsWith("-") && !CORE_NAMES.has(group)) {
     const { dispatchPlugin } = await import(

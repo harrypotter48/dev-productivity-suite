@@ -186,38 +186,7 @@ devbooster verify scenarios [specs/changes/<id>/spec.md] [--tests <dir>]... [--s
 - `trace` fails when an added JavaScript or TypeScript branch cites no scenario (`RF-n.<type>k`) or invariant (`INV-n`) in its diff hunk. It also takes `--diff <patch>`.
 - `scenarios` fails when a requirement lacks a happy, edge, failure or security scenario (or a justified `n/a`), or a scenario lacks a test that names it and its change. `[manual]` scenarios need none. When no spec is named, a change with no test yet only warns unless `--strict` is given; specs and tests are searched from the nearest folder with `specs/changes`.
 
-## devbooster brain
-
-Search and read the notes of an Obsidian vault without a language model. It never writes to the vault.
-
-```bash
-devbooster brain search "build once promote" --scope trabajo
-```
-
-```bash
-devbooster brain read "Build once, promote"
-```
-
-```bash
-devbooster brain find "build once promote"
-```
-
-`search` returns the most relevant notes with their type, status and lead (the quote that opens the note). `read` prints the lead, when the note applies and does not apply, and the ids of the other sections.
-
-`find` does both in one call, to spend fewer tokens: the most relevant note with the line numbers of the file, and a summary of the next four. In its text output every line taken from a note starts with `<line>|`.
-
-**Vault.** The first declared source wins, and no later one is tried: `--vault <absolute path>`, the `DEVBOOSTER_VAULT` variable, or `vault:` in `~/.config/devbooster/brain.yaml`. The folder must contain `.obsidian/`. Repository configuration is never read.
-
-**What can be read.** By default only the common notes. `--scope trabajo` adds `productos/trabajo/`; `--scope personal` adds `productos/personal/` and `projects/personal/`. The root `personal/` folder needs `--include-personal` on every call. `templates/`, hidden files, `AGENTS.md`, `CLAUDE.md`, drawings and symlinks are never read. The filter works by folder: a readable note that mentions a product is returned with that text.
-
-| Command | Options |
-|---|---|
-| `search "<text>"` | `--tags a,b`, `--type <type>` (`inbox` for captures, left out otherwise), `--limit 5`, `--max-chars 2000` |
-| `find "<text>"` | `--tags`, `--type`, `--limit 5`, `--max-chars 6000` |
-| `read <ref>...` | `--section <id>`, `--full`. A reference is a path, a title or an alias |
-| all | `--vault`, `--scope`, `--include-personal`, `--format text\|json` |
-
-Exit codes: `0` answered (also with no results), `1` a reference or section could not be read, `2` invalid call or no vault.
+Since 3.0.0 `brain` (search and read an Obsidian vault) is not part of DevBooster: install it as a plugin, and `devbooster brain search|read|find` works as before.
 
 ## Project generator
 
