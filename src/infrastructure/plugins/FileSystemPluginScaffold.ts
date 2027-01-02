@@ -1,4 +1,5 @@
 // 017: RF-1, RF-4, RF-5 — writes the template beside its destination, then moves it in whole.
+// RF-4.H1, RF-4.E1, RF-4.F1, RF-4.S1.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

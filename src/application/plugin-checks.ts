@@ -1,4 +1,5 @@
 // 016: RF-2 and 017: RF-7, RF-9 — what is copied and checked to install a plugin or only to test it.
+// RF-7.E1, RF-8.F1, RF-9.E1, RF-9.S1.
 import path from "node:path";
 
 import {

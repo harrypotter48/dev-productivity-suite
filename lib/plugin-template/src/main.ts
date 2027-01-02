@@ -1,4 +1,5 @@
 // DevBooster writes one request on stdin and reads one answer from stdout.
+// An unknown command ends in 2 (DevBooster RF-5.H1).
 import fs from "node:fs";
 
 import { hello } from "./hello.js";

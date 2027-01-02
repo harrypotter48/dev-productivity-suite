@@ -1,4 +1,5 @@
 // 017: RF-7 to RF-10 — builds and checks a plugin in a scratch folder; nothing else changes.
+// RF-7.F1, RF-8.S1, RF-9.F1, RF-9.S1.
 import path from "node:path";
 
 import { isReservedName, PluginError } from "../../domain/plugins/plugin.js";
