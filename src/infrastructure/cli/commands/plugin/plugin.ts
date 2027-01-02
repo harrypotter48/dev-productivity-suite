@@ -4,6 +4,10 @@ import path from "node:path";
 
 import type { Command } from "commander";
 
+import type {
+  RemoteListing,
+  RemotePlugin,
+} from "../../../../application/queries/list-remote-plugins.js";
 import { PluginError, printable } from "../../../../domain/plugins/plugin.js";
 import { CORE_NAMES } from "../../core-names.js";
 
@@ -39,6 +43,42 @@ async function attempt(
 const quoted = (text: string): string => `'${text.split("'").join("'\\''")}'`;
 
 const say = (text: string): void => void process.stdout.write(text + "\n");
+
+const remoteLine = (each: RemotePlugin): string =>
+  (each.error !== undefined
+    ? ["", "(no válido)", each.folder, each.error]
+    : [
+        "",
+        each.name,
+        each.version ?? "sin etiqueta",
+        each.installed ? `instalado ${each.installed}` : "no instalado",
+        each.folder,
+      ]
+  ).join("  ");
+
+/** 019: RF-9.H1, RF-9.S1 — every field is there, and no text keeps a control character. */
+const sayRemoteJson = ({ repositories, failed }: RemoteListing): void => {
+  const clean = (text: string | undefined): string | null =>
+    text === undefined ? null : printable(text);
+  say(
+    JSON.stringify({
+      repositories: repositories.map(({ url, plugins }) => ({
+        url: printable(url),
+        plugins: plugins.map(each => ({
+          name: clean(each.name),
+          folder: printable(each.folder),
+          version: clean(each.version),
+          installed: clean(each.installed),
+          ...(each.error ? { error: printable(each.error) } : {}),
+        })),
+      })),
+      failed: failed.map(({ url, reason }) => ({
+        url: printable(url),
+        reason: printable(reason),
+      })),
+    })
+  );
+};
 
 export function registerPluginCommands(program: Command): void {
   const plugin = program
@@ -168,6 +208,32 @@ export function registerPluginCommands(program: Command): void {
           CORE_NAMES
         );
         say(`${name} ${version} cumple el contrato`);
+      })
+    );
+  // 019: RF-9.H1, RF-11.H1
+  plugin
+    .command("list-remote")
+    .description("Listar los plugins que ofrece un repositorio Git")
+    .argument("[url]", "URL del repositorio; sin ella, los ya instalados")
+    .option("--json", "Escribir un documento JSON")
+    .action((url: string | undefined, options: { json?: boolean }) =>
+      attempt(async ports => {
+        const { listRemotePlugins } = await import(
+          "../../../../application/queries/list-remote-plugins.js"
+        );
+        const { repositories, failed } = await listRemotePlugins(ports, url);
+        if (failed.length > 0) process.exitCode = 1;
+        if (options.json) return sayRemoteJson({ repositories, failed });
+        for (const repository of repositories) {
+          say(printable(repository.url));
+          if (repository.plugins.length === 0) say("  No hay plugins.");
+          for (const each of repository.plugins)
+            say(printable(remoteLine(each)));
+        }
+        for (const each of failed)
+          process.stderr.write(
+            `devbooster: ${printable(`${each.url}: ${each.reason}`)}\n`
+          );
       })
     );
   plugin

@@ -275,6 +275,8 @@ devbooster plugin install ./my-plugin --link     # runs from your folder
 devbooster plugin install git@host:me/mono.git --path plugins/demo   # highest demo-vX.Y.Z tag
 devbooster plugin install git@host:me/mono.git --path plugins/demo --ref main
 devbooster plugin list
+devbooster plugin list-remote git@host:me/mono.git   # what the repository offers; --json too
+devbooster plugin list-remote                          # same, for the repositories you installed from
 devbooster plugin update demo
 devbooster plugin disable demo
 devbooster plugin enable demo

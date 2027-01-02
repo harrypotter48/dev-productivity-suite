@@ -77,6 +77,8 @@ async function download(
   to: string,
   stop: AbortSignal
 ): Promise<PluginDownload> {
+  // 019: RF-5.H1 — with nothing installed there is no folder to run Git from yet.
+  await fs.mkdir(dataFolder(), { recursive: true });
   const configured = await git(
     dataFolder(),
     ["config", "--get", "core.sshCommand"],
@@ -101,17 +103,41 @@ async function download(
   return {
     async mainManifestText(subfolder) {
       const file = path.posix.join(subfolder, MANIFEST_FILE);
-      const shown = await run(to, ["show", `HEAD:${file}`]);
-      if (shown.status !== 0)
-        throw new PluginError(`Falta ${file} en la rama principal`);
-      // RF-1.F1: the same limit as a manifest read from disk.
-      if (Buffer.byteLength(shown.stdout) > MAX_MANIFEST_BYTES)
+      const missing = `Falta ${file} en la rama principal`;
+      // RF-1.F1: the same limit as on disk, asked before a huge file is held in memory.
+      const sized = await run(to, ["cat-file", "-s", `HEAD:${file}`]);
+      if (sized.status !== 0) throw new PluginError(missing);
+      if (Number(sized.stdout) > MAX_MANIFEST_BYTES)
         throw new PluginError(`${file} no es un manifiesto`);
+      const shown = await run(to, ["show", `HEAD:${file}`]);
+      if (shown.status !== 0) throw new PluginError(missing);
       return shown.stdout;
     },
     async tags() {
       const listed = await run(to, ["tag", "--list"]);
       return listed.stdout.split("\n").filter(Boolean);
+    },
+    // 019: RF-2.F1, RF-2.S1 — read from the tree: nothing is checked out or followed.
+    async manifestFolders() {
+      const head = await run(to, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+      if (head.status !== 0) {
+        // Only a repository without any branch or tag is empty.
+        const any = await run(to, ["for-each-ref", "--count=1"]);
+        if (any.stdout.trim() === "") return [];
+        throw new PluginError("El repositorio no tiene rama principal", 1);
+      }
+      const listed = await run(to, ["ls-tree", "-r", "-z", "HEAD"]);
+      if (listed.status !== 0)
+        throw new PluginError(
+          `Git no puede leer la rama principal: ${listed.stderr.trim()}`,
+          1
+        );
+      return listed.stdout.split("\0").flatMap(line => {
+        const tab = line.indexOf("\t");
+        const parts = line.slice(tab + 1).split("/");
+        if (tab < 0 || parts.pop() !== MANIFEST_FILE) return [];
+        return [{ folder: parts.join("/"), link: line.startsWith("120000") }];
+      });
     },
     async commit(reference) {
       for (const candidate of [

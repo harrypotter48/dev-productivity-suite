@@ -62,6 +62,26 @@ Estado actual de los plugins externos tras el cambio 016-plugins-externos (`spec
 - Los códigos son 0 correcto, 1 no se pudo crear o el plugin no cumple, 2 uso, nombre o manifiesto no válido.
 - Los comandos e invariantes de la spec 016 no cambian.
 
+## Ver lo que ofrece un repositorio (019-plugin-list-remote, `specs/archive/019-plugin-list-remote/`)
+- 019 INV-1: `plugin list-remote` no construye, instala ni ejecuta nada del repositorio.
+- 019 INV-2: `plugin list-remote` no modifica los plugins instalados, su configuración ni su estado, y no deja la descarga.
+- 019 INV-3: Los comandos, salidas y códigos existentes no cambian.
+
+- 019 RF-1: WHEN el usuario ejecuta `devbooster plugin list-remote <url>`, THE SYSTEM SHALL mostrar de cada plugin del repositorio su nombre, su subcarpeta, la versión más alta entre las etiquetas `<nombre>-vX.Y.Z` y la versión instalada de ese mismo repositorio y subcarpeta, o que no está instalado.
+- 019 RF-2: THE SYSTEM SHALL considerar plugin toda carpeta de la rama principal, incluida la raíz, que tenga `devbooster-plugin.json`, salvo las que están dentro de `node_modules`.
+- 019 RF-3: IF un plugin no tiene ninguna etiqueta `<nombre>-vX.Y.Z`, THEN THE SYSTEM SHALL listarlo marcado como sin etiqueta.
+- 019 RF-4: IF el manifiesto de una carpeta no es válido, THEN THE SYSTEM SHALL listar la carpeta con el motivo y seguir con las demás.
+- 019 RF-5: WHEN el usuario no indica URL, THE SYSTEM SHALL listar cada repositorio distinto del que haya un plugin instalado desde Git, activo o desactivado, diciendo a qué repositorio pertenece cada plugin.
+- 019 RF-6: IF no se indica URL y no hay ningún plugin instalado desde Git, THEN THE SYSTEM SHALL pedir la URL y terminar con código 2.
+- 019 RF-7: IF un repositorio no responde, pide credenciales que Git no tiene o su descarga supera 10 minutos, THEN THE SYSTEM SHALL decir cuál y por qué, listar los demás y terminar con código 1.
+- 019 RF-8: WHEN el usuario interrumpe el comando, THE SYSTEM SHALL detener la descarga con los procesos que lanzó y terminar con 128 más la señal.
+- 019 RF-9: WHERE el usuario pide `--json`, THE SYSTEM SHALL escribir en la salida estándar solo un documento JSON con los mismos datos y los repositorios que fallaron, con los mismos códigos de salida.
+- 019 RF-10: IF la URL lleva usuario, contraseña o token, o tiene la forma `transporte::dirección`, THEN THE SYSTEM SHALL terminar con código 2 sin mostrarla ni usarla.
+- 019 RF-11: THE SYSTEM SHALL mostrar los textos que vienen del repositorio o de Git sin caracteres de control.
+
+- Los códigos son 0 correcto, 1 algún repositorio falló, 2 uso, URL no válida o registro ilegible.
+- También se rechazan las URL `http(s)` con `?` o `#` y las de `http`, `ssh` o `file` sin `//`.
+
 ## Límites conocidos
 - Un cerrojo con más de 15 minutos se da por libre.
 - Dos actualizaciones durante un comando largo pueden borrar su carpeta.
@@ -70,4 +90,5 @@ Estado actual de los plugins externos tras el cambio 016-plugins-externos (`spec
 - Un repositorio que contiene `HOME` no se copia.
 - Un plugin con construcción dentro de una carpeta que Git ignora no se puede comprobar ni instalar.
 - El plugin generado no se ha construido con el `npm` real.
-- Sin probar: SSH y credenciales reales, y Windows.
+- Un origen con token escrito a mano en el registro se mostraría en `list-remote`.
+- Sin probar: Windows.
