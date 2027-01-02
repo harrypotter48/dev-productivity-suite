@@ -37,3 +37,9 @@ Artifacts: spec+tasks
 ## Out of scope
 - Cambiar el comportamiento de `brain`.
 - Publicar el monorepo o versiones.
+
+## Delivery evidence
+- 2027-01-02, local: core `yarn test src` 93 suites en verde y 1 omitida (1189 tests), build, lint, trace y congelados en verde; plugin `npm test` 189 tests. Instalado y ejecutado con el `npm` real en un `HOME` temporal; una plantilla generada, también dentro de un monorepo con workspaces.
+- Revisión independiente (sdd-reviewer): 2 medios, 3 bajos. Corregidos la ayuda (`brain help <comando>`), la spec del plugin y el test de `read`.
+- Límites: `brain -h` y `brain help` sin comando cambian; los errores de `read` salen antes que las notas; respuestas de más de 10 MB fallan.
+- Pendiente: aprobación de esta spec y del dueño; al archivar, retirar `specs/capabilities/brain` del núcleo.
