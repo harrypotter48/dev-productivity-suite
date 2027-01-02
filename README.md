@@ -186,38 +186,7 @@ devbooster verify scenarios [specs/changes/<id>/spec.md] [--tests <dir>]... [--s
 - `trace` fails when an added JavaScript or TypeScript branch cites no scenario (`RF-n.<type>k`) or invariant (`INV-n`) in its diff hunk. It also takes `--diff <patch>`.
 - `scenarios` fails when a requirement lacks a happy, edge, failure or security scenario (or a justified `n/a`), or a scenario lacks a test that names it and its change. `[manual]` scenarios need none. When no spec is named, a change with no test yet only warns unless `--strict` is given; specs and tests are searched from the nearest folder with `specs/changes`.
 
-## devbooster brain
-
-Search and read the notes of an Obsidian vault without a language model. It never writes to the vault.
-
-```bash
-devbooster brain search "build once promote" --scope trabajo
-```
-
-```bash
-devbooster brain read "Build once, promote"
-```
-
-```bash
-devbooster brain find "build once promote"
-```
-
-`search` returns the most relevant notes with their type, status and lead (the quote that opens the note). `read` prints the lead, when the note applies and does not apply, and the ids of the other sections.
-
-`find` does both in one call, to spend fewer tokens: the most relevant note with the line numbers of the file, and a summary of the next four. In its text output every line taken from a note starts with `<line>|`.
-
-**Vault.** The first declared source wins, and no later one is tried: `--vault <absolute path>`, the `DEVBOOSTER_VAULT` variable, or `vault:` in `~/.config/devbooster/brain.yaml`. The folder must contain `.obsidian/`. Repository configuration is never read.
-
-**What can be read.** By default only the common notes. `--scope trabajo` adds `productos/trabajo/`; `--scope personal` adds `productos/personal/` and `projects/personal/`. The root `personal/` folder needs `--include-personal` on every call. `templates/`, hidden files, `AGENTS.md`, `CLAUDE.md`, drawings and symlinks are never read. The filter works by folder: a readable note that mentions a product is returned with that text.
-
-| Command | Options |
-|---|---|
-| `search "<text>"` | `--tags a,b`, `--type <type>` (`inbox` for captures, left out otherwise), `--limit 5`, `--max-chars 2000` |
-| `find "<text>"` | `--tags`, `--type`, `--limit 5`, `--max-chars 6000` |
-| `read <ref>...` | `--section <id>`, `--full`. A reference is a path, a title or an alias |
-| all | `--vault`, `--scope`, `--include-personal`, `--format text\|json` |
-
-Exit codes: `0` answered (also with no results), `1` a reference or section could not be read, `2` invalid call or no vault.
+Since 3.0.0 `brain` (search and read an Obsidian vault) is not part of DevBooster: install it as a plugin, and `devbooster brain search|read|find` works as before.
 
 ## Project generator
 
@@ -295,3 +264,58 @@ After changes reach `main`, release-please keeps one open release pull request w
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Plugins
+
+A plugin adds `devbooster <plugin> <command>` without changing DevBooster. **It is trusted code: installing it gives it your permissions.**
+
+```bash
+devbooster plugin install ./my-plugin            # from a folder
+devbooster plugin install ./my-plugin --link     # runs from your folder
+devbooster plugin install git@host:me/mono.git --path plugins/demo   # highest demo-vX.Y.Z tag
+devbooster plugin install git@host:me/mono.git --path plugins/demo --ref main
+devbooster plugin list
+devbooster plugin update demo
+devbooster plugin disable demo
+devbooster plugin enable demo
+devbooster plugin remove demo                    # keeps its configuration and state
+```
+
+Installing from a folder that declares a build copies what Git lists of its repository: ignore your secret files there. A repository that holds your home folder is not copied.
+
+### Manifest
+
+`devbooster-plugin.json`, in the folder of the plugin; `plugin.schema.json` is its format.
+
+```json
+{
+  "name": "demo",
+  "version": "1.0.0",
+  "protocol": 1,
+  "entry": "dist/main.js",
+  "build": [["yarn", "install", "--immutable"], ["yarn", "build"]],
+  "commands": [{ "name": "echo", "description": "Repeats what it gets", "timeoutSeconds": 900 }]
+}
+```
+
+`build` is optional: argument lists, no shell. `entry` runs with the Node that runs DevBooster.
+
+### Protocol 1
+
+The plugin reads `{ "protocol": 1, "command", "args", "cwd", "configDir", "stateDir" }` from standard input and writes only `{ "protocol": 1, "output": "text", "exitCode": 0 }` to standard output. Warnings go to standard error. It does not get the terminal.
+
+### Limits and data
+
+- A command: 5 minutes (its manifest may ask for more) and 10 MB of output.
+- Installing or updating: 10 minutes. One operation at a time.
+- Everything lives in `~/.devbooster/`: `plugins/` (code), `config/<plugin>/`, `state/<plugin>/`. DevBooster keeps no credentials; private repositories use the ones Git has.
+- A process the plugin moves to a session of its own is not stopped with it.
+
+### Create and check a plugin
+
+```bash
+devbooster plugin create my-plugin --path plugins
+devbooster plugin test plugins/my-plugin
+```
+
+`create` writes a TypeScript plugin in `plugins/my-plugin` with an example command and its test; it installs nothing. `test` checks the manifest and runs the declared build on a copy, without running any command of the plugin. The build is code of the plugin: only test plugins you trust.

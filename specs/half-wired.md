@@ -29,6 +29,11 @@ it moves to "Resolved" with its resolution date and same ID.
 - Finding: bajos de las revisiones de 015, listados en «Límites conocidos» de `specs/capabilities/verify/spec.md`; además, `rigorkit script verify` puede sugerir instalar una versión anterior a 2.1.0, que rigorkit rechaza.
 - Accepted by: dueño, 2026-12-30, al aceptar 015.
 
+### HW-05 · Accepted finding · límites de los plugins (`plugins`)
+- Where: `src/infrastructure/plugins/`
+- Finding: bajos de las revisiones de 016, listados en «Límites conocidos» de `specs/capabilities/plugins/spec.md`.
+- Accepted by: dueño, 2027-01-02, al archivar 016.
+
 ## Resolved
 
 ### HW-NN · <Feature> — resolved on <YYYY-MM-DD>

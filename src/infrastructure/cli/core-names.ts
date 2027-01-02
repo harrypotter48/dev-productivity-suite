@@ -1,0 +1,20 @@
+// 016: RF-7, INV-2 — every name the core answers; a test keeps it in step with commander and `supports`.
+export const CORE_NAMES: ReadonlySet<string> = new Set([
+  "check",
+  "code",
+  "code-context",
+  "config",
+  "create",
+  "explain",
+  "git",
+  "git-compact",
+  "help",
+  "init",
+  "list",
+  "plugin",
+  "run",
+  "supports",
+  "test-rules",
+  "validate",
+  "verify",
+]);

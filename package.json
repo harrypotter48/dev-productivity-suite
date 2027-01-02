@@ -8,11 +8,12 @@
 	"files": [
 		"dist",
 		"lib/commands",
+		"lib/plugin-template",
 		"templates",
 		"addons",
 		"booster.schema.json",
 		"check.schema.json",
-		"brain.schema.json"
+		"plugin.schema.json"
 	],
 	"scripts": {
 		"build": "tsc",

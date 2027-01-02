@@ -11,6 +11,7 @@ import {
 } from "./commands/check/check.js";
 import { registerCreateCommands } from "./commands/create/project.js";
 import { registerDiscoveryCommands } from "./commands/discovery.js";
+import { registerPluginCommands } from "./commands/plugin/plugin.js";
 import { registerRunCommand } from "./commands/run/run.js";
 import type { InteractiveConfigService } from "./InteractiveConfigService.js";
 
@@ -23,7 +24,8 @@ export async function runCLI(
   ports: ProjectCreationPorts,
   interactive: InteractiveConfigService,
   _validator: ConfigValidator,
-  checkPorts: CheckCommandPorts
+  checkPorts: CheckCommandPorts,
+  pluginHelp?: () => Promise<string>
 ): Promise<void> {
   const program = new Command()
     .name("devbooster")
@@ -34,6 +36,7 @@ export async function runCLI(
   registerCheckCommand(program, checkPorts);
   registerDiscoveryCommands(program, checkPorts);
   registerRunCommand(program);
+  registerPluginCommands(program);
   // 008: RF-5 — declared only so they show in --help; `main` attends `code context` and `git compact` before commander (RF-6).
   program
     .command("code")
@@ -54,11 +57,6 @@ export async function runCLI(
       "Comprobar tests congelados, traza de ramas o escenarios de una spec"
     )
     .usage("<tests|trace|scenarios> [opciones]");
-  // 012: declared only so it shows in --help; `main` attends `brain` before commander.
-  program
-    .command("brain")
-    .description("Buscar y leer las notas del vault")
-    .usage("<search|read> [opciones]");
   try {
     await program.parseAsync(argv, { from: "user" });
   } catch (error) {
@@ -69,8 +67,24 @@ export async function runCLI(
     process.exitCode =
       error.exitCode === 0
         ? 0
-        : ["check", "config", "explain", "test-rules", "run"].includes(argv[0])
+        : [
+              "check",
+              "config",
+              "explain",
+              "test-rules",
+              "run",
+              "plugin",
+            ].includes(argv[0])
           ? 2
           : error.exitCode;
+    // 016: RF-16.H1 — after the help of the whole tool, what the installed plugins add.
+    const rootHelp =
+      argv.length === 0 ||
+      (argv.length === 1 && ["--help", "-h", "help"].includes(argv[0]));
+    if (rootHelp && pluginHelp) {
+      // Without arguments commander writes the help to stderr.
+      const stream = argv.length === 0 ? process.stderr : process.stdout;
+      stream.write(await pluginHelp());
+    }
   }
 }

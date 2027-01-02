@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 
 import { runContext } from "./infrastructure/cli/commands/code/context.js";
 import { runCompact } from "./infrastructure/cli/commands/git/compact.js";
+import { CORE_NAMES } from "./infrastructure/cli/core-names.js";
 import { isSupportsRequest } from "./infrastructure/cli/supports.js";
 
 /** What choosing the version of a project needs; loaded only by the commands that ask for it. */
@@ -40,6 +41,18 @@ async function main(args: string[]): Promise<void> {
       );
       supported = await supportsInProject(action, await pinnedContext());
     }
+    // 016: RF-17.H1, RF-17.S1 — only for a name the core does not know: an installed plugin.
+    if (
+      !supported &&
+      action !== undefined &&
+      rest.length === 0 &&
+      !CORE_NAMES.has(action)
+    ) {
+      const { supportsInstalledPlugin } = await import(
+        "./infrastructure/cli/commands/plugin/dispatch.js"
+      );
+      supported = await supportsInstalledPlugin(action);
+    }
     if (supported) console.log("devbooster-supports-v1");
     else process.exitCode = 1;
     return;
@@ -68,19 +81,16 @@ async function main(args: string[]): Promise<void> {
     );
     return;
   }
-  // 012: RF-21.H1 — loaded only for `brain`, so the other commands do not pay for it.
-  if (group === "brain") {
-    const { executeBrain, ignoreBrokenPipe } = await import(
-      "./infrastructure/cli/commands/brain/brain.js"
+  // 016: RF-12.H1 — a name the core does not know may be a plugin; it runs in the invoked version.
+  if (group && !group.startsWith("-") && !CORE_NAMES.has(group)) {
+    const { dispatchPlugin } = await import(
+      "./infrastructure/cli/commands/plugin/dispatch.js"
     );
-    ignoreBrokenPipe(process.stdout);
-    process.exitCode = await executeBrain(args.slice(1), {
-      stdout: text => void process.stdout.write(text),
-      stderr: text => void process.stderr.write(text),
-      env: process.env,
-      homeDir: homedir(),
-    });
-    return;
+    const code = await dispatchPlugin(args);
+    if (code !== undefined) {
+      process.exitCode = code;
+      return;
+    }
   }
 
   const { runCLI } = await import("./infrastructure/cli/DevBoosterCLI.js");
@@ -176,6 +186,13 @@ async function main(args: string[]): Promise<void> {
       resolveConfig: (root, cwd, configPath) =>
         configResolver.resolve(root, cwd, configPath),
       makeTestPorts: createVirtualPorts,
+    },
+    // 016: RF-16 — read only when the help of the whole tool is shown.
+    async () => {
+      const { installedPluginHelp } = await import(
+        "./infrastructure/cli/commands/plugin/dispatch.js"
+      );
+      return installedPluginHelp();
     }
   );
 }
