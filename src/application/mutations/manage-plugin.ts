@@ -9,6 +9,8 @@ import {
 import type { PluginOperations } from "../../domain/ports/PluginOperations.js";
 import type { PluginStore } from "../../domain/ports/PluginStore.js";
 
+import { usedFolders } from "./install-plugin.js";
+
 interface Ports {
   store: PluginStore;
   operations: PluginOperations;
@@ -23,6 +25,7 @@ const change = <T>(
     const registry = await ports.store.read();
     const entry = findPlugin(registry, name);
     if (!entry) throw new PluginError(`El plugin "${name}" no está instalado`);
+    await ports.store.removeUnused(usedFolders(registry));
     return apply(registry, entry);
   });
 

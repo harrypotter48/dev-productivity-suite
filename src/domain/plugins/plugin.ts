@@ -1,6 +1,8 @@
 // 016-plugins-externos: what a plugin is and which names it may take.
 // RF-7.E2, RF-13.H1, RF-16.S1.
 
+import path from "node:path";
+
 export const PROTOCOL = 1;
 export const MANIFEST_FILE = "devbooster-plugin.json";
 
@@ -17,6 +19,23 @@ export interface Manifest {
   entry: string;
   build?: string[][];
   commands: PluginCommand[];
+}
+
+/** RF-1.F1: asked before the format, so that a newer manifest says which protocol it wants. */
+export function checkProtocol(protocol: unknown): void {
+  if (typeof protocol === "number" && protocol !== PROTOCOL)
+    throw new PluginError(
+      `${MANIFEST_FILE} pide el protocolo ${protocol}; esta versión admite: ${PROTOCOL}`
+    );
+}
+
+/** RF-1.S1: `entry` is a path that stays inside the plugin. */
+export function checkEntryPath(entry: string): void {
+  const normalized = path.normalize(entry);
+  if (path.isAbsolute(normalized) || normalized.split(path.sep)[0] === "..")
+    throw new PluginError(
+      `${MANIFEST_FILE}: /entry debe quedar dentro del plugin`
+    );
 }
 
 export type Kind = "folder" | "link" | "git";

@@ -18,13 +18,25 @@ const ignoreBrokenPipe = (stream: NodeJS.WriteStream): void => {
   });
 };
 
+/** Without a folder for their data there are no plugins. */
+function availablePorts(): ReturnType<typeof pluginPorts> | undefined {
+  try {
+    return pluginPorts();
+  } catch (error) {
+    if (!(error instanceof PluginError)) throw error;
+    return undefined;
+  }
+}
+
 export async function supportsInstalledPlugin(name: string): Promise<boolean> {
-  return supportsPlugin(pluginPorts(), name);
+  const ports = availablePorts();
+  return ports !== undefined && supportsPlugin(ports, name);
 }
 
 /** The section of the help that names the installed plugins. */
 export async function installedPluginHelp(): Promise<string> {
-  return pluginHelp(pluginPorts(), CORE_NAMES);
+  const ports = availablePorts();
+  return ports ? pluginHelp(ports, CORE_NAMES) : "";
 }
 
 /** The exit code, or `undefined` when `args` does not name an installed plugin. */
@@ -32,8 +44,9 @@ export async function dispatchPlugin(
   args: string[]
 ): Promise<number | undefined> {
   const [name, ...rest] = args;
+  const ports = availablePorts();
+  if (!ports) return undefined;
   try {
-    const ports = pluginPorts();
     const entry = findPlugin(await ports.store.read(), name);
     if (!entry) return undefined;
     ignoreBrokenPipe(process.stdout);

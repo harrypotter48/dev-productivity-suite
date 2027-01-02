@@ -1,7 +1,5 @@
 // 016: `devbooster plugin …` manages the installed plugins.
 // RF-2.H1, RF-3.H1, RF-8.H1, RF-8.E1, RF-9.H1, RF-10.H1, RF-11.H1.
-import path from "node:path";
-
 import type { Command } from "commander";
 
 import { PluginError, printable } from "../../../../domain/plugins/plugin.js";
@@ -40,33 +38,23 @@ export function registerPluginCommands(program: Command): void {
     .option("--link", "Ejecutar desde la carpeta, sin copiarla")
     .action(
       (
-        typed: string,
+        origin: string,
         options: { path?: string; ref?: string; link?: boolean }
       ) =>
-      attempt(async ports => {
-        // A space before a URL would make it a folder, and an error would show it.
-        const origin = typed.trim();
-        const { installPlugin } = await import(
-          "../../../../application/mutations/install-plugin.js"
-        );
-        const { isGitSource } = await import(
-          "../../../../domain/plugins/source.js"
-        );
-        const git = isGitSource(origin);
-        if (!git && (options.path !== undefined || options.ref !== undefined))
-          throw new PluginError(
-            "--path y --ref solo valen para un repositorio Git"
+        attempt(async ports => {
+          const { installPlugin } = await import(
+            "../../../../application/mutations/install-plugin.js"
           );
-        if (git && options.link)
-          throw new PluginError("--link solo vale para una carpeta");
-        const { name, version } = await installPlugin(ports, {
-          ...(git
-            ? { url: origin, path: options.path, ref: options.ref }
-            : { folder: path.resolve(origin), link: options.link }),
-          core: CORE_NAMES,
-        });
-        say(`Instalado ${name} ${version}`);
-      })
+          const { name, version } = await installPlugin(ports, {
+            origin,
+            cwd: process.cwd(),
+            path: options.path,
+            ref: options.ref,
+            link: options.link,
+            core: CORE_NAMES,
+          });
+          say(`Instalado ${name} ${version}`);
+        })
     );
   for (const [command, enabled, description, done] of [
     ["enable", true, "Activar un plugin", "activado"],

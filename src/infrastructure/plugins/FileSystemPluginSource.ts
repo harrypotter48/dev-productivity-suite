@@ -106,6 +106,9 @@ async function download(
       const shown = await run(to, ["show", `HEAD:${file}`]);
       if (shown.status !== 0)
         throw new PluginError(`Falta ${file} en la rama principal`);
+      // RF-1.F1: the same limit as a manifest read from disk.
+      if (Buffer.byteLength(shown.stdout) > MAX_MANIFEST_BYTES)
+        throw new PluginError(`${file} no es un manifiesto`);
       return shown.stdout;
     },
     async tags() {

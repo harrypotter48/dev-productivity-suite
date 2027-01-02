@@ -13,6 +13,7 @@ import {
 import {
   checkNoSecret,
   highestTag,
+  isGitSource,
   subfolderOf,
   tagVersion,
 } from "../../domain/plugins/source.js";
@@ -30,10 +31,30 @@ export interface InstallPorts {
   operations: PluginOperations;
 }
 
-export type InstallRequest = { core: ReadonlySet<string> } & (
-  | { folder: string; link?: boolean }
-  | { url: string; path?: string; ref?: string }
-);
+export interface InstallRequest {
+  /** A folder or the URL of a repository, as typed. */
+  origin: string;
+  /** Where a relative folder is read from. */
+  cwd: string;
+  path?: string;
+  ref?: string;
+  link?: boolean;
+  core: ReadonlySet<string>;
+}
+
+// RF-6.S1: a space before a URL would make it a folder, and an error would show it.
+function classify(request: InstallRequest) {
+  const origin = request.origin.trim();
+  const git = isGitSource(origin);
+  // RF-2.H1, RF-3.H1, RF-4.H1: what each kind of origin admits.
+  if (!git && (request.path !== undefined || request.ref !== undefined))
+    throw new PluginError("--path y --ref solo valen para un repositorio Git");
+  if (git && request.link)
+    throw new PluginError("--link solo vale para una carpeta");
+  return git
+    ? { url: origin, path: request.path, ref: request.ref }
+    : { folder: path.resolve(request.cwd, origin), link: request.link };
+}
 
 /** What a source left in the new installation folder. */
 export interface Placed {
@@ -207,7 +228,7 @@ async function fromFolder(
   };
 }
 
-export function fromGit(
+function fromGit(
   ports: InstallPorts,
   request: { url: string; path?: string; ref?: string },
   stop: AbortSignal
@@ -297,13 +318,14 @@ export const installPlugin = (
   request: InstallRequest
 ): Promise<Installation> =>
   ports.operations.run(async stop => {
+    const from = classify(request);
     const registry = await ports.store.read();
-    if ("folder" in request && request.link)
-      return link(ports, request.folder, registry, request.core, stop);
+    if ("folder" in from && from.link)
+      return link(ports, from.folder, registry, request.core, stop);
     const bring =
-      "url" in request
-        ? fromGit(ports, request, stop)
-        : await fromFolder(ports, request.folder, registry, request.core, stop);
+      "url" in from
+        ? fromGit(ports, from, stop)
+        : await fromFolder(ports, from.folder, registry, request.core, stop);
     // A `bring` of an installation always brings something.
     return (await place(ports, registry, request.core, stop, bring))!;
   });

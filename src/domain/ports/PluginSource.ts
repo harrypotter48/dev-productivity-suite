@@ -14,7 +14,10 @@ export interface PluginSource {
   /** The real path of a folder, or `undefined` when there is none. */
   folder(path: string): Promise<string | undefined>;
   manifestText(folder: string): Promise<string>;
-  /** The folder that holds the repository of `folder`. */
+  /**
+   * The folder that holds the repository of `folder`. A repository that holds the home folder
+   * is not a plugin's: it is none, so that nothing private is copied or reached.
+   */
   repositoryRoot(folder: string): Promise<string | undefined>;
   /** Copies what Git lists of a repository; links stay links. */
   copyRepository(root: string, to: string, stop: AbortSignal): Promise<void>;

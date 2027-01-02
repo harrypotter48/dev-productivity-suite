@@ -1,15 +1,15 @@
 // 016: RF-1, RF-13 — `plugin.schema.json` is the only authority; without it nothing is accepted.
 // RF-1.E1, RF-1.F1, RF-1.S1, RF-14.S1.
 import fs from "node:fs";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import Ajv, { type ValidateFunction } from "ajv";
 
 import {
+  checkEntryPath,
+  checkProtocol,
   MANIFEST_FILE,
   PluginError,
-  PROTOCOL,
   type Manifest,
   type PluginResponse,
 } from "../../domain/plugins/plugin.js";
@@ -52,10 +52,7 @@ export class AjvPluginContract implements PluginContract {
       );
     }
     const protocol = (value as { protocol?: unknown } | null)?.protocol;
-    if (typeof protocol === "number" && protocol !== PROTOCOL)
-      throw new PluginError(
-        `${MANIFEST_FILE} pide el protocolo ${protocol}; esta versión admite: ${PROTOCOL}`
-      );
+    checkProtocol(protocol);
     const validate = this.validators().manifest;
     if (!validate(value))
       throw new PluginError(
@@ -64,11 +61,7 @@ export class AjvPluginContract implements PluginContract {
           .join("; ")}`
       );
     const manifest = value as Manifest;
-    const entry = path.normalize(manifest.entry);
-    if (path.isAbsolute(entry) || entry.split(path.sep)[0] === "..")
-      throw new PluginError(
-        `${MANIFEST_FILE}: /entry debe quedar dentro del plugin`
-      );
+    checkEntryPath(manifest.entry);
     return manifest;
   }
 
@@ -88,9 +81,11 @@ export class AjvPluginContract implements PluginContract {
   }
 
   response(text: string): PluginResponse | undefined {
+    // A schema that cannot load is a broken DevBooster, not a bad answer.
+    const validate = this.validators().response;
     try {
       const value = parse(text);
-      return this.validators().response(value)
+      return validate(value)
         ? (value as PluginResponse)
         : undefined;
     } catch {
