@@ -22,6 +22,13 @@ import type { PluginContract } from "../../domain/ports/PluginContract.js";
 import type { PluginOperations } from "../../domain/ports/PluginOperations.js";
 import type { PluginSource } from "../../domain/ports/PluginSource.js";
 import type { PluginStore } from "../../domain/ports/PluginStore.js";
+import {
+  checkEntry,
+  checkLinks,
+  checkResult,
+  folderCopy,
+  readManifest,
+} from "../plugin-checks.js";
 
 export interface InstallPorts {
   store: PluginStore;
@@ -67,13 +74,6 @@ export interface Placed {
   name?: string;
 }
 
-async function readManifest(
-  ports: InstallPorts,
-  folder: string
-): Promise<Manifest> {
-  return ports.contract.manifest(await ports.source.manifestText(folder));
-}
-
 function checkName(
   registry: Registry,
   name: string,
@@ -91,48 +91,6 @@ function checkName(
     throw new PluginError(
       `Ya hay un plugin "${name}" instalado desde ${installed.origin}; elimínalo antes con devbooster plugin remove ${name}`
     );
-}
-
-/** What was built must still be the plugin that was asked for, and stay inside its folder. */
-async function checkResult(
-  ports: InstallPorts,
-  root: string,
-  subfolder: string,
-  name: string
-): Promise<Manifest> {
-  const folder = path.join(root, subfolder);
-  const manifest = await readManifest(ports, folder);
-  if (manifest.name !== name)
-    throw new PluginError(
-      `${MANIFEST_FILE} cambió de nombre al construir: "${manifest.name}"`
-    );
-  await checkLinks(ports, root);
-  await checkEntry(ports, root, folder, manifest);
-  return manifest;
-}
-
-async function checkEntry(
-  ports: InstallPorts,
-  root: string,
-  folder: string,
-  manifest: Manifest
-): Promise<void> {
-  const entry = await ports.source.entry(
-    root,
-    path.join(folder, manifest.entry)
-  );
-  if (entry !== "ok")
-    throw new PluginError(
-      entry === "missing"
-        ? `La entrada "${manifest.entry}" no existe`
-        : `La entrada "${manifest.entry}" sale de la carpeta del plugin`
-    );
-}
-
-async function checkLinks(ports: InstallPorts, root: string): Promise<void> {
-  const link = await ports.source.linkOutside(root);
-  if (link !== undefined)
-    throw new PluginError(`El enlace "${link}" sale del plugin`);
 }
 
 export interface Installation {
@@ -217,16 +175,12 @@ async function fromFolder(
   if (source === undefined)
     throw new PluginError(`No hay ninguna carpeta en ${folder}`);
   const declared = await readManifest(ports, source);
-  const repository = declared.build
-    ? await ports.source.repositoryRoot(source)
-    : undefined;
-  const subfolder = repository ? path.relative(repository, source) : "";
+  const { subfolder, copy } = await folderCopy(ports, source, declared);
   const origin = { kind: "folder" as const, origin: source, path: subfolder };
   // Before copying anything.
   checkName(registry, declared.name, origin, core);
   return async root => {
-    if (repository) await ports.source.copyRepository(repository, root, stop);
-    else await ports.source.copyFolder(source, root, stop);
+    await copy(root, stop);
     return { origin, name: declared.name };
   };
 }

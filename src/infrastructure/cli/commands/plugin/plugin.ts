@@ -1,5 +1,7 @@
 // 016: `devbooster plugin …` manages the installed plugins.
 // RF-2.H1, RF-3.H1, RF-8.H1, RF-8.E1, RF-9.H1, RF-10.H1, RF-11.H1.
+import path from "node:path";
+
 import type { Command } from "commander";
 
 import { PluginError, printable } from "../../../../domain/plugins/plugin.js";
@@ -116,6 +118,23 @@ export function registerPluginCommands(program: Command): void {
             `Aviso: la etiqueta ${movedTag} apunta ahora a otro commit; no se instala.`
           );
         say(`${name} sigue en ${from}: no hay una versión más alta.`);
+      })
+    );
+  plugin
+    .command("test")
+    .description("Comprobar un plugin sin instalarlo")
+    .argument("<carpeta>", "Carpeta del plugin")
+    .action((folder: string) =>
+      attempt(async ports => {
+        const { testPlugin } = await import(
+          "../../../../application/queries/test-plugin.js"
+        );
+        const { name, version } = await testPlugin(
+          ports,
+          path.resolve(process.cwd(), folder),
+          CORE_NAMES
+        );
+        say(`${name} ${version} cumple el contrato`);
       })
     );
   plugin

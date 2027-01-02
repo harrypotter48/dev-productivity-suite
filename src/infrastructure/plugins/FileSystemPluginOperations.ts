@@ -4,12 +4,11 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { installSeconds } from "../../domain/plugins/limits.js";
 import { PluginError } from "../../domain/plugins/plugin.js";
 import type { PluginOperations } from "../../domain/ports/PluginOperations.js";
 
 import { dataFolder } from "./FileSystemPluginStore.js";
-import { interruptCode, onInterrupt } from "./interrupt.js";
+import { withLimits } from "./limited.js";
 
 /** Longer than any change may take: a lock this old was left behind. */
 const STALE_MS = 15 * 60 * 1000;
@@ -31,32 +30,15 @@ export class FileSystemPluginOperations implements PluginOperations {
 
   async run<T>(work: (stop: AbortSignal) => Promise<T>): Promise<T> {
     const release = await this.lock();
-    const controller = new AbortController();
-    const ignore = onInterrupt(signal =>
-      controller.abort(
-        new PluginError(
-          `Interrumpido por ${signal}; queda lo que había`,
-          interruptCode(signal)
-        )
-      )
-    );
-    const timer = setTimeout(
-      () =>
-        controller.abort(
-          new PluginError(
-            `Se superó el límite de ${installSeconds} s y se detuvo; queda lo que había`,
-            1
-          )
-        ),
-      installSeconds * 1000
-    );
     try {
-      return await work(controller.signal);
+      return await withLimits(work);
     } finally {
-      clearTimeout(timer);
-      ignore();
       await release();
     }
+  }
+
+  limited<T>(work: (stop: AbortSignal) => Promise<T>): Promise<T> {
+    return withLimits(work);
   }
 
   /**

@@ -10,6 +10,8 @@ export interface PluginDownload {
 }
 
 export interface PluginSource {
+  /** Gives `work` an empty folder that is deleted afterwards. */
+  scratch<T>(work: (folder: string) => Promise<T>): Promise<T>;
   download(url: string, to: string, stop: AbortSignal): Promise<PluginDownload>;
   /** The real path of a folder, or `undefined` when there is none. */
   folder(path: string): Promise<string | undefined>;
