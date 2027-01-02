@@ -5,6 +5,13 @@ import type { Command } from "commander";
 import { PluginError, printable } from "../../../../domain/plugins/plugin.js";
 import { CORE_NAMES } from "../../core-names.js";
 
+const ignoreBrokenPipe = (stream: NodeJS.WriteStream): void => {
+  stream.on("error", (error: NodeJS.ErrnoException) => {
+    // RF-19.H1: only the closed pipe is ignored.
+    if (error.code !== "EPIPE") throw error;
+  });
+};
+
 /** Loaded only when `plugin` runs, so the other commands do not pay for it. */
 async function attempt(
   action: (
@@ -13,6 +20,8 @@ async function attempt(
     >
   ) => Promise<void>
 ): Promise<void> {
+  // RF-19.H1: a reader that goes away must not end DevBooster and leave a build running.
+  for (const stream of [process.stdout, process.stderr]) ignoreBrokenPipe(stream);
   try {
     const { pluginPorts } = await import("../../../plugins/ports.js");
     await action(pluginPorts());

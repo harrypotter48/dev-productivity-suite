@@ -1,7 +1,8 @@
 // 016: RF-15, RF-19 — what the user sends to stop a plugin reaches its whole process group.
 import { constants } from "node:os";
 
-const SIGNALS: NodeJS.Signals[] = ["SIGINT", "SIGTERM", "SIGHUP"];
+// RF-19.S1: `SIGQUIT` is Ctrl+\\, which the terminal sends to DevBooster's group alone.
+const SIGNALS: NodeJS.Signals[] = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"];
 
 export const interruptCode = (signal: NodeJS.Signals): number =>
   128 + constants.signals[signal];
