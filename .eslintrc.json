@@ -73,7 +73,8 @@
     "*.config.mjs",
     "templates/**/*",
     "**/*.test.ts",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "src/test-support/"
   ],
   "overrides": [
     {

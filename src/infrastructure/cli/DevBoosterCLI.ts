@@ -72,7 +72,14 @@ export async function runCLI(
     process.exitCode =
       error.exitCode === 0
         ? 0
-        : ["check", "config", "explain", "test-rules", "run", "plugin"].includes(argv[0])
+        : [
+              "check",
+              "config",
+              "explain",
+              "test-rules",
+              "run",
+              "plugin",
+            ].includes(argv[0])
           ? 2
           : error.exitCode;
     // 016: RF-16.H1 — after the help of the whole tool, what the installed plugins add.

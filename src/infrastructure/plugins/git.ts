@@ -1,8 +1,8 @@
 // 016: INV-1 — Git for plugins: no shell, no hooks, no `fsmonitor`, no inherited `GIT_*` and never from the current folder's repository.
+import path from "node:path";
+
 import { gitTransports } from "../../domain/plugins/limits.js";
 import { PluginError } from "../../domain/plugins/plugin.js";
-
-import path from "node:path";
 
 import { runInGroup } from "./process-group.js";
 
@@ -18,7 +18,11 @@ const SAFE = [
 export function pluginEnvironment(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env))
-    if (!key.startsWith("GIT_") || key === "GIT_SSH" || key === "GIT_SSH_COMMAND")
+    if (
+      !key.startsWith("GIT_") ||
+      key === "GIT_SSH" ||
+      key === "GIT_SSH_COMMAND"
+    )
       env[key] = value;
   // INV-1: a relative entry of PATH would look for programs in a folder nobody chose.
   env.PATH = (env.PATH ?? "")

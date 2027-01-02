@@ -74,7 +74,10 @@ export class FileSystemPluginOperations implements PluginOperations {
 
     const mine = highest + 1;
     const file = path.join(folder, `${mine}`);
-    const temporary = path.join(folder, `tmp-${randomBytes(8).toString("hex")}`);
+    const temporary = path.join(
+      folder,
+      `tmp-${randomBytes(8).toString("hex")}`
+    );
     await fs.writeFile(
       temporary,
       JSON.stringify({ pid: process.pid, time: Date.now() })

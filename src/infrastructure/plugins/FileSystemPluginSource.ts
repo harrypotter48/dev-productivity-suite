@@ -9,16 +9,14 @@ import type {
   PluginSource,
 } from "../../domain/ports/PluginSource.js";
 
-import { git } from "./git.js";
 import { dataFolder } from "./FileSystemPluginStore.js";
+import { git } from "./git.js";
 
 const MAX_MANIFEST_BYTES = 256 * 1024;
 
 const inside = (root: string, file: string): boolean => {
   const relative = path.relative(root, file);
-  return (
-    relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative)
-  );
+  return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
 };
 
 /** Where `target`, read from `folder`, would lead, following the links that are there step by step. */
@@ -215,11 +213,7 @@ export class FileSystemPluginSource implements PluginSource {
     }
   }
 
-  async copyFolder(
-    from: string,
-    to: string,
-    stop: AbortSignal
-  ): Promise<void> {
+  async copyFolder(from: string, to: string, stop: AbortSignal): Promise<void> {
     await fs.cp(from, to, {
       recursive: true,
       verbatimSymlinks: true,

@@ -10,8 +10,7 @@ import { PluginError } from "./plugin.js";
  * first slash (`[user@]host:path`). One letter is a drive, not a host.
  */
 export const isGitSource = (origin: string): boolean =>
-  /^[a-z][a-z0-9+.-]*(:\/\/|::)/i.test(origin) ||
-  /^[^/\\:]{2,}:/.test(origin);
+  /^[a-z][a-z0-9+.-]*(:\/\/|::)/i.test(origin) || /^[^/\\:]{2,}:/.test(origin);
 
 /** RF-6.S1: a URL that carries its own password or token. The URL is never shown. */
 export function checkNoSecret(url: string): void {

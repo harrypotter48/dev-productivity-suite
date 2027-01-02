@@ -24,9 +24,7 @@ export class AjvPluginContract implements PluginContract {
     if (this.compiled) return this.compiled;
     const schema = JSON.parse(
       fs.readFileSync(
-        fileURLToPath(
-          new URL("../../../plugin.schema.json", import.meta.url)
-        ),
+        fileURLToPath(new URL("../../../plugin.schema.json", import.meta.url)),
         "utf8"
       )
     ) as { definitions: object };
@@ -85,9 +83,7 @@ export class AjvPluginContract implements PluginContract {
     const validate = this.validators().response;
     try {
       const value = parse(text);
-      return validate(value)
-        ? (value as PluginResponse)
-        : undefined;
+      return validate(value) ? (value as PluginResponse) : undefined;
     } catch {
       return undefined;
     }

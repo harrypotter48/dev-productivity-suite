@@ -133,7 +133,8 @@ export async function runPlugin(
     );
   if (result.startError) throw failed(`no arranca: ${result.startError}`);
   if (result.signal) throw failed(`murió por la señal ${result.signal}`);
-  if (result.status !== 0) throw failed(`terminó con el código ${result.status}`);
+  if (result.status !== 0)
+    throw failed(`terminó con el código ${result.status}`);
   const response = ports.contract.response(result.stdout);
   if (!response) throw failed("respondió algo que no cumple el protocolo");
   return response;

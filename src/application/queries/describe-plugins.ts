@@ -40,8 +40,7 @@ export async function pluginHelp(
         lines.push(
           `  ${name} ${manifest.version}`,
           ...manifest.commands.map(
-            command =>
-              `    ${command.name}  ${printable(command.description)}`
+            command => `    ${command.name}  ${printable(command.description)}`
           )
         );
       } catch (error) {

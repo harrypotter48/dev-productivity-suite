@@ -43,7 +43,11 @@ export interface InstallRequest {
 }
 
 // RF-6.S1: a space before a URL would make it a folder, and an error would show it.
-function classify(request: InstallRequest) {
+function classify(
+  request: InstallRequest
+):
+  | { url: string; path?: string; ref?: string }
+  | { folder: string; link?: boolean } {
   const origin = request.origin.trim();
   const git = isGitSource(origin);
   // RF-2.H1, RF-3.H1, RF-4.H1: what each kind of origin admits.
@@ -221,8 +225,7 @@ async function fromFolder(
   // Before copying anything.
   checkName(registry, declared.name, origin, core);
   return async root => {
-    if (repository)
-      await ports.source.copyRepository(repository, root, stop);
+    if (repository) await ports.source.copyRepository(repository, root, stop);
     else await ports.source.copyFolder(source, root, stop);
     return { origin, name: declared.name };
   };
@@ -285,8 +288,7 @@ async function link(
   const origin = { kind: "link" as const, origin: source, path: "" };
   checkName(registry, declared.name, origin, core);
   await ports.store.removeUnused(usedFolders(registry));
-  if (declared.build)
-    await ports.builder.build(declared.build, source, stop);
+  if (declared.build) await ports.builder.build(declared.build, source, stop);
   const manifest = await readManifest(ports, source);
   if (manifest.name !== declared.name)
     throw new PluginError(

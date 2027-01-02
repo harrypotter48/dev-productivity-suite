@@ -16,12 +16,13 @@ const ignoreBrokenPipe = (stream: NodeJS.WriteStream): void => {
 async function attempt(
   action: (
     ports: ReturnType<
-      typeof import("../../../plugins/ports.js")["pluginPorts"]
+      (typeof import("../../../plugins/ports.js"))["pluginPorts"]
     >
   ) => Promise<void>
 ): Promise<void> {
   // RF-19.H1: a reader that goes away must not end DevBooster and leave a build running.
-  for (const stream of [process.stdout, process.stderr]) ignoreBrokenPipe(stream);
+  for (const stream of [process.stdout, process.stderr])
+    ignoreBrokenPipe(stream);
   try {
     const { pluginPorts } = await import("../../../plugins/ports.js");
     await action(pluginPorts());
