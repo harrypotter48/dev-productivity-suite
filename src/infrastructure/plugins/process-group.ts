@@ -7,6 +7,8 @@ export interface GroupOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;
   input?: string;
+  /** Aborting it kills the group. */
+  stop?: AbortSignal;
   onStdout(chunk: Buffer): void;
   onStderr(chunk: Buffer): void;
 }
@@ -37,12 +39,18 @@ export function runInGroup(options: GroupOptions): Promise<GroupResult> {
       }
     };
     let drain: NodeJS.Timeout | undefined;
+    if (options.stop?.aborted) killGroup();
+    else options.stop?.addEventListener("abort", killGroup, { once: true });
     child.stdout.on("data", options.onStdout);
     child.stderr.on("data", options.onStderr);
     child.stdin.on("error", () => undefined);
     child.stdin.end(options.input ?? "");
+    const done = (result: GroupResult) => {
+      options.stop?.removeEventListener("abort", killGroup);
+      resolve(result);
+    };
     child.on("error", error =>
-      resolve({ status: null, signal: null, startError: error.message })
+      done({ status: null, signal: null, startError: error.message })
     );
     child.on("exit", () => {
       killGroup();
@@ -53,7 +61,7 @@ export function runInGroup(options: GroupOptions): Promise<GroupResult> {
     });
     child.on("close", (status, signal) => {
       clearTimeout(drain);
-      resolve({ status, signal });
+      done({ status, signal });
     });
   });
 }

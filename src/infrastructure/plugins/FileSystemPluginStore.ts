@@ -88,15 +88,18 @@ export class FileSystemPluginStore implements PluginStore {
 
   /** INV-1: a registry that comes with a repository was not installed by the user. */
   private async checkNotVersioned(): Promise<void> {
-    let folder = this.base;
+    const file = await fs.realpath(this.registry);
+    let folder = path.dirname(file);
     while (!(await exists(path.join(folder, ".git")))) {
       if (path.dirname(folder) === folder) return;
       folder = path.dirname(folder);
     }
-    const { status, stderr } = await git(this.base, [
+    // `icase`: on a file system that ignores case, Git may keep the name in another one.
+    const { status, stderr } = await git(folder, [
       "ls-files",
       "--error-unmatch",
-      "registry.json",
+      "--",
+      `:(top,literal,icase)${path.relative(folder, file)}`,
     ]);
     if (status === 0)
       throw this.unreadable("está versionado en un repositorio Git");

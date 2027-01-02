@@ -1,6 +1,7 @@
 // 016: RF-12, RF-13, RF-14 — runs one command of an installed plugin.
 import path from "node:path";
 
+import { commandSeconds, outputBytes } from "../../domain/plugins/limits.js";
 import {
   MANIFEST_FILE,
   PluginError,
@@ -87,7 +88,8 @@ export async function runPlugin(
   cwd: string
 ): Promise<PluginResponse> {
   const { name, manifest, folder, root } = plugin;
-  if (!manifest.commands.some(each => each.name === command))
+  const declared = manifest.commands.find(each => each.name === command);
+  if (!declared)
     throw new PluginError(
       `"${command}" no es un comando de "${name}"\n${describeCommands(plugin)}`
     );
@@ -100,15 +102,33 @@ export async function runPlugin(
         : `La entrada de "${name}" sale de la carpeta del plugin`,
       found === "missing" ? 1 : 2
     );
-  const result = await ports.runner.run(entry, {
-    protocol: PROTOCOL,
-    command,
-    args,
-    cwd,
-    ...(await ports.store.ownFolders(name)),
-  });
+  // RF-15.E1: a manifest may only ask for more time.
+  const seconds = Math.max(commandSeconds, declared.timeoutSeconds ?? 0);
+  const result = await ports.runner.run(
+    entry,
+    {
+      protocol: PROTOCOL,
+      command,
+      args,
+      cwd,
+      ...(await ports.store.ownFolders(name)),
+    },
+    seconds
+  );
   const failed = (cause: string) =>
     new PluginError(`El plugin "${name}" ${cause}`, 1);
+  const { stopped } = result;
+  if (stopped?.by === "user")
+    throw new PluginError(
+      `El plugin "${name}" se interrumpió por ${stopped.signal}`,
+      stopped.code
+    );
+  if (stopped)
+    throw failed(
+      stopped.by === "time"
+        ? `superó el límite de ${seconds} s y se detuvo`
+        : `superó el límite de ${outputBytes / (1024 * 1024)} MB de salida y se detuvo`
+    );
   if (result.startError) throw failed(`no arranca: ${result.startError}`);
   if (result.signal) throw failed(`murió por la señal ${result.signal}`);
   if (result.status !== 0) throw failed(`terminó con el código ${result.status}`);

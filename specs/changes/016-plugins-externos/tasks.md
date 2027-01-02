@@ -2,10 +2,10 @@
 
 ## Resume state
 Stage: Build · Approvals: spec aprobada (dueño, 2027-01-02); plan y tareas aprobados y commits locales autorizados (dueño, 2027-01-02, al fijar el objetivo). Nivel crítico y revisores aprobados.
-Authorized blocks: B1–B4 · Current block: B2 · Current task: T5.
+Authorized blocks: B1–B4 · Current block: B3 · Current task: T7.
 Pending/blockers: ninguno. Base: `origin/main` (2.1.0), rama `feat/016-plugins-externos`.
 Decisiones de construcción: `plugin install <origen> [--path <subcarpeta>] [--ref <ref>] [--link]`; es Git un origen con `esquema://` o `usuario@host:`, y carpeta el resto. Límites y transportes viven en `src/domain/plugins/limits.ts`, que los tests reescriben en su copia compilada.
-Next step: tests en rojo de B2. B1: rojo e8cc17c (54 fallan, 2 pasan) → 56 en verde; revisión pendiente de registrar.
+Next step: tests en rojo de B3. B1 rojo e8cc17c; B2: 10 fallan, 6 pasan → verde (75/75). Seguridad B1: 1 medio y 1 bajo, corregidos con tests.
 Review stations: spec revisada (sdd-reviewer); plan revisado (security-reviewer 1 alto y 6 medios, architecture-reviewer 8 medios), corregido sin segunda pasada · Approval decision: aprobado.
 References: `spec.md`, `plan.md`, `specs/constitution.md`.
 Freeze: rutas `src/__tests__/016-*.test.ts` y `src/test-support/016-plugin-harness.ts`; hash en cada bloque.
@@ -30,8 +30,8 @@ Read: esos RF, INV-3; plan «Algorithms».
 Preserve: la instalación anterior.
 Verify: sus escenarios salvo RF-19.E1 y la parte de descarga de RF-19.F1 (B3).
 Reviewers: sdd-reviewer, security-reviewer.
-- [ ] T5. Tests en rojo de B2. [test]
-- [ ] T6. Límites, señales, bloqueo e interrupción de la instalación. [infrastructure]
+- [x] T5. Tests en rojo de B2. [test]
+- [x] T6. Límites, señales, bloqueo e interrupción de la instalación. [infrastructure]
 
 ### B3 — Instalar y actualizar desde Git (RF-4, RF-5, RF-6, RF-9)
 Tasks: T7–T9 · Depends on: B2.

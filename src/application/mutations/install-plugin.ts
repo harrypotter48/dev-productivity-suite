@@ -12,6 +12,7 @@ import {
 } from "../../domain/plugins/plugin.js";
 import type { PluginBuilder } from "../../domain/ports/PluginBuilder.js";
 import type { PluginContract } from "../../domain/ports/PluginContract.js";
+import type { PluginOperations } from "../../domain/ports/PluginOperations.js";
 import type { PluginSource } from "../../domain/ports/PluginSource.js";
 import type { PluginStore } from "../../domain/ports/PluginStore.js";
 
@@ -20,6 +21,7 @@ export interface InstallPorts {
   source: PluginSource;
   contract: PluginContract;
   builder: PluginBuilder;
+  operations: PluginOperations;
 }
 
 export interface InstallRequest {
@@ -83,9 +85,16 @@ async function checkLinks(ports: InstallPorts, root: string): Promise<void> {
     throw new PluginError(`El enlace "${link}" sale del plugin`);
 }
 
-export async function installPlugin(
+export const installPlugin = (
   ports: InstallPorts,
   request: InstallRequest
+): Promise<{ name: string; version: string }> =>
+  ports.operations.run(stop => install(ports, request, stop));
+
+async function install(
+  ports: InstallPorts,
+  request: InstallRequest,
+  stop: AbortSignal
 ): Promise<{ name: string; version: string }> {
   const source = await ports.source.folder(request.folder);
   if (source === undefined)
@@ -110,8 +119,13 @@ export async function installPlugin(
     if (repository) await ports.source.copyRepository(repository, root);
     else await ports.source.copyFolder(source, root);
     await checkLinks(ports, root);
+    stop.throwIfAborted();
     if (declared.build)
-      await ports.builder.build(declared.build, path.join(root, subfolder));
+      await ports.builder.build(
+        declared.build,
+        path.join(root, subfolder),
+        stop
+      );
     const manifest = await checkResult(ports, root, subfolder, declared.name);
 
     const previous = findPlugin(registry, manifest.name);
@@ -125,6 +139,8 @@ export async function installPlugin(
       dir,
       ...(previous?.dir ? { previousDir: previous.dir } : {}),
     };
+    // The last moment to stop: writing the registry is the change.
+    stop.throwIfAborted();
     await ports.store.write(registry);
     return { name: manifest.name, version: manifest.version };
   } catch (error) {

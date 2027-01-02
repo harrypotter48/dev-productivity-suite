@@ -8,7 +8,11 @@ import { pluginEnvironment } from "./git.js";
 import { runInGroup } from "./process-group.js";
 
 export class ProcessPluginBuilder implements PluginBuilder {
-  async build(commands: string[][], cwd: string): Promise<void> {
+  async build(
+    commands: string[][],
+    cwd: string,
+    stop: AbortSignal
+  ): Promise<void> {
     const env = pluginEnvironment();
     // INV-1: a relative entry of PATH would look for programs in a folder nobody chose.
     env.PATH = (env.PATH ?? "")
@@ -22,9 +26,11 @@ export class ProcessPluginBuilder implements PluginBuilder {
         args,
         cwd,
         env,
+        stop,
         onStdout: show,
         onStderr: show,
       });
+      stop.throwIfAborted();
       const line = [command, ...args].join(" ");
       if (result.startError)
         throw new PluginError(

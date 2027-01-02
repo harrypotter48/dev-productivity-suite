@@ -16,6 +16,36 @@ const inside = (root: string, file: string): boolean => {
   );
 };
 
+/** Whether a folder of the repository is a link, or is under one; one that leaves it is rejected. */
+async function linkedFolders(
+  root: string
+): Promise<(folder: string) => Promise<boolean>> {
+  const real = await fs.realpath(root);
+  const known = new Map<string, boolean>([[".", false]]);
+  const linked = async (folder: string): Promise<boolean> => {
+    const cached = known.get(folder);
+    if (cached !== undefined) return cached;
+    let result = await linked(path.dirname(folder));
+    if (!result) {
+      const file = path.join(root, folder);
+      const stat = await fs.lstat(file).catch(() => undefined);
+      if (stat?.isSymbolicLink()) {
+        const target = await fs
+          .realpath(file)
+          .catch(async () =>
+            path.resolve(path.dirname(file), await fs.readlink(file))
+          );
+        if (!inside(real, target))
+          throw new PluginError(`El enlace "${folder}" sale del repositorio`);
+        result = true;
+      }
+    }
+    known.set(folder, result);
+    return result;
+  };
+  return linked;
+}
+
 export class FileSystemPluginSource implements PluginSource {
   async folder(folder: string): Promise<string | undefined> {
     try {
@@ -64,7 +94,10 @@ export class FileSystemPluginSource implements PluginSource {
         `Git no puede listar ${root}: ${listed.stderr.trim()}`,
         1
       );
+    const linkedFolder = await linkedFolders(root);
     for (const file of listed.stdout.split("\0").filter(Boolean)) {
+      // Under a link nothing is copied: the link itself is, if Git lists it.
+      if (await linkedFolder(path.dirname(file))) continue;
       const from = path.join(root, file);
       const target = path.join(to, file);
       const stat = await fs.lstat(from).catch(() => undefined);
