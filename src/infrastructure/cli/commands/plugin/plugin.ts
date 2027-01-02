@@ -1,4 +1,5 @@
 // 016: `devbooster plugin …` manages the installed plugins.
+// RF-2.H1, RF-3.H1, RF-8.H1, RF-8.E1, RF-9.H1, RF-10.H1, RF-11.H1.
 import path from "node:path";
 
 import type { Command } from "commander";

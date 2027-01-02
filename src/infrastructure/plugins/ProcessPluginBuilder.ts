@@ -1,4 +1,5 @@
 // 016: RF-2, RF-19 — the build a manifest declares: argument lists, no shell.
+// RF-2.F1, RF-19.S1.
 import { PluginError } from "../../domain/plugins/plugin.js";
 import type { PluginBuilder } from "../../domain/ports/PluginBuilder.js";
 

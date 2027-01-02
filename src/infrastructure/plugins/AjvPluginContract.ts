@@ -1,4 +1,5 @@
 // 016: RF-1, RF-13 — `plugin.schema.json` is the only authority; without it nothing is accepted.
+// RF-1.E1, RF-1.F1, RF-1.S1, RF-14.S1.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

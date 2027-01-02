@@ -1,4 +1,5 @@
 // 016-plugins-externos: what a plugin is and which names it may take.
+// RF-7.E2, RF-13.H1, RF-16.S1.
 
 export const PROTOCOL = 1;
 export const MANIFEST_FILE = "devbooster-plugin.json";

@@ -1,4 +1,5 @@
 // 016: RF-12 — the plugin gets the request on its standard input, never the terminal nor what was piped.
+// RF-15.E2, RF-15.F1, RF-15.F2.
 import { outputBytes } from "../../domain/plugins/limits.js";
 import type { PluginRequest } from "../../domain/plugins/plugin.js";
 import type {

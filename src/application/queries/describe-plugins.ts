@@ -1,4 +1,5 @@
 // 016: RF-16, RF-17 — what the installed plugins offer, read without running anything of them.
+// RF-16.H1, RF-16.F1, RF-17.H1, RF-17.F1, INV-4.
 import {
   findPlugin,
   PluginError,

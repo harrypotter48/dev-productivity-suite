@@ -1,4 +1,5 @@
 // 016: RF-9 — a plugin installed from Git moves to its highest tagged version, never to a lower one.
+// RF-9.H1, RF-9.E1, RF-9.E3, RF-9.F2, RF-9.S1.
 import {
   findPlugin,
   PluginError,

@@ -1,4 +1,5 @@
 // 016: a process of a plugin runs in a group of its own, so that nothing it started outlives it.
+// RF-15.S1, RF-19.S1.
 import { spawn } from "node:child_process";
 
 export interface GroupOptions {

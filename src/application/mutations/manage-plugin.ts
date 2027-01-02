@@ -1,4 +1,5 @@
 // 016: RF-10, RF-11 — enable, disable and remove; none of them runs anything of the plugin.
+// RF-10.H1, RF-10.F1, RF-11.H1, RF-11.F1.
 import {
   findPlugin,
   PluginError,
