@@ -1,5 +1,5 @@
 # Spec 019 — Ver qué plugins ofrece un repositorio: `plugin list-remote`
-> Status: approved (dueño, 2027-01-02) · Tier: story · DoD: normal · Owner repo: dev-productivity-suite · Affected repos: dev-productivity-suite
+> Status: delivered, aceptada por el dueño (2027-01-02) · Tier: story · DoD: normal · Owner repo: dev-productivity-suite · Affected repos: dev-productivity-suite
 > Origin: none — el dueño lo pide al probar la instalación desde Git de su monorepo privado
 Artifacts: spec+tasks
 
