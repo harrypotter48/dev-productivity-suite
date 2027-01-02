@@ -46,6 +46,8 @@ const listRepository = (
       const tags = await download.tags();
       const plugins: RemotePlugin[] = [];
       for (const { folder, link } of await download.manifestFolders()) {
+        // 019: RF-2.E1 — what a dependency brings is not offered.
+        if (folder.split("/").includes("node_modules")) continue;
         const plugin: RemotePlugin = { folder: folder || "." };
         plugins.push(plugin);
         try {

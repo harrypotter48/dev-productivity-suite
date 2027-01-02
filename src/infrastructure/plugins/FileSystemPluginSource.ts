@@ -117,7 +117,7 @@ async function download(
       const listed = await run(to, ["tag", "--list"]);
       return listed.stdout.split("\n").filter(Boolean);
     },
-    // 019: RF-2.E1, RF-2.F1, RF-2.S1 — read from the tree: nothing is checked out or followed.
+    // 019: RF-2.F1, RF-2.S1 — read from the tree: nothing is checked out or followed.
     async manifestFolders() {
       const head = await run(to, ["rev-parse", "--verify", "--quiet", "HEAD"]);
       if (head.status !== 0) {
@@ -136,7 +136,6 @@ async function download(
         const tab = line.indexOf("\t");
         const parts = line.slice(tab + 1).split("/");
         if (tab < 0 || parts.pop() !== MANIFEST_FILE) return [];
-        if (parts.includes("node_modules")) return [];
         return [{ folder: parts.join("/"), link: line.startsWith("120000") }];
       });
     },

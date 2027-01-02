@@ -15,3 +15,11 @@ Tasks
 
 Done when: todos los escenarios no n/a tienen test y pasan; `yarn test src`, build, lint, trace, frozen y scenarios en verde.
 Preserve: `install` y `update` desde Git (016), `plugin list`.
+
+## Evidencia de B1 (2027-01-02, macOS)
+- `yarn test src`: 95 suites pasan y 1 omitida. `yarn build` y `yarn lint`: sin errores.
+- trace, frozen y scenarios: PASS.
+- Revisión QA/seguridad: 2 medios y 4 bajos. Corregidos los medios (blob gigante, test de subcarpeta) y HEAD colgante, token en la URL e interrupción al borrar la descarga (esta última sin test).
+- Revisión de arquitectura: 1 medio (exclusión de `node_modules` en el adaptador), corregido.
+- Abierto: RF-7.S1 no distingue si Git pudo preguntar (corre sin terminal); un origen con token escrito a mano en el registro se mostraría; el test de 300 KB no cubre un blob de cientos de MB.
+- Sin probar: Linux (CI del PR), Windows, SSH real. No se ha ejecutado contra el monorepo de GitHub.
