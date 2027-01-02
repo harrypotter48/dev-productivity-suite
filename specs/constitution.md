@@ -3,7 +3,7 @@ Language: español
 Principles (at most 15 lines), binding on spec/plan/tasks:
 1. **Capas hexagonales**: los puertos viven en `src/domain/ports/*.ts`; el dominio no importa de infraestructura ni de comandos.
 2. **ESM con sufijo `.js`**: los imports relativos llevan `.js` aunque el fuente sea `.ts` (`src/main.ts:3-5`, `src/infrastructure/cli/DevBoosterCLI.ts:3-8`).
-3. **Registro de comandos**: commander registra los comandos (`src/infrastructure/cli/DevBoosterCLI.ts:18-28`), salvo `supports`, `code context` y `git compact`, interceptados antes en `src/main.ts:9-15`.
+3. **Registro de comandos**: commander registra los comandos (`src/infrastructure/cli/DevBoosterCLI.ts:18-28`), salvo `supports`, `code context` y `git compact`, y el despacho de plugins instalados, interceptados antes en `src/main.ts`.
 4. **Delegación a bash**: `code` y `git` delegan en `lib/commands` vía `spawnSync` (`src/infrastructure/cli/run-helper.ts:16-23`).
 5. **Contrato con rigorkit**: `devbooster supports <helper>` imprime `devbooster-supports-v1` (`src/main.ts:9-10`); no romper ese handshake.
 6. **Config validada**: la configuración se valida con AJV contra `booster.schema.json` (`src/infrastructure/config/ConfigValidator.ts:13-18`).

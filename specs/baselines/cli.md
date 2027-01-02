@@ -1,9 +1,9 @@
-# Baseline — cli (2026-11-30, actualizado tras 013-plantillas-minimas, 014-convenciones-frontend y 015-comprobadores-en-devbooster)
+# Baseline — cli (2026-11-30, actualizado tras 013-plantillas-minimas, 014-convenciones-frontend 015-comprobadores-en-devbooster y 016-plugins-externos)
 
 Módulo: `src/main.ts` y `src/infrastructure/cli/**` (incluye `InteractiveConfigService`, `run-helper` y los comandos `create`, `code context`, `git compact`).
 
 ## What it does today
-Punto de entrada del binario `devbooster` (`package.json` `bin` → `dist/main.js`). `main` intercepta `supports`, `code context` y `git compact` antes de cargar commander (`src/main.ts:9-15`); lo demás va a commander (`create project`, y los ocultos `init`, `list`, `validate`) con carga diferida de dependencias (`src/main.ts:17-29`). `code` y `git` delegan en los scripts bash de `lib/commands` (`src/infrastructure/cli/run-helper.ts:16-23`).
+Punto de entrada del binario `devbooster` (`package.json` `bin` → `dist/main.js`). `main` intercepta `supports`, `code context` y `git compact` antes de cargar commander (`src/main.ts:9-15`); lo demás va a commander (`create project`, y los ocultos `init`, `list`, `validate`) con carga diferida de dependencias (`src/main.ts:17-29`). Un nombre que no es del núcleo (`src/infrastructure/cli/core-names.ts`) se despacha a los plugins instalados antes de commander (`src/infrastructure/cli/commands/plugin/dispatch.ts`). `code` y `git` delegan en los scripts bash de `lib/commands` (`src/infrastructure/cli/run-helper.ts:16-23`).
 
 ## Actual contract
 Adaptado a un CLI: una fila por comando, no por campo.
@@ -18,6 +18,8 @@ Adaptado a un CLI: una fila por comando, no por campo.
 | `verify <tests\|trace\|scenarios>` | `src/infrastructure/cli/commands/verify/` (comando), `lib/commands/verify/` (comprobadores) | No (commander) | `tests --base <sha> [--red <sha>] [--root <dir>] [--constitution <ruta>]`; `trace --base <sha> [--root <dir>]\|--diff <patch>`; `scenarios [<spec.md>...] [--tests <dir>]... [--strict]` | 0 aprueba, 1 no, 2 si la versión fijada o su config impiden comprobar | rigorkit (`script verify`, CI); ver `specs/capabilities/verify/spec.md` |
 | `brain <search\|read>` | `src/infrastructure/cli/commands/brain/` | Sí (`src/main.ts`, antes de commander) | `--vault`, `--scope`, `--include-personal`, `--format`; `search`: `--tags`, `--type`, `--limit`, `--max-chars`; `read`: `--section`, `--full` | 0 correcto, 1 referencia o sección no resuelta, 2 uso/config/sistema | Agentes y usuarios; ver `specs/capabilities/brain/spec.md` |
 | `config [dir]`, `list rules`, `explain <tipo>`, `test-rules` | `src/infrastructure/cli/commands/{config,list,explain,test-rules}/` | No (`list` se atiende antes de commander en `src/main.ts`) | `--format text\|json`, `--config` según el comando | 0 correcto, 1 casos de `test-rules` fallidos, 2 uso/config | rigorkit, qagate, usuarios; ver `specs/capabilities/check/spec.md` |
+| `plugin <install\|list\|update\|enable\|disable\|remove>` | `src/infrastructure/cli/commands/plugin/plugin.ts` | No (commander) | `install <origen> [--path] [--ref] [--link]` | 0 correcto, 1 no se pudo, 2 uso/manifiesto/registro, 128+señal | Usuarios; ver `specs/capabilities/plugins/spec.md` |
+| `<plugin> <comando>` | `commands/plugin/dispatch.ts` | Sí, antes de commander | Argumentos sin cambios | Texto y código del plugin; 1 si falla o excede un límite | Usuarios, agentes; `supports <plugin>` para rigorkit |
 | `create project [name]` | `commands/create/project.ts` | No | `-c/--config`, `-t/--template` (`next`, `react`, `nest`), `-y/--yes`, `--list-templates` | Éxito: ruta, avisos y siguientes pasos, exit 0; errores lanzados y preguntas canceladas → exit 1; rechazar el resumen → "Operación cancelada", exit 0; SIGINT y SIGTERM abortan y deshacen lo creado. Ver `specs/capabilities/create/spec.md` | Usuarios, README |
 | `init [name]` (oculto) | `project.ts:76` | No | Mismas opciones que `create project` | Igual | Alias de compatibilidad (sin consumidor verificado) |
 | `list` (oculto) | `project.ts:77` | No | — | Imprime `nombre<TAB>descripción` por plantilla (`:25-29`) | Sin consumidor verificado |

@@ -239,4 +239,6 @@ Con un plugin de ejemplo en una subcarpeta de un repositorio Git privado: se ins
 9. ¿Instalación colgada? → Se corta a los 10 minutos; Ctrl+C también cancela (dueño).
 
 ## Delivery evidence
-Pendiente.
+- 2027-01-02, local (macOS), rama `feat/016-plugins-externos`: `yarn test src` 98 suites en verde y 1 omitida (1340 tests, 5 omitidos, 4 todo); `yarn build`, `yarn lint`, trace, tests congelados y 94 escenarios en verde.
+- Las correcciones de las últimas revisiones no se volvieron a revisar.
+- Aceptado por el dueño (2027-01-02). La demostración con el repositorio privado real queda diferida a la migración de `brain` a plugin (018).
