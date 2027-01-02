@@ -57,7 +57,10 @@ export async function checkEntry(
     );
 }
 
-export async function checkLinks(ports: CheckPorts, root: string): Promise<void> {
+export async function checkLinks(
+  ports: CheckPorts,
+  root: string
+): Promise<void> {
   const link = await ports.source.linkOutside(root);
   if (link !== undefined)
     throw new PluginError(`El enlace "${link}" sale del plugin`);

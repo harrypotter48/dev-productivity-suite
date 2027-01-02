@@ -341,3 +341,12 @@ The plugin reads `{ "protocol": 1, "command", "args", "cwd", "configDir", "state
 - Installing or updating: 10 minutes. One operation at a time.
 - Everything lives in `~/.devbooster/`: `plugins/` (code), `config/<plugin>/`, `state/<plugin>/`. DevBooster keeps no credentials; private repositories use the ones Git has.
 - A process the plugin moves to a session of its own is not stopped with it.
+
+### Create and check a plugin
+
+```bash
+devbooster plugin create my-plugin --path plugins
+devbooster plugin test plugins/my-plugin
+```
+
+`create` writes a TypeScript plugin in `plugins/my-plugin` with an example command and its test; it installs nothing. `test` checks the manifest and runs the declared build on a copy, without running any command of the plugin. The build is code of the plugin: only test plugins you trust.

@@ -7,7 +7,6 @@ import {
   MANIFEST_FILE,
   PluginError,
   type Entry,
-  type Manifest,
   type Registry,
 } from "../../domain/plugins/plugin.js";
 import {

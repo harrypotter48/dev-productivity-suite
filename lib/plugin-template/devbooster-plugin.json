@@ -1,0 +1,8 @@
+{
+  "name": "__NAME__",
+  "version": "0.1.0",
+  "protocol": 1,
+  "entry": "dist/main.js",
+  "build": [["npm", "install"], ["npm", "run", "build"]],
+  "commands": [{ "name": "hello", "description": "Devuelve lo que recibe" }]
+}

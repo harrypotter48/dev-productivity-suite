@@ -121,6 +121,36 @@ export function registerPluginCommands(program: Command): void {
       })
     );
   plugin
+    .command("create")
+    .description("Crear un plugin nuevo en TypeScript")
+    .argument("<nombre>", "Nombre del plugin")
+    .requiredOption("--path <carpeta>", "Carpeta que contendrá el plugin")
+    .action((name: string, options: { path: string }) =>
+      attempt(async () => {
+        const { createPlugin } = await import(
+          "../../../../application/mutations/create-plugin.js"
+        );
+        const { FileSystemPluginScaffold } = await import(
+          "../../../plugins/FileSystemPluginScaffold.js"
+        );
+        const folder = await createPlugin(new FileSystemPluginScaffold(), {
+          name,
+          parent: options.path,
+          cwd: process.cwd(),
+          core: CORE_NAMES,
+        });
+        say(
+          [
+            `Plugin ${name} creado en ${folder}`,
+            "Siguientes pasos:",
+            `  devbooster plugin test ${folder}`,
+            `  devbooster plugin install ${folder} --link`,
+            `  devbooster ${name} hello`,
+          ].join("\n")
+        );
+      })
+    );
+  plugin
     .command("test")
     .description("Comprobar un plugin sin instalarlo")
     .argument("<carpeta>", "Carpeta del plugin")

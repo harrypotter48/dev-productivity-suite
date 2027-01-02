@@ -86,6 +86,10 @@ export class PluginError extends Error {
   }
 }
 
+/** RF-1: the format of a name, as the published contract has it. */
+export const isPluginName = (name: string): boolean =>
+  /^[a-z][a-z0-9-]*$/.test(name);
+
 // RF-7: reserved besides the names the core already answers.
 export const isReservedName = (
   name: string,

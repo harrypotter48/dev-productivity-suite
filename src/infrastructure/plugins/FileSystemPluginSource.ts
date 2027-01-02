@@ -144,7 +144,9 @@ async function download(
 
 export class FileSystemPluginSource implements PluginSource {
   async scratch<T>(work: (folder: string) => Promise<T>): Promise<T> {
-    const folder = await fs.mkdtemp(path.join(os.tmpdir(), "devbooster-plugin-"));
+    const folder = await fs.mkdtemp(
+      path.join(os.tmpdir(), "devbooster-plugin-")
+    );
     try {
       return await work(await fs.realpath(folder));
     } finally {
