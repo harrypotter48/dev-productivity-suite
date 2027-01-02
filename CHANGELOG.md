@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.1.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v3.0.0...v3.1.0) (2027-01-02)
+
+
+### Features
+
+* **019-plugin-list-remote:** close ver qué plugins ofrece un repositorio [close] ([3529066](https://github.com/harrypotter48/dev-productivity-suite/commit/3529066b9dbe4f4fcc741217b45913ea83ab3c0c))
+* **019-plugin-list-remote:** plugin list-remote ([e49bdfa](https://github.com/harrypotter48/dev-productivity-suite/commit/e49bdfa2fa06f3101abc41fdc39badc77eee6dd4))
+* plugin list-remote para ver qué plugins ofrece un repositorio ([e0b2eb2](https://github.com/harrypotter48/dev-productivity-suite/commit/e0b2eb27d98308250781599bbf703532eb2df7b8))
+
+
+### Bug Fixes
+
+* **019-plugin-list-remote:** hallazgos de revisión ([0233520](https://github.com/harrypotter48/dev-productivity-suite/commit/0233520fa8f9d0cd9b055cb46e73cbc52518131f))
+
 ## [3.0.0](https://github.com/harrypotter48/dev-productivity-suite/compare/v2.1.0...v3.0.0) (2027-01-02)
 
 
